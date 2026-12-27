@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test3
+
+- Added optional system opening, sharing, URL copy and custom app link shortcuts. Experimental actions start disabled. The public example link supports device testing without disclosing private URLs.
+- Added local Android-visible handler diagnostics and an emulator fixture for signed URL, share, clipboard, shortcut and read-only file handoffs.
+- Retained the normal resolver, application ID, SDK levels and signing identity. No requested permissions. Native app availability in DroiTong and EasyAbroad remains unverified.
+
 ## 2.0.0-test2
 
 - Added per-type layouts, icon sizes, column counts, sheet heights and filename previews. Refined spacing, rounded icons, updated the launcher icon on API 21+ and fixed theme changes when returning from settings.

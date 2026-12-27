@@ -444,6 +444,10 @@ public class FileHandlerActivity extends Surface {
         stopTimer();
         Map<String, Runnable> actions = new LinkedHashMap<>();
         actions.put("Edit apps", () -> editing = true);
+        if (SystemTools.enabled(this, getIntent()))
+            actions.put(
+                    "System tools",
+                    () -> new SystemTools(this, item, resolver.targets.keySet()).show());
         actions.put(
                 "Create rule",
                 () ->

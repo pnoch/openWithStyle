@@ -1,0 +1,215 @@
+package com.aboutmycode.betteropenwith;
+
+import android.app.AlertDialog;
+import android.content.*;
+import android.content.pm.*;
+import android.net.Uri;
+import android.os.*;
+import android.text.*;
+import android.widget.*;
+
+import java.util.*;
+
+public final class ExperimentsActivity extends Surface {
+    private SharedPreferences prefs;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        theme(false);
+        super.onCreate(saved);
+        prefs = getSharedPreferences("experiments", MODE_PRIVATE);
+        home();
+    }
+
+    static Map<String, String> shortcuts(Context context) {
+        Map<String, String> result = new TreeMap<>();
+        for (Map.Entry<String, ?> entry :
+                context.getSharedPreferences("experiments", MODE_PRIVATE).getAll().entrySet()) {
+            if (entry.getKey().startsWith("shortcut:"))
+                result.put(entry.getKey().substring(9), (String) entry.getValue());
+        }
+        return result;
+    }
+
+    private void home() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(paper);
+        LinearLayout body = box(false, 20);
+        scroll.addView(body);
+        setContentView(scroll);
+        body.addView(text("HarmonyOS experiments", 24, ink, true));
+        body.addView(
+                text(
+                        "Check which apps your Android environment can reach. A system picker may"
+                            + " show Android apps only. Try a public link first.",
+                        15,
+                        muted,
+                        false));
+        spaced(body, button("Compatibility diagnostics", v -> diagnostics(this, null)));
+        CheckBox enable = new CheckBox(this);
+        enable.setText("Enable system tools");
+        enable.setTextColor(ink);
+        enable.setMinHeight(dp(54));
+        enable.setChecked(prefs.getBoolean("enabled", false));
+        spaced(body, enable);
+        TextView demo = button("Try a public link", v -> SystemTools.demo(this));
+        demo.setVisibility(enable.isChecked() ? android.view.View.VISIBLE : android.view.View.GONE);
+        enable.setOnCheckedChangeListener(
+                (b, on) -> {
+                    prefs.edit().putBoolean("enabled", on).apply();
+                    demo.setVisibility(on ? android.view.View.VISIBLE : android.view.View.GONE);
+                });
+        spaced(body, demo);
+        body.addView(
+                text(
+                        "In the selector, tap Options → System tools. The picker can show apps"
+                            + " outside your rules, including hidden apps. Sharing or copying a"
+                            + " link includes private parameters.",
+                        14,
+                        muted,
+                        false));
+        spaced(body, text("App shortcuts", 19, ink, true));
+        body.addView(
+                text(
+                        "Use the destination app's documented link format. Shortcuts and this"
+                            + " switch stay on this device and are excluded from backups.",
+                        14,
+                        muted,
+                        false));
+        for (Map.Entry<String, String> entry : shortcuts(this).entrySet())
+            spaced(body, button(entry.getKey(), v -> edit(entry.getKey(), entry.getValue())));
+        spaced(body, button("Add shortcut", v -> edit("", "")));
+        spaced(body, button("Done", v -> finish()));
+    }
+
+    private EditText field(String hint, String value, int max) {
+        EditText field = new EditText(this);
+        field.setSingleLine();
+        field.setHint(hint);
+        field.setText(value);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(max)});
+        return field;
+    }
+
+    private void edit(String old, String template) {
+        LinearLayout form = box(false, 16);
+        EditText name = field("Shortcut name", old, 48),
+                prefix = field("Link prefix", template, 512);
+        form.addView(name);
+        form.addView(prefix);
+        form.addView(
+                text(
+                        "Example: player://open?url={url}\n"
+                            + "The encoded original link replaces {url}. If omitted it is appended."
+                            + " Never save tokens here.",
+                        14,
+                        muted,
+                        false));
+        AlertDialog.Builder builder =
+                new AlertDialog.Builder(this)
+                        .setTitle("App shortcut")
+                        .setView(form)
+                        .setPositiveButton("Save", null)
+                        .setNegativeButton("Cancel", null);
+        if (!old.isEmpty())
+            builder.setNeutralButton(
+                    "Delete",
+                    (d, i) -> {
+                        prefs.edit().remove("shortcut:" + old).apply();
+                        home();
+                    });
+        AlertDialog dialog = builder.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(
+                        v -> {
+                            String label = name.getText().toString().trim(),
+                                    link = prefix.getText().toString().trim();
+                            if (label.isEmpty()
+                                    || (!old.equals(label)
+                                            && prefs.contains("shortcut:" + label))) {
+                                name.setError("Use a unique name");
+                                return;
+                            }
+                            if (!link.contains(Shortcut.TOKEN)) link += Shortcut.TOKEN;
+                            if (!Shortcut.valid(link)) {
+                                prefix.setError("Use a custom scheme with /{url} or ={url}");
+                                return;
+                            }
+                            prefs.edit()
+                                    .remove("shortcut:" + old)
+                                    .putString("shortcut:" + label, link)
+                                    .apply();
+                            dialog.dismiss();
+                            home();
+                        });
+    }
+
+    static void diagnostics(Surface activity, Set<String> current) {
+        PackageManager pm = activity.getPackageManager();
+        StringBuilder report =
+                new StringBuilder("Android API ")
+                        .append(Build.VERSION.SDK_INT)
+                        .append(" · ")
+                        .append(Build.MANUFACTURER)
+                        .append(" ")
+                        .append(Build.MODEL);
+        report.append(
+                "\n"
+                    + "Android-visible handlers only. Package names cannot confirm native support"
+                    + " or the hosting container. No links are opened.\n");
+        if (current != null) section(report, pm, "Current request before filters", current);
+        Uri sample = Uri.parse("http://example.invalid/sample.mp4");
+        probe(report, activity, "HTTP link", new Intent(Intent.ACTION_VIEW, sample));
+        probe(
+                report,
+                activity,
+                "MP4 video",
+                new Intent(Intent.ACTION_VIEW).setDataAndType(sample, "video/mp4"));
+        probe(
+                report,
+                activity,
+                "HTTPS link",
+                new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.invalid/")));
+        probe(report, activity, "Share text", new Intent(Intent.ACTION_SEND).setType("text/plain"));
+        probe(
+                report,
+                activity,
+                "PDF file",
+                new Intent(Intent.ACTION_VIEW).setType("application/pdf"));
+        ScrollView scroll = new ScrollView(activity);
+        TextView view = activity.text(report.toString(), 14, activity.ink, false);
+        view.setTextIsSelectable(true);
+        scroll.addView(view);
+        scroll.setPadding(activity.dp(12), 0, activity.dp(12), 0);
+        new AlertDialog.Builder(activity)
+                .setTitle("Compatibility diagnostics")
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .show();
+    }
+
+    private static void probe(StringBuilder report, Surface activity, String title, Intent query) {
+        Set<String> packages = new TreeSet<>();
+        for (ResolveInfo info :
+                activity.getPackageManager()
+                        .queryIntentActivities(query, PackageManager.MATCH_DEFAULT_ONLY)) {
+            ActivityInfo ai = info.activityInfo;
+            if (ai.exported && ai.enabled && !Resolver.excluded(activity, ai.packageName))
+                packages.add(ai.packageName);
+        }
+        section(report, activity.getPackageManager(), title, packages);
+    }
+
+    private static void section(
+            StringBuilder report, PackageManager pm, String title, Set<String> packages) {
+        report.append("\n").append(title).append(" · ").append(packages.size()).append("\n");
+        for (String pkg : packages) {
+            try {
+                report.append(pm.getApplicationInfo(pkg, 0).loadLabel(pm)).append(" · ");
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+            report.append(pkg).append("\n");
+        }
+    }
+}

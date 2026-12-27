@@ -122,7 +122,7 @@ public class HandlerListActivity extends Surface {
         setting("Preview", "preview", Choices.PREVIEWS);
         hint(
                 "Columns adapt to fit narrow windows. Host and path can reveal private server"
-                    + " details.");
+                        + " details.");
     }
 
     private void setting(String label, String key, String[] labels) {
@@ -134,7 +134,7 @@ public class HandlerListActivity extends Surface {
         screen(0, "Open With Style");
         hint(
                 "Hold an app to customize it. Use Options → Edit apps to drag or hide several at"
-                    + " once.");
+                        + " once.");
         row("Routing rules", choices.rules.size() + " saved", this::rules);
         String[] themes = {"System", "Light", "Dark"};
         int mode = choices.prefs.getInt("theme", 0);
@@ -204,7 +204,10 @@ public class HandlerListActivity extends Surface {
                 "Hidden apps",
                 Integer.toString(choices.hidden().size()),
                 () -> hiddenApps(choices, this::home));
-        hint("Rules take priority. Automatic opening requires a matching, visible app.");
+        row(
+                "HarmonyOS experiments",
+                "Tools",
+                () -> startActivity(new android.content.Intent(this, ExperimentsActivity.class)));
         row("Settings backup", "Import / export", () -> new SettingsBackup(this).menu());
         spaced(
                 body,

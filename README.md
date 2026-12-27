@@ -2,7 +2,16 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `org.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
-**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test2 has been verified on an Android 15 AOSP emulator. Please repeat both device checks after updating. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
+**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test2 and test3 were tested on an Android 15 AOSP emulator. Native HarmonyOS handoff depends on the compatibility environment and is unverified. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
+
+## HarmonyOS experiments in test3
+
+1. Open **HarmonyOS experiments** in the launcher. **Compatibility diagnostics** lists the Android API, manufacturer, model and Android-visible packages for synthetic requests. It does not open links, upload results or identify native apps. A handler may appear in Android discovery but be unavailable in the system picker. Redact app names if sharing screenshots.
+2. Turn on **Enable system tools**. Use **Try a public link** to try opening and sharing `https://example.com/` separately. Compare the available apps and whether the chosen app receives the link in DroiTong and EasyAbroad. Do not assume the environments share settings. A system picker can open a sole handler immediately.
+3. For an actual HTTP(S), RTSP(S), RTMP or `content://` VIEW request use **Options → System tools**. These manual actions bypass the selector's hidden-app and rule filters. Opening sends the original URI and supplied type. Sharing sends plain text for URLs or a read-only stream for content. No arbitrary incoming extras are copied. File access may not cross environments. On Android API 24+ the chooser is asked to exclude both selector packages. The return marker guards against recursion.
+4. **Copy original URL** includes all parameters. The app marks the clipboard sensitive on API 24+ but other software may still read it. Use only with trusted recipients. For **Add shortcut**, use the target app's documented custom scheme, e.g. `player://open?url={url}`. The example is illustrative. One percent-encoded URL replaces `{url}` in a path or query. A prefix ending in `/` or `=` can omit the placeholder. Any app can register a scheme. Confirm the destination before sending sensitive links. Shortcuts and opt-in are local and excluded from settings backups.
+
+The app requests no new permissions. An Android package visibility query for text sharing supports diagnostics. Android and the receiving app may process URLs, previews or files outside the selector. Normal direct forwarding remains independent of these tools.
 
 ## Use
 
@@ -59,6 +68,7 @@ export ANDROID_SERIAL=emulator-5586  # replace with your disposable emulator
 adb install -r app/build/outputs/apk/preview/app-preview.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 bash tests/resolve.sh
+python3 tests/test3.py  # start with experiments off and no saved shortcuts
 python3 tests/smoke.py
 ```
 

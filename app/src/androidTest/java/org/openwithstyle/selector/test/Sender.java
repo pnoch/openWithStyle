@@ -21,6 +21,8 @@ public class Sender extends Activity {
                 "org.openwithstyle.selector",
                 "com.aboutmycode.openwith.app." + (pdf ? "Pdf" : "Video") + "FileHandlerActivity");
         request.putExtra("fixture", 42);
+        if (!pdf && getIntent().getBooleanExtra("typed", false))
+            request.setDataAndType(uri, "video/mp4");
         if (pdf) {
             request.setClipData(ClipData.newRawUri("fixture", uri));
             request.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

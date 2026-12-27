@@ -21,6 +21,21 @@ public class Player extends Activity {
                     && i.getData().equals(i.getClipData().getItemAt(0).getUri())
                     && (i.getFlags() & 1) == 1) v.setText("Grant delivered");
         }
+        if (!i.hasExtra("fixture")) {
+            if (Intent.ACTION_SEND.equals(i.getAction())
+                    && Sender.URL.equals(i.getStringExtra(Intent.EXTRA_TEXT)))
+                v.setText("Share delivered");
+            if (Intent.ACTION_VIEW.equals(i.getAction())
+                    && Sender.URL.equals(i.getDataString())
+                    && "video/mp4".equals(i.getType())) v.setText("System URL delivered");
+            if ("owstest".equals(i.getScheme())
+                    && Sender.URL.equals(i.getData().getLastPathSegment()))
+                v.setText("Shortcut delivered");
+            if (Intent.ACTION_VIEW.equals(i.getAction())
+                    && Sender.PDF.equals(i.getDataString())
+                    && "application/pdf".equals(i.getType())
+                    && (i.getFlags() & 3) == 1) v.setText("System file delivered");
+        }
         setContentView(v);
     }
 }
