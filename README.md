@@ -1,23 +1,67 @@
-![alt text](Feature.jpg)
+# Open With Style
 
-# Better Open With - a better way to open files.
+A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `org.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
-The application is no longer actively developed but I'll happily accept fixes and new features. Feel free to send a PR or [Contact Me](https://www.giorgi.dev/#contact) if you would like to become a maintainer.
+**Testing status:** Android 15 AOSP emulator only. HarmonyOS 7 and real third-party players need device testing. The owner's successful test was with upstream. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
-[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
-alt="Get it on Google Play"
-height="80">](https://play.google.com/store/apps/details?id=com.aboutmycode.betteropenwith)
+## Use
 
-<a href="https://www.buymeacoffee.com/giorgidev" target="_blank"><img
-            src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png"
-            alt="Buy Me A Coffee"
-            style="border-radius: 10px; height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" /></a>
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/H2H73FI8Q)
+Install the preview APK and open **Open With Style** to configure it. When another app opens a link or file, select Open With Style in the system chooser. Prefer **Just once** while testing. Some Android versions require selecting it as the default browser for ordinary web links. Android may send verified links directly to their associated app. Embedded browsers, explicit intents to another package and apps outside a compatibility environment can bypass the selector.
 
-Thanks to Reddit's oroboros74, who [came up with the idea](https://www.reddit.com/r/Android/comments/24okaq/what_apps_would_you_like_to_have_that_dont_exist/ch96jid/) for this app!
+- Tap an app to open. Hold it to favorite, hide, move or set it for automatic opening. Favorites sort first except in manual order. Counts and last-use times reflect successful launch requests through this selector, not device-wide usage.
+- In **Options**, change sorting, restore this type's apps or open settings. The launcher can also restore all hidden apps. The default is always ask, including when one app matches. Auto-open delays range from immediate to 30 seconds. Tap Cancel to stop a countdown. Returning from the background cancels automatic opening.
+- Layout, theme and preview are global. Media and file categories have separate preferences. A preview can show private hosts and paths, so it starts off. Queries, user credentials and fragments are excluded from network previews.
 
-- [[New App] "Better Open With" Makes Your Complete Action Dialog Smarter](https://www.androidpolice.com/2014/07/29/new-app-better-open-with-makes-your-complete-action-dialog-smarter/)
-- [Better Open With Expertly Manages Your Android File Associations](https://lifehacker.com/better-open-with-expertly-manages-your-android-file-as-1619466245)
-- [Better Open With Improves Android's App Chooser with Delayed Defaults](https://lifehacker.com/better-open-with-improves-androids-app-chooser-with-del-1612880760)
+### Example: private server MP4
 
-[![A Better Way to Open Files on Android](https://img.youtube.com/vi/X0YnU5YhKTU/0.jpg)](https://www.youtube.com/watch?v=X0YnU5YhKTU)
+1. In **Routing rules**, tap **Add rule**. Name it and enter the server IP or hostname, optionally followed by `:port`. Omit the protocol here. Without a port the host matches any port. Use `mp4` for the extension. An optional pattern such as `http://*/media/*` matches the entire scheme, host, port and encoded path. `*` matches any sequence. Hostnames are lowercased; paths are case sensitive. Query and fragment are ignored. MIME accepts exact values or `video/*` style wildcards.
+2. Select OpenCode as the source if visible, or enter its installed package name. Android often supplies no `getCallingPackage()` for ordinary VIEW requests. Enable **If source is unknown** to fall back to the other conditions. A known different caller still fails. Leave source empty to apply to every caller. Never treat this as an access-control mechanism.
+3. Select **Show selected apps only** and pick MX Player Pro, VLC, ADM and Web Video Caster. If the app picker misses an installed app, enter its exact package ID in the comma-separated list. Save. Rules run top to bottom, first match wins. Edit a rule to move it up. Apps must still be visible to the OS and resolve a compatible intent. An empty allowlist result does not silently fall back to other apps.
+4. For **Open automatically**, select one package. The delay for the detected type applies. If unavailable or hidden, the selector asks. **Always ask** rules override automatic opening. Avoid saving access tokens in any field.
+
+## Architecture and privacy
+
+`app/src/main/AndroidManifest.xml` retains the upstream aliases and metadata IDs. `FileHandlerActivity` and its browser subclass `SiteHandlerActivity` host the compact dialog. `Resolver` performs provider metadata and package queries off the UI thread. It tries the original action, data and type first, then supplemental MIME or untyped probes for media and links, and a scheme fallback. `Utils` retains upstream dispatcher exclusions. The first matching exported activity per package wins. Both selector packages are excluded.
+
+`Routing` derives local metadata from the path, optional provider display name and MIME type. `Choices` stores rules, preferences and usage per category in private SharedPreferences. `HandlerListActivity` edits these settings. No upstream database migration is needed. Uninstalling or clearing the fork removes this state.
+
+Forwarding clones the incoming Intent, clears package/component/selector restrictions, addresses the selected activity, and keeps the original URI, extras, ClipData and grants. Only supplemental matches may change the MIME type. A security failure retries within the same package. A marker rejects returned intents and a short cooldown suppresses immediate repeated automatic launches. Apps that build fresh intents and discard extras can still return to the chooser.
+
+**Requested permissions: none.** No Internet, storage, installed-app inventory permission, usage access, root or background service. Manifest `queries` allow discovery of relevant handlers under Android package visibility rules. The app picker reads OS-visible apps locally. Content access relies on a sender-provided URI grant. The legacy `file://` workaround cannot grant file access. No analytics, crash sender or app logging. Cloud backup and preference transfer are disabled. Android itself and recipient apps control their own logging and network access.
+
+## Build and verify
+
+Use Linux, JDK 17 and the Android SDK with accepted licenses. Set `JAVA_HOME` to JDK 17 and `ANDROID_HOME` to the SDK root. Install the command-line tools and run:
+
+```sh
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+sdkmanager 'platforms;android-31' 'build-tools;30.0.3' 'build-tools;35.0.0' 'platform-tools'
+bash gradlew --no-daemon clean :app:testDebugUnitTest :app:lintDebug :app:assemblePreview :app:assembleDebugAndroidTest
+apk=app/build/outputs/apk/preview/app-preview.apk
+apksigner verify --verbose "$apk"
+aapt dump permissions "$apk"
+sha256sum "$apk"
+```
+
+Gradle 7.5 and Android Gradle plugin 7.4.2 are pinned. First build downloads dependencies. `preview` is non-debuggable and signed with the local Android debug key for testing. Reuse the same keystore for updates. Other keys will change the checksum and require a fresh install. For distribution, build `:app:assembleRelease` and sign the unsigned APK with your own secure release key. No key is in this repository.
+
+### Emulator regression checks
+
+Use a disposable AOSP 35 phone emulator with English UI and a software keyboard. These developer tests use ADB. Normal operation does not. The smoke script **clears the fork's data**. The separate test APK contains a synthetic sender, file provider and MIME-only test player. Do not install it on your phone.
+
+```sh
+export ANDROID_SERIAL=emulator-5586  # replace with your disposable emulator
+adb install -r app/build/outputs/apk/preview/app-preview.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+bash tests/resolve.sh
+python3 tests/smoke.py
+```
+
+The fixture checks exact URL delivery and forwarding of PDF ClipData and grant flags. Its provider and receiver share a UID, so it cannot prove independent file readability. The sender targets an alias explicitly. The resolution tests exercise manifest matching separately.
+
+### Device acceptance checklist
+
+- Keep the original installed. Confirm the fork appears inside the same Android environment as OpenCode and the intended players. Check that neither selector appears inside the fork.
+- From OpenCode, try an ordinary HTTP MP4 on a private address and nonstandard port. Repeat with a disposable signed link. Test MX Player Pro, VLC, ADM and Web Video Caster individually. Verify playback or download at the recipient; do not share the real URL in a bug report.
+- Compare host-only, strict source and unknown-source fallback rules. Try a different host, missing player, cancellation, rotation, returning from a player, and repeat opens. Check for duplicate launches.
+- Open downloaded PDFs, images, audio, office documents, archives and an APK through a file manager. Verify actual readability. Try MKV, WebM, HLS and RTSP. Check grid/list, themes, large fonts, folding and split-screen. Record OS version, app versions and redacted outcomes.

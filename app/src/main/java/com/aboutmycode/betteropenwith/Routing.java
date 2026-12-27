@@ -1,0 +1,211 @@
+package com.aboutmycode.betteropenwith;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Locale;
+
+/** Derived metadata only. Never reconstruct the outgoing URI from these fields. */
+final class Routing {
+    final String host, authority, patternInput, ext, mime, group, preview, caller;
+    static final String[] TYPES = {
+        "Other",
+        "PDF",
+        "Audio",
+        "Audio",
+        "Video",
+        "Video",
+        "Images",
+        "Links",
+        "Maps",
+        "Books",
+        "Text",
+        "Email",
+        "Calls",
+        "Calendar",
+        "Camera",
+        "Torrents",
+        "Word",
+        "Excel",
+        "Presentations",
+        "HTML",
+        "XML",
+        "Archives",
+        "Other",
+        "APK"
+    };
+
+    Routing(String uri, String type, String displayName, String caller, int alias) {
+        this.caller = caller;
+        URI parsed;
+        try {
+            // Opaque query tokens can contain characters rejected by java.net.URI.
+            parsed = new URI(uri == null ? "" : uri.split("[?#]", 2)[0]);
+        } catch (URISyntaxException ignored) {
+            parsed = URI.create("");
+        }
+        String scheme = lower(parsed.getScheme());
+        host = lower(parsed.getHost());
+        authority = host + (parsed.getPort() < 0 ? "" : ":" + parsed.getPort());
+        String path = parsed.getPath() == null ? "" : parsed.getPath();
+        String name = displayName == null ? path.substring(path.lastIndexOf('/') + 1) : displayName;
+        ext = name.contains(".") ? lower(name.substring(name.lastIndexOf('.') + 1)) : "";
+        String supplied = lower(type).split(";", 2)[0].trim();
+        String inferred = infer(ext);
+        mime =
+                supplied.isEmpty()
+                                || supplied.equals("application/octet-stream")
+                                || supplied.equals("*/*")
+                        ? (inferred.isEmpty() ? supplied : inferred)
+                        : supplied;
+        boolean network = scheme.matches("https?|rtsps?|rtmp");
+        patternInput =
+                (scheme.isEmpty() ? "" : scheme + "://")
+                        + authority
+                        + (parsed.getRawPath() == null ? "" : parsed.getRawPath());
+        preview = network ? authority + path : name;
+        group = classify(alias, scheme);
+    }
+
+    static String lower(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.US);
+    }
+
+    static String infer(String ext) {
+        switch (ext) {
+            case "mp4":
+            case "m4v":
+                return "video/mp4";
+            case "mkv":
+                return "video/x-matroska";
+            case "webm":
+                return "video/webm";
+            case "avi":
+                return "video/x-msvideo";
+            case "mov":
+                return "video/quicktime";
+            case "ts":
+                return "video/mp2t";
+            case "mpg":
+            case "mpeg":
+                return "video/mpeg";
+            case "m3u8":
+                return "application/vnd.apple.mpegurl";
+            case "mpd":
+                return "application/dash+xml";
+            case "m3u":
+                return "audio/x-mpegurl";
+            case "mp3":
+                return "audio/mpeg";
+            case "m4a":
+                return "audio/mp4";
+            case "aac":
+            case "wav":
+            case "flac":
+            case "ogg":
+            case "opus":
+                return "audio/" + ext;
+            case "jpg":
+            case "jpeg":
+                return "image/jpeg";
+            case "png":
+            case "gif":
+            case "webp":
+            case "heic":
+            case "avif":
+                return "image/" + ext;
+            case "pdf":
+            case "zip":
+                return "application/" + ext;
+            case "rar":
+                return "application/vnd.rar";
+            case "7z":
+                return "application/x-7z-compressed";
+            case "gz":
+                return "application/gzip";
+            case "tar":
+                return "application/x-tar";
+            case "apk":
+                return "application/vnd.android.package-archive";
+            case "doc":
+                return "application/msword";
+            case "xls":
+                return "application/vnd.ms-excel";
+            case "ppt":
+                return "application/vnd.ms-powerpoint";
+            case "docx":
+                return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case "xlsx":
+                return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case "pptx":
+                return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+            default:
+                return "";
+        }
+    }
+
+    private String classify(int alias, String scheme) {
+        if (ext.equals("m3u8") && mime.endsWith("mpegurl")) return "Video";
+        if (mime.startsWith("video/")
+                || mime.equals("application/dash+xml")
+                || mime.startsWith("application/") && mime.endsWith("mpegurl")) return "Video";
+        if (mime.startsWith("audio/")) return "Audio";
+        if (mime.startsWith("image/")) return "Images";
+        if (mime.equals("application/pdf")) return "PDF";
+        if (mime.endsWith("package-archive")) return "APK";
+        if (mime.contains("zip")
+                || mime.contains("rar")
+                || mime.endsWith("x-tar")
+                || mime.contains("7z-")) return "Archives";
+        if (mime.contains("word")) return "Word";
+        if (mime.contains("excel") || mime.contains("spreadsheet")) return "Excel";
+        if (mime.contains("powerpoint") || mime.contains("presentation")) return "Presentations";
+        if (scheme.startsWith("rts") || scheme.equals("rtmp")) return "Video";
+        if (alias == 22 && scheme.startsWith("http")) return "Links";
+        return TYPES[alias >= 0 && alias < TYPES.length ? alias : 0];
+    }
+
+    boolean matches(
+            String source,
+            boolean fallback,
+            String server,
+            String pattern,
+            String extension,
+            String type) {
+        if (!source.isEmpty() && !source.equals(caller)) {
+            if (caller != null
+                    || !fallback
+                    || server.isEmpty()
+                            && pattern.isEmpty()
+                            && extension.isEmpty()
+                            && type.isEmpty()) return false;
+        }
+        return (server.isEmpty()
+                        || server.equalsIgnoreCase(host)
+                        || server.equalsIgnoreCase(authority))
+                && (extension.isEmpty() || extension.equalsIgnoreCase(ext))
+                && (type.isEmpty()
+                        || type.equalsIgnoreCase(mime)
+                        || type.endsWith("/*")
+                                && mime.startsWith(lower(type.substring(0, type.length() - 1))))
+                && (pattern.isEmpty() || glob(pattern, patternInput));
+    }
+
+    // Only '*' is special. User input is never executed as a regular expression.
+    private static boolean glob(String pattern, String value) {
+        int i = 0, j = 0, star = -1, restart = 0;
+        while (i < value.length()) {
+            if (j < pattern.length() && pattern.charAt(j) == '*') {
+                star = j++;
+                restart = i;
+            } else if (j < pattern.length() && pattern.charAt(j) == value.charAt(i)) {
+                i++;
+                j++;
+            } else if (star >= 0) {
+                j = star + 1;
+                i = ++restart;
+            } else return false;
+        }
+        while (j < pattern.length() && pattern.charAt(j) == '*') j++;
+        return j == pattern.length();
+    }
+}

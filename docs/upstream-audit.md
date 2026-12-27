@@ -1,5 +1,9 @@
 # Better Open With upstream audit
 
+## Fork baseline follow-up
+
+Commit `c74d8e2` is an intermediate comparison point only. With both APKs installed, the fork matched typed and untyped MP4 and PDF probes. The launcher initially reported `Status: ok`, but its asynchronous `HandlerListActivity.onLoadFinished` then failed with `Resources$NotFoundException`. It looked up strings using the Java package rather than the new application ID. The modern settings activity has no dynamic resource lookup. The UI smoke test checks actual controls after launch.
+
 Source: [Giorgi/BetterOpenWith at 6a9ef8e](https://github.com/Giorgi/BetterOpenWith/tree/6a9ef8e608b8952be876c259765323e850046278), version 1.4.16 (59). MIT, copyright 2014 Giorgi Dalakishvili. The installed version on the owner's phone is unknown. This audit describes source behavior, not a HarmonyOS test.
 
 ## How a request reaches another app

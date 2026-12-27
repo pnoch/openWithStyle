@@ -1,5 +1,11 @@
 # Built application files
 *.apk
+*.jks
+*.keystore
+__pycache__/
+*.idsig
+.idea/
+dist/
 *.ap_
 
 # Files for the Dalvik VM

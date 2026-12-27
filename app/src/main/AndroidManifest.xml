@@ -3,18 +3,34 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.aboutmycode.betteropenwith">
 
-    <application
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="http" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="rtsp" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="rtmp" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="*/*" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="rtsps" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="file" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="content" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="geo" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="mailto" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="tel" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="android.intent.action.SENDTO" /></intent>
+        <intent><action android:name="android.intent.action.EDIT" /><data android:mimeType="vnd.android.cursor.item/event" /></intent>
+        <intent><action android:name="android.intent.action.INSERT" /><data android:mimeType="vnd.android.cursor.item/event" /></intent>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+    </queries>
+    <!-- Upstream BROWSABLE MIME-only filters accept file/content and type-only intents.
+         Adding a URL scheme for App Links lint would change their matching semantics. -->
+    <application tools:ignore="AppLinkUrlError"
         android:name=".BetterOpenWithApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/extraction"
         android:icon="@drawable/ic_launcher"
         android:label="Open With Style"
-        android:theme="@style/AppTheme"
-        tools:replace="android:icon,android:theme,android:label">
-        <activity
-            android:name="com.todddavies.components.progressbar.Main"
-            android:label="@string/app_name" >
-            <intent-filter tools:node="removeAll" />
-        </activity>
+        android:theme="@android:style/Theme.Holo.Light.NoActionBar">
         <activity android:exported="true"
             android:name=".HandlerListActivity"
             android:label="Open With Style">
@@ -27,7 +43,7 @@
         <activity
             android:name=".FileHandlerActivity"
             android:excludeFromRecents="true"
-            android:label="@string/title_activity_file_handler"
+            android:label="Open With Style"
             android:theme="@android:style/Theme.Holo.Dialog" />
 
         <activity-alias android:exported="true"
@@ -401,32 +417,54 @@
                 android:value="21" />
         </activity-alias>
 
-        <activity
-            android:name=".settings.SettingsActivity"
-            android:label="@string/title_activity_settings" />
-        <activity
-            android:name=".HandlerDetailsActivity"
-            android:label=""
-            android:parentActivityName=".HandlerListActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".HandlerListActivity" />
-        </activity>
-        <activity
-            android:name=".AboutActivity"
-            android:label="@string/action_about" />
-        <activity
-            android:name=".BrowserDetailsActivity"
-            android:label=""
-            android:parentActivityName=".HandlerListActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".HandlerListActivity" />
-        </activity>
+        <activity-alias android:exported="true" android:name=".StreamActivity" android:targetActivity=".FileHandlerActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="rtsp" /><data android:scheme="rtmp" /><data android:scheme="rtsps" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="rtsp" /><data android:scheme="rtmp" /><data android:scheme="rtsps" />
+                <data android:mimeType="video/*" /><data android:mimeType="audio/*" />
+            </intent-filter>
+            <meta-data android:name="id" android:value="5" />
+        </activity-alias>
+        <activity-alias android:exported="true" android:name=".ExtraFileActivity" android:targetActivity=".FileHandlerActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimeType="application/x-rar-compressed" /><data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/x-7z-compressed" /><data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/gzip" /><data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/vnd.apple.mpegurl" /><data android:mimeType="application/x-mpegurl" />
+                <data android:mimeType="application/dash+xml" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" /><data android:scheme="content" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" /><data android:scheme="https" />
+                <data android:mimeType="application/*" /><data android:mimeType="text/*" />
+            </intent-filter>
+            <meta-data android:name="id" android:value="22" />
+        </activity-alias>
         <activity android:exported="true"
             android:name=".SiteHandlerActivity"
             android:excludeFromRecents="true"
-            android:label="@string/title_activity_file_handler"
+            android:label="Open With Style"
             android:theme="@android:style/Theme.Holo.Dialog">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

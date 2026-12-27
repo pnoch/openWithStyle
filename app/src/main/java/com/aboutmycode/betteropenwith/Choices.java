@@ -1,0 +1,112 @@
+package com.aboutmycode.betteropenwith;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.text.TextUtils;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.*;
+
+final class Choices {
+    static final String[] SORT = {"Name", "Most used", "Recent", "Manual"};
+    static final String[] ACTION = {"Always ask", "Open automatically", "Show selected apps only"};
+    final SharedPreferences prefs;
+    final String prefix;
+    final List<String> order = new ArrayList<>();
+    final List<JSONObject> rules = new ArrayList<>();
+
+    Choices(Context context, String group) {
+        prefs = context.getSharedPreferences("selector", Context.MODE_PRIVATE);
+        prefix = group + "/";
+        String saved = prefs.getString(prefix + "order", "");
+        if (!saved.isEmpty()) order.addAll(Arrays.asList(saved.split(",")));
+        try {
+            JSONArray all = new JSONArray(prefs.getString("rules", "[]"));
+            for (int i = 0; i < all.length(); i++) rules.add(all.getJSONObject(i));
+        } catch (JSONException ignored) {
+            rules.clear();
+        }
+    }
+
+    void saveRules() {
+        prefs.edit().putString("rules", new JSONArray(rules).toString()).apply();
+    }
+
+    JSONObject match(Routing item) {
+        for (JSONObject r : rules) {
+            if (item.matches(
+                    r.optString("source"),
+                    r.optBoolean("fallback"),
+                    r.optString("host"),
+                    r.optString("pattern"),
+                    r.optString("ext"),
+                    r.optString("mime"))) return r;
+        }
+        return null;
+    }
+
+    String target() {
+        return prefs.getString(prefix + "target", "");
+    }
+
+    static boolean auto(String target, List<String> visible) {
+        return !target.isEmpty() && visible.contains(target);
+    }
+
+    int sort() {
+        return prefs.getInt(prefix + "sort", 0);
+    }
+
+    boolean flag(String key) {
+        return prefs.getBoolean(prefix + key, false);
+    }
+
+    void toggle(String key) {
+        prefs.edit().putBoolean(prefix + key, !flag(key)).apply();
+    }
+
+    void restore(boolean all) {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String k : prefs.getAll().keySet()) {
+            if (all ? k.contains("/hidden:") : k.startsWith(prefix + "hidden:")) edit.remove(k);
+        }
+        edit.apply();
+    }
+
+    void used(String pkg) {
+        String count = prefix + "count:" + pkg;
+        prefs.edit()
+                .putLong(count, prefs.getLong(count, 0) + 1)
+                .putLong(prefix + "time:" + pkg, System.currentTimeMillis())
+                .apply();
+    }
+
+    long rank(String pkg) {
+        switch (sort()) {
+            case 1:
+                return -prefs.getLong(prefix + "count:" + pkg, 0);
+            case 2:
+                return -prefs.getLong(prefix + "time:" + pkg, 0);
+            case 3:
+                return order.contains(pkg) ? order.indexOf(pkg) : Integer.MAX_VALUE;
+            default:
+                return 0;
+        }
+    }
+
+    void move(List<String> visible, int index, int delta) {
+        String pkg = visible.get(index);
+        String neighbor = visible.get(index + delta);
+        if (sort() != 3) order.clear();
+        for (String name : visible) if (!order.contains(name)) order.add(name);
+        order.remove(pkg);
+        order.add(order.indexOf(neighbor) + (delta > 0 ? 1 : 0), pkg);
+        prefs.edit()
+                .putInt(prefix + "sort", 3)
+                .putString(prefix + "order", TextUtils.join(",", order))
+                .apply();
+    }
+}

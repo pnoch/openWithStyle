@@ -1,0 +1,86 @@
+package com.aboutmycode.betteropenwith;
+
+import static org.junit.Assert.*;
+
+import org.junit.Test;
+
+public class RoutingTest {
+    final String url = "http://10.0.0.8:8080/a.MP4?k=%2B&k=a+b.jpg#x";
+    final Routing item = new Routing(url, null, null, null, 7);
+
+    @Test
+    public void queryCannotOverrideExtension() {
+        assertEquals("mp4", item.ext);
+        assertEquals("video/mp4", item.mime);
+        assertEquals("Video", item.group);
+        assertEquals("10.0.0.8:8080/a.MP4", item.preview);
+        assertEquals(
+                "Links", new Routing("https://example.org/?file=a.mp4", null, null, null, 7).group);
+    }
+
+    @Test
+    public void exactHostAndPort() {
+        assertTrue(item.matches("", false, "10.0.0.8:8080", "http://*/a.*", "mp4", "video/*"));
+        assertFalse(item.matches("", false, "10.0.0.8:80", "", "", ""));
+        assertFalse(item.matches("", false, "10.0.0", "", "", ""));
+        assertFalse(item.matches("", false, "", "*jpg*", "", ""));
+        assertFalse(item.matches("", false, "", "", "mp4", "audio/*"));
+    }
+
+    @Test
+    public void unknownSourceNeedsOptInAndAnotherCondition() {
+        assertFalse(item.matches("app", false, "10.0.0.8", "", "", ""));
+        assertFalse(item.matches("app", true, "", "", "", ""));
+        assertTrue(item.matches("app", true, "10.0.0.8", "", "mp4", ""));
+        Routing known = new Routing(url, null, null, "other", 7);
+        assertFalse(known.matches("app", true, "10.0.0.8", "", "", ""));
+        assertTrue(known.matches("other", false, "", "", "", ""));
+    }
+
+    @Test
+    public void contentAndStreams() {
+        assertEquals(
+                "PDF",
+                new Routing(
+                                "content://downloads/34",
+                                "application/octet-stream",
+                                "File.PDF",
+                                null,
+                                1)
+                        .group);
+        assertEquals("Video", new Routing("rtsp://example.org/live", null, null, null, 5).group);
+        assertEquals(
+                "Video", new Routing("https://example.org/live.m3u8", null, null, null, 7).group);
+        assertEquals(
+                "Audio", new Routing("https://example.org/live", "audio/aac", null, null, 3).group);
+        assertEquals("Archives", new Routing("file:///test.7z", null, null, null, 21).group);
+        assertEquals("Images", new Routing("content://files/5", "image/jpeg", null, null, 6).group);
+    }
+
+    @Test
+    public void opaqueQueryCannotBreakHostParsing() {
+        Routing request =
+                new Routing(
+                        "http://user:pass@10.0.0.8:8000/v.mkv?opaque={value}", null, null, null, 7);
+        assertEquals("10.0.0.8:8000/v.mkv", request.preview);
+        assertEquals("video/x-matroska", request.mime);
+    }
+
+    @Test
+    public void archiveAndDocumentVariants() {
+        assertEquals(
+                "Word", new Routing("https://example.org/file.docx", null, null, null, 7).group);
+        assertEquals(
+                "Excel", new Routing("https://example.org/file.xlsx", null, null, null, 7).group);
+        assertEquals(
+                "Presentations",
+                new Routing("https://example.org/file.pptx", null, null, null, 7).group);
+        assertEquals("APK", new Routing("file:///a.apk", null, null, null, 22).group);
+        assertEquals(
+                "Video", new Routing("https://example.org/file.webm", null, null, null, 7).group);
+        assertEquals(
+                "Video",
+                new Routing("https://example.org/file.m3u8", "audio/x-mpegurl", null, null, 7)
+                        .group);
+    }
+}

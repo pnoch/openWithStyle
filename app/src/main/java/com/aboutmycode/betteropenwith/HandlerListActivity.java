@@ -1,334 +1,400 @@
 package com.aboutmycode.betteropenwith;
 
-import android.app.Fragment;
-import android.app.FragmentManager;
-import android.app.FragmentTransaction;
-import android.app.ListActivity;
-import android.app.LoaderManager;
-import android.content.ActivityNotFoundException;
-import android.content.Context;
-import android.content.Intent;
-import android.content.Loader;
-import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
+import android.app.AlertDialog;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
-import android.content.res.Resources;
-import android.graphics.drawable.Drawable;
-import android.net.Uri;
 import android.os.Bundle;
-import android.preference.PreferenceManager;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.MotionEvent;
-import android.view.View;
-import android.widget.ImageView;
-import android.widget.ListView;
-import android.widget.ShareActionProvider;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
 
-import com.aboutmycode.betteropenwith.common.adapter.CommonAdapter;
-import com.aboutmycode.betteropenwith.common.adapter.IBindView;
-import com.aboutmycode.betteropenwith.common.baseActivities.LocaleAwareListActivity;
-import com.aboutmycode.betteropenwith.database.CupboardSQLiteOpenHelper;
-import com.aboutmycode.betteropenwith.database.HandleItemLoader;
-import com.aboutmycode.betteropenwith.settings.SettingsActivity;
+import org.json.*;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 
-public class HandlerListActivity extends LocaleAwareListActivity implements LoaderManager.LoaderCallbacks<List<HandleItem>> {
-    private CommonAdapter<HandleItem> adapter;
-    private View overlay;
+public class HandlerListActivity extends Surface {
+    private Choices choices;
+    private String group;
+    private LinearLayout body;
+    private int page;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
+    protected void onCreate(Bundle state) {
+        theme(false);
+        super.onCreate(state);
+        group = state == null ? getIntent().getStringExtra("group") : state.getString("group");
+        if (!Arrays.asList(Routing.TYPES).contains(group)) group = "Video";
+        choices = new Choices(this, group);
+        if (state != null && state.getInt("page") == 1) rules();
+        else home();
+    }
 
-        setContentView(R.layout.handler_list);
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putString("group", group);
+        state.putInt("page", page);
+        super.onSaveInstanceState(state);
+    }
 
-        getLoaderManager().initLoader(0, null, this);
+    @Override
+    public void onBackPressed() {
+        if (page == 2) rules();
+        else if (page == 1) home();
+        else super.onBackPressed();
+    }
 
-        adapter = new CommonAdapter<HandleItem>(this, new ArrayList<HandleItem>(), R.layout.handler_types, new HandleItemViewBinder());
-        getListView().setAdapter(adapter);
+    private void screen(int number, String title) {
+        page = number;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(paper);
+        body = box(false, 18);
+        int pad = Math.max(dp(16), (getResources().getDisplayMetrics().widthPixels - dp(600)) / 2);
+        body.setPadding(pad, dp(22), pad, dp(36));
+        scroll.addView(body);
+        setContentView(scroll);
+        LinearLayout header = box(true, 0);
+        if (number != 0) header.addView(button("Back", v -> onBackPressed()));
+        grow(header, text(title, 26, ink, true));
+        body.addView(header);
+    }
 
-        overlay = findViewById(R.id.rateOverlay);
+    private void hint(String message) {
+        body.addView(text(message, 14, muted, false));
+    }
 
-        overlay.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                return true;
-            }
-        });
+    private void row(String label, String value, Runnable action) {
+        LinearLayout row = box(true, 6);
+        touch(row, tile);
+        grow(row, text(label, 16, ink, true));
+        TextView detail = text(value, 14, accent, false);
+        detail.setMaxWidth(dp(156));
+        row.addView(detail);
+        row.setMinimumHeight(dp(54));
+        row.setFocusable(true);
+        row.setOnClickListener(v -> action.run());
+        spaced(body, row);
+    }
 
+    private void pick(String title, String[] labels, int selected, String key) {
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setSingleChoiceItems(
+                        labels,
+                        selected,
+                        (d, n) -> {
+                            choices.prefs.edit().putInt(key, n).apply();
+                            d.dismiss();
+                            if (key.equals("theme")) recreate();
+                            else home();
+                        })
+                .show();
+    }
+
+    private void home() {
+        screen(0, "Open With Style");
+        hint(
+                "Choose this app when opening a link or file. Hold an app in the selector to"
+                    + " favorite, move or hide it.");
+        row("Routing rules", choices.rules.size() + " saved", this::rules);
+        String[] themes = {"System", "Light", "Dark"};
+        int mode = choices.prefs.getInt("theme", 0);
+        row("Theme", themes[mode], () -> pick("Theme", themes, mode, "theme"));
+        boolean grid = choices.prefs.getBoolean("grid", true),
+                preview = choices.prefs.getBoolean("preview", false);
+        row(
+                "Layout",
+                grid ? "Grid" : "List",
+                () -> {
+                    choices.prefs.edit().putBoolean("grid", !grid).apply();
+                    home();
+                });
+        row(
+                "Link or file preview",
+                preview ? "On" : "Off",
+                () -> {
+                    choices.prefs.edit().putBoolean("preview", !preview).apply();
+                    home();
+                });
+        spaced(body, text("Content preferences", 18, accent, true));
+        row(
+                "Content type",
+                group,
+                () -> {
+                    String[] types =
+                            new TreeSet<>(Arrays.asList(Routing.TYPES)).toArray(new String[0]);
+                    new AlertDialog.Builder(this)
+                            .setTitle("Content type")
+                            .setItems(
+                                    types,
+                                    (d, i) -> {
+                                        group = types[i];
+                                        choices = new Choices(this, group);
+                                        home();
+                                    })
+                            .show();
+                });
+        row(
+                "Sort",
+                Choices.SORT[choices.sort()],
+                () -> pick("Sort", Choices.SORT, choices.sort(), choices.prefix + "sort"));
+        row(
+                "Opening",
+                choices.target().isEmpty() ? "Always ask" : label(choices.target()),
+                () -> {
+                    new AlertDialog.Builder(this)
+                            .setItems(
+                                    new String[] {"Always ask", "Open automatically"},
+                                    (d, i) -> {
+                                        if (i == 0) {
+                                            choices.prefs
+                                                    .edit()
+                                                    .remove(choices.prefix + "target")
+                                                    .apply();
+                                            home();
+                                        } else
+                                            apps(
+                                                    choices.target(),
+                                                    false,
+                                                    pkg -> {
+                                                        choices.prefs
+                                                                .edit()
+                                                                .putString(
+                                                                        choices.prefix + "target",
+                                                                        pkg)
+                                                                .apply();
+                                                        home();
+                                                    });
+                                    })
+                            .show();
+                });
+        int seconds = choices.prefs.getInt(choices.prefix + "delay", 3);
+        String[] delays = new String[31];
+        delays[0] = "Immediate";
+        for (int i = 1; i < delays.length; i++) delays[i] = i + " s";
+        row(
+                "Auto-open delay",
+                delays[seconds],
+                () -> pick("Delay for " + group, delays, seconds, choices.prefix + "delay"));
+        hint("Rules take priority. Automatic opening requires a matching, visible app.");
+        spaced(
+                body,
+                button(
+                        "Restore all hidden apps",
+                        v -> {
+                            choices.restore(true);
+                            notice("All hidden apps restored");
+                        }));
+        spaced(
+                body,
+                button(
+                        "About and license",
+                        v ->
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Open With Style 2.0.0-test1")
+                                        .setMessage(getString(R.string.license))
+                                        .setPositiveButton("Close", null)
+                                        .show()));
+    }
+
+    private String label(String pkg) {
         try {
-            SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-            int lastVersion = preferences.getInt("version", -1);
-            PackageInfo packageInfo = Utils.getCurrentPackageInfo(this);
-
-            if (packageInfo.versionCode > lastVersion) {
-                ChangelogDialogFragment dialogStandardFragment = new ChangelogDialogFragment();
-                FragmentManager fm = getFragmentManager();
-                Fragment prev = fm.findFragmentByTag("ChangelogDialogFragment");
-                if (prev != null) {
-                    FragmentTransaction ft = fm.beginTransaction();
-                    ft.remove(prev);
-                }
-
-                dialogStandardFragment.show(fm, "ChangelogDialogFragment");
-            }
-
-            preferences.edit().putInt("version", packageInfo.versionCode).commit();
-        } catch (PackageManager.NameNotFoundException e) {
-            e.printStackTrace();
+            return getPackageManager()
+                    .getApplicationInfo(pkg, 0)
+                    .loadLabel(getPackageManager())
+                    .toString();
+        } catch (PackageManager.NameNotFoundException missing) {
+            return pkg;
         }
     }
 
-    @Override
-    protected void onStart() {
-        super.onStart();
+    private interface Selection {
+        void accept(String packages);
     }
 
-    @Override
-    protected void onListItemClick(ListView listView, View view, int position, long id) {
-        HandleItem item = adapter.getItem(position);
-
-        Intent intent = DetailActivityFactory.getDetailsActivity(item.getId(), this);
-        intent.putExtra("id", item.getId());
-
-        startActivityForResult(intent, 1);
+    private void apps(String current, boolean multiple, Selection done) {
+        PackageManager pm = getPackageManager();
+        List<ApplicationInfo> all = new ArrayList<>(pm.getInstalledApplications(0));
+        Collections.sort(all, new ApplicationInfo.DisplayNameComparator(pm));
+        List<String> pkgs = new ArrayList<>(), names = new ArrayList<>();
+        for (ApplicationInfo a : all) {
+            if (!a.enabled || Resolver.excluded(this, a.packageName)) continue;
+            if ((a.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                    && pm.getLaunchIntentForPackage(a.packageName) == null) continue;
+            pkgs.add(a.packageName);
+            names.add(a.loadLabel(pm) + "\n" + a.packageName);
+        }
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Visible apps");
+        String[] entries = names.toArray(new String[0]);
+        if (multiple) {
+            Set<String> picked = new LinkedHashSet<>(Arrays.asList(current.split(",")));
+            picked.remove("");
+            boolean[] selected = new boolean[entries.length];
+            for (int i = 0; i < entries.length; i++) selected[i] = picked.contains(pkgs.get(i));
+            dialog.setMultiChoiceItems(
+                            entries,
+                            selected,
+                            (d, i, on) -> {
+                                if (on) picked.add(pkgs.get(i));
+                                else picked.remove(pkgs.get(i));
+                            })
+                    .setPositiveButton("Apply", (d, i) -> done.accept(TextUtils.join(",", picked)));
+        } else dialog.setItems(entries, (d, i) -> done.accept(pkgs.get(i)));
+        dialog.setNegativeButton("Cancel", null).show();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (resultCode == RESULT_OK) {
-            getLoaderManager().restartLoader(0, null, this);
-
-            SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-
-            boolean showRate = preferences.getBoolean("showRate", true);
-            int count = preferences.getInt("launch", 0);
-            preferences.edit().putInt("launch", count++).apply();
-
-            if (showRate && (count == 5 || count == 20 || count == 50)) {
-                overlay.setVisibility(View.VISIBLE);
-            }
+    private void rules() {
+        screen(1, "Routing rules");
+        hint(
+                "First matching rule wins. All filled conditions must match. Tap a rule to edit or"
+                    + " reorder it.");
+        spaced(body, button("Add rule", v -> editor(-1)));
+        for (int i = 0; i < choices.rules.size(); i++) {
+            int index = i;
+            JSONObject r = choices.rules.get(i);
+            row(
+                    (i + 1) + ". " + r.optString("name"),
+                    Choices.ACTION[r.optInt("action")],
+                    () -> editor(index));
         }
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.main, menu);
-
-        MenuItem actionItem = menu.findItem(R.id.action_share);
-        ShareActionProvider actionProvider = (ShareActionProvider) actionItem.getActionProvider();
-        actionProvider.setShareHistoryFileName(ShareActionProvider.DEFAULT_SHARE_HISTORY_FILE_NAME);
-        actionProvider.setShareIntent(createShareIntent());
-
-        return true;
+    private EditText field(String title, String value) {
+        EditText input = new EditText(this);
+        input.setSingleLine();
+        input.setText(value);
+        input.setHint(title);
+        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(512)});
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setTextSize(16);
+        input.setTextColor(ink);
+        input.setHintTextColor(muted);
+        input.setMinHeight(dp(48));
+        body.addView(input);
+        return input;
     }
 
-    private Intent createShareIntent() {
-        Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_text));
-        shareIntent.putExtra(Intent.EXTRA_TITLE, "New Android App");
-        shareIntent.putExtra(Intent.EXTRA_TEXT, String.format("https://play.google.com/store/apps/details?id=%s", getPackageName()));
-        return shareIntent;
+    private String value(EditText field) {
+        return field.getText().toString().trim();
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.action_settings) {
-            startActivity(new Intent(this, SettingsActivity.class));
-            return true;
-        }
+    private void editor(int index) {
+        JSONObject rule = index < 0 ? new JSONObject() : choices.rules.get(index);
+        screen(2, index < 0 ? "New rule" : "Edit rule");
+        EditText name = field("Rule name", rule.optString("name"));
+        EditText source = field("Source package (optional)", rule.optString("source"));
+        spaced(body, button("Choose source", v -> apps(value(source), false, source::setText)));
+        CheckBox fallback = new CheckBox(this);
+        fallback.setText("If source is unknown, use other conditions");
+        fallback.setTextColor(ink);
+        fallback.setChecked(rule.optBoolean("fallback"));
+        body.addView(fallback);
+        EditText host = field("Exact host or IP, optional :port", rule.optString("host"));
+        EditText pattern = field("URL pattern, e.g. http://*/media/*", rule.optString("pattern"));
+        EditText ext = field("Extension, e.g. mp4", rule.optString("ext"));
+        EditText mime = field("MIME, e.g. video/*", rule.optString("mime"));
+        hint("Patterns exclude query and fragment. Never enter access tokens.");
+        Spinner action = new Spinner(this);
+        action.setAdapter(
+                new ArrayAdapter<>(
+                        this, android.R.layout.simple_spinner_dropdown_item, Choices.ACTION));
+        action.setSelection(rule.optInt("action"));
+        body.addView(action, -1, dp(52));
+        EditText targets = field("Target packages, comma separated", rule.optString("apps"));
+        TextView choose =
+                button(
+                        "Choose apps",
+                        v ->
+                                apps(
+                                        value(targets),
+                                        action.getSelectedItemPosition() == 2,
+                                        targets::setText));
+        spaced(body, choose);
+        action.setOnItemSelectedListener(
+                new AdapterView.OnItemSelectedListener() {
+                    public void onItemSelected(AdapterView<?> p, View view, int i, long id) {
+                        targets.setVisibility(i == 0 ? View.GONE : View.VISIBLE);
+                        choose.setVisibility(targets.getVisibility());
+                    }
 
-        if (id == R.id.action_feedback) {
-            sendFeedbackEmail();
-            return true;
-        }
-
-        if (id == R.id.action_support) {
-            showSupport();
-            return true;
-        }
-
-        if (id == R.id.action_rate) {
-            rateApp();
-            return true;
-        }
-
-        if (id == R.id.action_about) {
-            Intent intent = new Intent(this, AboutActivity.class);
-            startActivity(intent);
-            return true;
-        }
-
-        if (id == R.id.action_all_apps) {
-            allApps();
-            return true;
-        }
-
-        return super.onOptionsItemSelected(item);
-    }
-
-    private void showSupport() {
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setData(Uri.parse("https://ko-fi.com/betteropenwith"));
-
-            startActivity(intent);
-
-            Toast.makeText(this, getString(R.string.support), Toast.LENGTH_LONG).show();
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, getString(R.string.play_store), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void allApps() {
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setData(Uri.parse("market://search?q=pub:Giorgi Dalakishvili"));
-
-            startActivity(intent);
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, getString(R.string.play_store), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void rateApp() {
-        try {
-            Uri marketUri = Uri.parse(String.format("market://details?id=%s", getPackageName()));
-            startActivity(new Intent(Intent.ACTION_VIEW, marketUri));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, getString(R.string.play_store), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void sendFeedbackEmail() {
-        String address = "android@giorgi.dev";
-        String subject = "Feedback for Better Open With";
-
-        String text = Utils.getDeviceInfo(this);
-
-        Uri mailto = Uri.fromParts("mailto", address, null);
-        Intent emailIntent = new Intent(Intent.ACTION_SENDTO, mailto);
-        emailIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
-        emailIntent.putExtra(Intent.EXTRA_TEXT, text);
-
-        try {
-            startActivity(emailIntent);
-        } catch (ActivityNotFoundException e) {
-            Intent intent = new Intent(Intent.ACTION_SEND);
-            intent.setType("text/plain");
-            intent.putExtra(Intent.EXTRA_EMAIL, address);
-            intent.putExtra(Intent.EXTRA_SUBJECT, subject);
-            intent.putExtra(Intent.EXTRA_TEXT, text);
-
-            startActivity(intent);
-        }
-    }
-
-    @Override
-    public Loader<List<HandleItem>> onCreateLoader(int loaderId, Bundle bundle) {
-        return new HandleItemLoader(this, new CupboardSQLiteOpenHelper(this));
-    }
-
-    @Override
-    public void onLoadFinished(Loader<List<HandleItem>> objectLoader, List<HandleItem> items) {
-        Resources resources = getResources();
-        for (HandleItem handleItem : items) {
-            handleItem.setName(resources.getString(resources.getIdentifier(handleItem.getNameResource(), "string", R.class.getPackage().getName())));
-        }
-
-        Collections.sort(items, new Comparator<HandleItem>() {
-            @Override
-            public int compare(HandleItem item, HandleItem item2) {
-                return item.getName().compareTo(item2.getName());
-            }
-        });
-        adapter.setData(items);
-    }
-
-    @Override
-    public void onLoaderReset(Loader<List<HandleItem>> objectLoader) {
-        adapter.setData(null);
-    }
-
-    private void saveShowRate() {
-        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(this).edit();
-        editor.putBoolean("showRate", false);
-        editor.apply();
-    }
-
-    public void rateNowClicked(View view) {
-        rateApp();
-        saveShowRate();
-        overlay.setVisibility(View.GONE);
-    }
-
-    public void closeRateClicked(View view) {
-        overlay.setVisibility(View.GONE);
-    }
-}
-
-class HandleItemViewBinder implements IBindView<HandleItem> {
-    @Override
-    public View bind(View row, HandleItem item, Context context) {
-        TextView textView = (TextView) row.findViewById(R.id.label);
-        TextView selectedAppTextView = (TextView) row.findViewById(R.id.selectedAppLabel);
-        ImageView imageView = (ImageView) row.findViewById(R.id.targetIcon);
-
-        Resources resources = context.getResources();
-
-        textView.setText(item.getName());
-        Drawable drawable = resources.getDrawable(resources.getIdentifier(item.getDarkIconResource(), "drawable", R.class.getPackage().getName()));
-        imageView.setImageDrawable(drawable);
-
-        if (!item.isEnabled()) {
-            selectedAppTextView.setText(context.getString(R.string.turned_off));
-            selectedAppTextView.setCompoundDrawables(null, null, null, null);
-            return row;
-        }
-
-        Drawable selectedAppIcon = item.getSelectedAppIcon();
-        if (selectedAppIcon == null) {
-            selectedAppTextView.setText(context.getString(R.string.no_preferred_app));
-            selectedAppTextView.setCompoundDrawables(null, null, null, null);
-        } else {
-            int timeout = PreferenceManager.getDefaultSharedPreferences(context).getInt("timeout", resources.getInteger(R.integer.default_timeout));
-
-            if (!item.isUseGlobalTimeout()) {
-                timeout = item.getCustomTimeout();
-            }
-
-            if (item.isSkipList()) {
-                selectedAppTextView.setText(String.format("%1$s (%2$s.)", item.getSelectedAppLabel(), context.getString(R.string.auto)));
-            } else {
-                selectedAppTextView.setText(String.format(context.getString(R.string.app_seconds), item.getSelectedAppLabel(), timeout));
-            }
-
-            selectedAppIcon.setBounds(0, 0, 32, 32);
-            selectedAppTextView.setCompoundDrawables(selectedAppIcon, null, null, null);
-        }
-
-        return row;
-    }
-}
-
-class DetailActivityFactory {
-    public static Intent getDetailsActivity(long id, Context context) {
-        if (id == 7) {
-            return new Intent(context, BrowserDetailsActivity.class);
-        } else {
-            return new Intent(context, HandlerDetailsActivity.class);
-        }
+                    public void onNothingSelected(AdapterView<?> p) {}
+                });
+        spaced(
+                body,
+                button(
+                        "Save rule",
+                        v -> {
+                            int kind = action.getSelectedItemPosition();
+                            String selected = value(targets).replace(" ", "");
+                            String extension = value(ext).replaceFirst("^\\.", "");
+                            if ((value(source)
+                                            + value(host)
+                                            + value(pattern)
+                                            + extension
+                                            + value(mime))
+                                    .isEmpty()) {
+                                notice("Add a condition");
+                                return;
+                            }
+                            if (value(host).contains("/")
+                                    || value(pattern).contains("?")
+                                    || value(pattern).contains("#")) {
+                                notice("Check the host or pattern");
+                                return;
+                            }
+                            if (kind != 0
+                                    && (!selected.matches("[a-zA-Z0-9_.]+(,[a-zA-Z0-9_.]+)*")
+                                            || kind == 1 && selected.contains(","))) {
+                                notice("Choose valid target apps");
+                                return;
+                            }
+                            JSONObject saved = new JSONObject();
+                            try {
+                                saved.put(
+                                        "name",
+                                        value(name).isEmpty()
+                                                ? "Rule "
+                                                        + (index < 0
+                                                                ? choices.rules.size() + 1
+                                                                : index + 1)
+                                                : value(name));
+                                saved.put("source", value(source))
+                                        .put("fallback", fallback.isChecked())
+                                        .put("host", value(host))
+                                        .put("pattern", value(pattern))
+                                        .put("ext", extension)
+                                        .put("mime", value(mime))
+                                        .put("action", kind)
+                                        .put("apps", kind == 0 ? "" : selected);
+                            } catch (JSONException invalid) {
+                                notice("Can't save rule");
+                                return;
+                            }
+                            if (index < 0) choices.rules.add(saved);
+                            else choices.rules.set(index, saved);
+                            choices.saveRules();
+                            rules();
+                        }));
+        if (index > 0)
+            spaced(
+                    body,
+                    button(
+                            "Move up",
+                            v -> {
+                                Collections.swap(choices.rules, index, index - 1);
+                                choices.saveRules();
+                                rules();
+                            }));
+        if (index >= 0)
+            spaced(
+                    body,
+                    button(
+                            "Delete rule",
+                            v -> {
+                                choices.rules.remove(index);
+                                choices.saveRules();
+                                rules();
+                            }));
+        body.setFocusableInTouchMode(true);
+        body.requestFocus();
     }
 }
