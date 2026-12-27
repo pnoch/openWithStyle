@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /** Derived metadata only. Never reconstruct the outgoing URI from these fields. */
 final class Routing {
-    final String host, authority, patternInput, ext, mime, group, preview, caller;
+    final String host, authority, patternInput, ext, mime, group, preview, caller, filename;
     static final String[] TYPES = {
         "Other",
         "PDF",
@@ -63,6 +63,7 @@ final class Routing {
                         + authority
                         + (parsed.getRawPath() == null ? "" : parsed.getRawPath());
         preview = network ? authority + path : name;
+        filename = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
         group = classify(alias, scheme);
     }
 

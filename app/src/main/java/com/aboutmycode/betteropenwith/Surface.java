@@ -1,25 +1,35 @@
 package com.aboutmycode.betteropenwith;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.*;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.view.*;
 import android.widget.*;
 
+import java.util.*;
+
 abstract class Surface extends Activity {
     int paper, tile, ink, muted, accent, tint;
     boolean dark;
 
-    void theme(boolean dialog) {
+    boolean prefersDark() {
         int mode = getSharedPreferences("selector", 0).getInt("theme", 0);
-        dark =
-                mode == 2
+        return mode == 2
                         || mode == 0
-                                && (getResources().getConfiguration().uiMode & 48)
+                                && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                                         == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    void theme(boolean dialog) {
+        dark = prefersDark();
         if (Build.VERSION.SDK_INT >= 21) {
             if (dialog)
                 setTheme(
@@ -41,12 +51,18 @@ abstract class Surface extends Activity {
                     dark
                             ? android.R.style.Theme_Holo_NoActionBar
                             : android.R.style.Theme_Holo_Light_NoActionBar);
-        paper = dark ? 0xff151d1e : 0xfff2f6f5;
-        tile = dark ? 0xff232e30 : 0xffffffff;
+        paper = dark ? 0xff101619 : 0xfff4f7f8;
+        tile = dark ? 0xff1e292d : 0xffffffff;
         ink = dark ? 0xfff2f7f6 : 0xff152727;
         muted = dark ? 0xffb6c7c6 : 0xff506463;
         accent = dark ? 0xff94e6d1 : 0xff086858;
-        tint = dark ? 0xff254c45 : 0xffd7f3e9;
+        tint = dark ? 0xff19453e : 0xffd9f4ea;
+        if (!dialog && Build.VERSION.SDK_INT >= 23) {
+            getWindow().setStatusBarColor(paper);
+            getWindow()
+                    .getDecorView()
+                    .setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
     }
 
     int dp(int n) {
@@ -110,5 +126,129 @@ abstract class Surface extends Activity {
 
     void notice(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    Drawable icon(String pkg, int size) {
+        Drawable source;
+        try {
+            source = getPackageManager().getApplicationIcon(pkg);
+        } catch (PackageManager.NameNotFoundException missing) {
+            source = getPackageManager().getDefaultActivityIcon();
+        }
+        Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(image);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(tile);
+        canvas.drawRoundRect(new RectF(0, 0, size, size), size * .24f, size * .24f, paint);
+        int w = Math.max(1, source.getIntrinsicWidth()),
+                h = Math.max(1, source.getIntrinsicHeight());
+        float scale = (float) size / Math.max(w, h);
+        int dx = (size - Math.round(w * scale)) / 2, dy = (size - Math.round(h * scale)) / 2;
+        source.setBounds(dx, dy, size - dx, size - dy);
+        source.draw(canvas);
+        // Clip the entire icon, including square legacy bitmaps.
+        Bitmap rounded = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        paint.setShader(new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        new Canvas(rounded)
+                .drawRoundRect(new RectF(0, 0, size, size), size * .24f, size * .24f, paint);
+        return new BitmapDrawable(getResources(), rounded);
+    }
+
+    interface Selection {
+        void accept(Set<String> packages);
+    }
+
+    void picker(
+            String title,
+            List<String> packages,
+            Collection<String> current,
+            boolean multiple,
+            String apply,
+            Selection done) {
+        if (packages.isEmpty()) {
+            notice("No apps available");
+            return;
+        }
+        Set<String> picked = new LinkedHashSet<>(current);
+        ListView list = new ListView(this);
+        list.setChoiceMode(multiple ? ListView.CHOICE_MODE_MULTIPLE : ListView.CHOICE_MODE_SINGLE);
+        list.setAdapter(
+                new BaseAdapter() {
+                    public int getCount() {
+                        return packages.size();
+                    }
+
+                    public String getItem(int i) {
+                        return packages.get(i);
+                    }
+
+                    public long getItemId(int i) {
+                        return i;
+                    }
+
+                    public View getView(int i, View recycled, ViewGroup parent) {
+                        CheckedTextView row =
+                                (CheckedTextView)
+                                        (recycled == null
+                                                ? getLayoutInflater()
+                                                        .inflate(
+                                                                multiple
+                                                                        ? android.R.layout
+                                                                                .simple_list_item_multiple_choice
+                                                                        : android.R.layout
+                                                                                .simple_list_item_single_choice,
+                                                                parent,
+                                                                false)
+                                                : recycled);
+                        String pkg = getItem(i);
+                        try {
+                            row.setText(
+                                    getPackageManager()
+                                            .getApplicationInfo(pkg, 0)
+                                            .loadLabel(getPackageManager()));
+                        } catch (PackageManager.NameNotFoundException missing) {
+                            row.setText(pkg);
+                        }
+                        row.setCompoundDrawablePadding(dp(12));
+                        row.setCompoundDrawablesWithIntrinsicBounds(
+                                icon(pkg, dp(34)), null, null, null);
+                        row.setTextColor(ink);
+                        row.setTextSize(16);
+                        row.setMinHeight(dp(58));
+                        row.setChecked(picked.contains(pkg));
+                        return row;
+                    }
+                });
+        for (int i = 0; i < packages.size(); i++)
+            if (picked.contains(packages.get(i))) list.setItemChecked(i, true);
+        AlertDialog.Builder builder =
+                new AlertDialog.Builder(this)
+                        .setTitle(title)
+                        .setView(list)
+                        .setNegativeButton("Cancel", null);
+        if (multiple) builder.setPositiveButton(apply, (d, i) -> done.accept(picked));
+        AlertDialog dialog = builder.show();
+        list.setOnItemClickListener(
+                (p, v, i, id) -> {
+                    String pkg = packages.get(i);
+                    if (!multiple) {
+                        dialog.dismiss();
+                        done.accept(Collections.singleton(pkg));
+                    } else if (list.isItemChecked(i)) picked.add(pkg);
+                    else picked.remove(pkg);
+                });
+    }
+
+    void hiddenApps(Choices choices, Runnable refresh) {
+        picker(
+                "Hidden apps · " + choices.prefix.replace("/", ""),
+                choices.hidden(),
+                Collections.emptyList(),
+                true,
+                "Restore selected",
+                picked -> {
+                    choices.setFlags(picked, "hidden:", false);
+                    refresh.run();
+                });
     }
 }

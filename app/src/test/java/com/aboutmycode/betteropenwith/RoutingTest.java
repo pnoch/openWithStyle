@@ -9,6 +9,16 @@ public class RoutingTest {
     final Routing item = new Routing(url, null, null, null, 7);
 
     @Test
+    public void filenamePreviewNeverIncludesServerOrParent() {
+        assertEquals("a.MP4", item.filename);
+        assertEquals("", new Routing("http://example.org", null, null, null, 7).filename);
+        assertEquals(
+                "a b.mp4",
+                new Routing("http://example.org/private/a%20b.mp4?t=private", null, null, null, 7)
+                        .filename);
+    }
+
+    @Test
     public void queryCannotOverrideExtension() {
         assertEquals("mp4", item.ext);
         assertEquals("video/mp4", item.mime);

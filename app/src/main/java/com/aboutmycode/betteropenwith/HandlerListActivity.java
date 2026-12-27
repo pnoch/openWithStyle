@@ -19,13 +19,22 @@ public class HandlerListActivity extends Surface {
     private int page;
 
     @Override
+    protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result == RESULT_OK && data != null)
+            new SettingsBackup(this).handle(request, data.getData());
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         theme(false);
         super.onCreate(state);
         group = state == null ? getIntent().getStringExtra("group") : state.getString("group");
         if (!Arrays.asList(Routing.TYPES).contains(group)) group = "Video";
         choices = new Choices(this, group);
-        if (state != null && state.getInt("page") == 1) rules();
+        if (this instanceof QuickRuleActivity) editor(-1);
+        else if (state != null && state.getInt("page") == 1) rules();
+        else if (state != null && state.getInt("page") == 3) appearance();
         else home();
     }
 
@@ -38,8 +47,9 @@ public class HandlerListActivity extends Surface {
 
     @Override
     public void onBackPressed() {
-        if (page == 2) rules();
-        else if (page == 1) home();
+        if (this instanceof QuickRuleActivity) finish();
+        else if (page == 2) rules();
+        else if (page == 1 || page == 3) home();
         else super.onBackPressed();
     }
 
@@ -53,6 +63,11 @@ public class HandlerListActivity extends Surface {
         scroll.addView(body);
         setContentView(scroll);
         LinearLayout header = box(true, 0);
+        if (number == 0) {
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(R.drawable.ic_launcher);
+            header.addView(logo, dp(40), dp(40));
+        }
         if (number != 0) header.addView(button("Back", v -> onBackPressed()));
         grow(header, text(title, 26, ink, true));
         body.addView(header);
@@ -85,36 +100,45 @@ public class HandlerListActivity extends Surface {
                             choices.prefs.edit().putInt(key, n).apply();
                             d.dismiss();
                             if (key.equals("theme")) recreate();
+                            else if (page == 3) appearance();
                             else home();
                         })
                 .show();
     }
 
+    private void appearance() {
+        screen(3, "Layout · " + group);
+        hint("These settings apply only to this content type.");
+        row(
+                "Layout",
+                choices.grid() ? "Grid" : "List",
+                () -> {
+                    choices.switchLayout();
+                    appearance();
+                });
+        setting("Icon size", "size", Choices.SIZES);
+        setting("Grid columns", "columns", Choices.COLUMNS);
+        setting("Sheet height", "height", Choices.HEIGHTS);
+        setting("Preview", "preview", Choices.PREVIEWS);
+        hint(
+                "Columns adapt to fit narrow windows. Host and path can reveal private server"
+                    + " details.");
+    }
+
+    private void setting(String label, String key, String[] labels) {
+        int index = choices.setting(key);
+        row(label, labels[index], () -> pick(label, labels, index, choices.prefix + key));
+    }
+
     private void home() {
         screen(0, "Open With Style");
         hint(
-                "Choose this app when opening a link or file. Hold an app in the selector to"
-                    + " favorite, move or hide it.");
+                "Hold an app to customize it. Use Options → Edit apps to drag or hide several at"
+                    + " once.");
         row("Routing rules", choices.rules.size() + " saved", this::rules);
         String[] themes = {"System", "Light", "Dark"};
         int mode = choices.prefs.getInt("theme", 0);
         row("Theme", themes[mode], () -> pick("Theme", themes, mode, "theme"));
-        boolean grid = choices.prefs.getBoolean("grid", true),
-                preview = choices.prefs.getBoolean("preview", false);
-        row(
-                "Layout",
-                grid ? "Grid" : "List",
-                () -> {
-                    choices.prefs.edit().putBoolean("grid", !grid).apply();
-                    home();
-                });
-        row(
-                "Link or file preview",
-                preview ? "On" : "Off",
-                () -> {
-                    choices.prefs.edit().putBoolean("preview", !preview).apply();
-                    home();
-                });
         spaced(body, text("Content preferences", 18, accent, true));
         row(
                 "Content type",
@@ -133,6 +157,7 @@ public class HandlerListActivity extends Surface {
                                     })
                             .show();
                 });
+        row("Layout and preview", choices.grid() ? "Grid" : "List", this::appearance);
         row(
                 "Sort",
                 Choices.SORT[choices.sort()],
@@ -175,7 +200,12 @@ public class HandlerListActivity extends Surface {
                 "Auto-open delay",
                 delays[seconds],
                 () -> pick("Delay for " + group, delays, seconds, choices.prefix + "delay"));
+        row(
+                "Hidden apps",
+                Integer.toString(choices.hidden().size()),
+                () -> hiddenApps(choices, this::home));
         hint("Rules take priority. Automatic opening requires a matching, visible app.");
+        row("Settings backup", "Import / export", () -> new SettingsBackup(this).menu());
         spaced(
                 body,
                 button(
@@ -190,7 +220,7 @@ public class HandlerListActivity extends Surface {
                         "About and license",
                         v ->
                                 new AlertDialog.Builder(this)
-                                        .setTitle("Open With Style 2.0.0-test1")
+                                        .setTitle("Open With Style " + BuildConfig.VERSION_NAME)
                                         .setMessage(getString(R.string.license))
                                         .setPositiveButton("Close", null)
                                         .show()));
@@ -207,46 +237,52 @@ public class HandlerListActivity extends Surface {
         }
     }
 
-    private interface Selection {
+    private interface PackageSelection {
         void accept(String packages);
     }
 
-    private void apps(String current, boolean multiple, Selection done) {
+    private void apps(String current, boolean multiple, PackageSelection done) {
+        apps(current, multiple, false, done);
+    }
+
+    private void apps(String current, boolean multiple, boolean forRule, PackageSelection done) {
         PackageManager pm = getPackageManager();
+        Set<String> picked = new LinkedHashSet<>(Arrays.asList(current.split(",")));
+        picked.remove("");
+        if (forRule && this instanceof QuickRuleActivity) {
+            List<String> matches = getIntent().getStringArrayListExtra("packages");
+            picker(
+                    "Compatible apps",
+                    matches,
+                    picked,
+                    multiple,
+                    "Apply",
+                    p -> done.accept(TextUtils.join(",", p)));
+            return;
+        }
         List<ApplicationInfo> all = new ArrayList<>(pm.getInstalledApplications(0));
         Collections.sort(all, new ApplicationInfo.DisplayNameComparator(pm));
-        List<String> pkgs = new ArrayList<>(), names = new ArrayList<>();
+        List<String> pkgs = new ArrayList<>();
         for (ApplicationInfo a : all) {
             if (!a.enabled || Resolver.excluded(this, a.packageName)) continue;
             if ((a.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                     && pm.getLaunchIntentForPackage(a.packageName) == null) continue;
             pkgs.add(a.packageName);
-            names.add(a.loadLabel(pm) + "\n" + a.packageName);
         }
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Visible apps");
-        String[] entries = names.toArray(new String[0]);
-        if (multiple) {
-            Set<String> picked = new LinkedHashSet<>(Arrays.asList(current.split(",")));
-            picked.remove("");
-            boolean[] selected = new boolean[entries.length];
-            for (int i = 0; i < entries.length; i++) selected[i] = picked.contains(pkgs.get(i));
-            dialog.setMultiChoiceItems(
-                            entries,
-                            selected,
-                            (d, i, on) -> {
-                                if (on) picked.add(pkgs.get(i));
-                                else picked.remove(pkgs.get(i));
-                            })
-                    .setPositiveButton("Apply", (d, i) -> done.accept(TextUtils.join(",", picked)));
-        } else dialog.setItems(entries, (d, i) -> done.accept(pkgs.get(i)));
-        dialog.setNegativeButton("Cancel", null).show();
+        picker(
+                "Visible apps",
+                pkgs,
+                picked,
+                multiple,
+                "Apply",
+                p -> done.accept(TextUtils.join(",", p)));
     }
 
     private void rules() {
         screen(1, "Routing rules");
         hint(
                 "First matching rule wins. All filled conditions must match. Tap a rule to edit or"
-                    + " reorder it.");
+                        + " reorder it.");
         spaced(body, button("Add rule", v -> editor(-1)));
         for (int i = 0; i < choices.rules.size(); i++) {
             int index = i;
@@ -279,6 +315,17 @@ public class HandlerListActivity extends Surface {
 
     private void editor(int index) {
         JSONObject rule = index < 0 ? new JSONObject() : choices.rules.get(index);
+        boolean quick = this instanceof QuickRuleActivity;
+        if (quick) {
+            try {
+                for (String key : new String[] {"host", "ext", "mime"})
+                    rule.put(key, getIntent().getStringExtra(key));
+                rule.put("action", 2);
+            } catch (JSONException invalid) {
+                finish();
+                return;
+            }
+        }
         screen(2, index < 0 ? "New rule" : "Edit rule");
         EditText name = field("Rule name", rule.optString("name"));
         EditText source = field("Source package (optional)", rule.optString("source"));
@@ -300,6 +347,7 @@ public class HandlerListActivity extends Surface {
         action.setSelection(rule.optInt("action"));
         body.addView(action, -1, dp(52));
         EditText targets = field("Target packages, comma separated", rule.optString("apps"));
+        targets.setFilters(new InputFilter[] {new InputFilter.LengthFilter(16384)});
         TextView choose =
                 button(
                         "Choose apps",
@@ -307,6 +355,7 @@ public class HandlerListActivity extends Surface {
                                 apps(
                                         value(targets),
                                         action.getSelectedItemPosition() == 2,
+                                        true,
                                         targets::setText));
         spaced(body, choose);
         action.setOnItemSelectedListener(
@@ -369,9 +418,14 @@ public class HandlerListActivity extends Surface {
                                 notice("Can't save rule");
                                 return;
                             }
-                            if (index < 0) choices.rules.add(saved);
+                            if (quick) choices.rules.add(0, saved);
+                            else if (index < 0) choices.rules.add(saved);
                             else choices.rules.set(index, saved);
                             choices.saveRules();
+                            if (quick) {
+                                finish();
+                                return;
+                            }
                             rules();
                         }));
         if (index > 0)

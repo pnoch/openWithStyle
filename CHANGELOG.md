@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test2
+
+- Added per-type layouts, icon sizes, column counts, sheet heights and filename previews. Refined spacing, rounded icons, updated the launcher icon on API 21+ and fixed theme changes when returning from settings.
+- Added drag reordering, pinned favorites, batch hiding and selective restore.
+- Added prefilled quick rules, icon pickers, one-request bypass and local JSON settings transfer on API 19+.
+- Kept test1's intent discovery, forwarding, filters, signing identity and SDK levels. No requested permissions. Test2 still needs device verification.
+
 ## 2.0.0-test1
 
 - Forked Better Open With 1.4.16 under `org.openwithstyle.selector`. Retained upstream intent aliases and SDK levels.

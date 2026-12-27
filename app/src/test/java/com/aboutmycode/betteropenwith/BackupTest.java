@@ -1,0 +1,40 @@
+package com.aboutmycode.betteropenwith;
+
+import static org.junit.Assert.*;
+
+import org.json.*;
+import org.junit.Test;
+
+import java.util.*;
+
+public class BackupTest {
+    @Test
+    public void settingsRoundTripWithNumericTypes() throws Exception {
+        Map<String, Object> input = new HashMap<>();
+        input.put("theme", 2);
+        input.put("Video/grid", false);
+        input.put("Video/count:example.app", 2L);
+        input.put("Video/hidden:example.app", true);
+        input.put("Audio/height", 0);
+        input.put("rules", "[]");
+        assertEquals(input, Backup.decode(Backup.encode(input)));
+    }
+
+    @Test
+    public void invalidSettingsNeverReachPreferences() {
+        for (String entry :
+                new String[] {
+                    "\"theme\":4",
+                    "\"Video/grid\":1",
+                    "\"Video/size\":-1",
+                    "\"Video/delay\":31",
+                    "\"rules\":[{}]",
+                    "\"unknown\":true",
+                    "\"rules\":[{\"action\":1,\"apps\":\"a.b\"}]"
+                }) {
+            assertThrows(
+                    Exception.class,
+                    () -> Backup.decode("{\"version\":1,\"settings\":{" + entry + "}}"));
+        }
+    }
+}

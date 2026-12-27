@@ -13,6 +13,10 @@ import java.util.*;
 final class Choices {
     static final String[] SORT = {"Name", "Most used", "Recent", "Manual"};
     static final String[] ACTION = {"Always ask", "Open automatically", "Show selected apps only"};
+    static final String[] SIZES = {"Small", "Medium", "Large"};
+    static final String[] COLUMNS = {"Automatic", "2", "3", "4", "5", "6", "7"};
+    static final String[] HEIGHTS = {"Compact", "Balanced", "Tall"};
+    static final String[] PREVIEWS = {"Off", "Filename only", "Host and path"};
     final SharedPreferences prefs;
     final String prefix;
     final List<String> order = new ArrayList<>();
@@ -33,6 +37,39 @@ final class Choices {
 
     void saveRules() {
         prefs.edit().putString("rules", new JSONArray(rules).toString()).apply();
+    }
+
+    boolean grid() {
+        return prefs.getBoolean(prefix + "grid", prefs.getBoolean("grid", true));
+    }
+
+    void switchLayout() {
+        prefs.edit().putBoolean(prefix + "grid", !grid()).apply();
+    }
+
+    int setting(String name) {
+        int fallback = name.equals("columns") ? 0 : 1;
+        if (name.equals("preview")) fallback = prefs.getBoolean("preview", false) ? 1 : 0;
+        return prefs.getInt(prefix + name, fallback);
+    }
+
+    List<String> hidden() {
+        List<String> result = new ArrayList<>();
+        String start = prefix + "hidden:";
+        for (String key : prefs.getAll().keySet())
+            if (key.startsWith(start) && prefs.getBoolean(key, false))
+                result.add(key.substring(start.length()));
+        Collections.sort(result);
+        return result;
+    }
+
+    void setFlags(Collection<String> pkgs, String flag, boolean value) {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String pkg : pkgs) {
+            if (value) edit.putBoolean(prefix + flag + pkg, true);
+            else edit.remove(prefix + flag + pkg);
+        }
+        edit.apply();
     }
 
     JSONObject match(Routing item) {

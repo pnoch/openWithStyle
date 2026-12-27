@@ -40,6 +40,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".QuickRuleActivity" android:exported="false" android:excludeFromRecents="true" />
         <activity
             android:name=".FileHandlerActivity"
             android:excludeFromRecents="true"

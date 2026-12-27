@@ -23,11 +23,15 @@ public class FileHandlerActivity extends Surface {
     private boolean suspended, launched, resumed;
     private static long lastLaunch;
     private final List<String> visible = new ArrayList<>();
+    private final Set<String> selected = new HashSet<>();
+    private boolean editing, bypass;
+    private int iconSize, cellHeight;
 
     @Override
     protected void onCreate(Bundle state) {
         theme(true);
         super.onCreate(state);
+        bypass = state != null && state.getBoolean("bypass");
         suspended =
                 state != null
                         || lastLaunch > 0 && SystemClock.elapsedRealtime() - lastLaunch < 2500;
@@ -76,6 +80,10 @@ public class FileHandlerActivity extends Surface {
     @Override
     protected void onResume() {
         super.onResume();
+        if (dark != prefersDark()) {
+            recreate();
+            return;
+        }
         resumed = true;
         if (item != null) render();
     }
@@ -116,7 +124,7 @@ public class FileHandlerActivity extends Surface {
 
     private void render() {
         choices = new Choices(this, item.group);
-        JSONObject rule = choices.match(item);
+        JSONObject rule = bypass ? null : choices.match(item);
         int action = rule == null ? 1 : rule.optInt("action");
         String target = rule == null ? choices.target() : rule.optString("apps");
         List<String> allowed = Arrays.asList(target.split(","));
@@ -129,7 +137,7 @@ public class FileHandlerActivity extends Surface {
                 visible,
                 (a, b) -> {
                     boolean fa = choices.flag("fav:" + a), fb = choices.flag("fav:" + b);
-                    if (choices.sort() != 3 && fa != fb) return fa ? -1 : 1;
+                    if (fa != fb) return fa ? -1 : 1;
                     long x = choices.rank(a), y = choices.rank(b);
                     if (x != y) return x < y ? -1 : 1;
                     return resolver.targets
@@ -137,32 +145,42 @@ public class FileHandlerActivity extends Surface {
                             .label
                             .compareToIgnoreCase(resolver.targets.get(b).label);
                 });
-        boolean grid = choices.prefs.getBoolean("grid", true);
+        boolean grid = choices.grid();
         int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(20), dp(560));
-        LinearLayout sheet = box(false, 14);
+        LinearLayout sheet = box(false, 12);
         sheet.setBackgroundDrawable(fill(paper, 26));
         LinearLayout header = box(true, 0);
-        grow(header, text("Open with", 22, ink, true));
+        grow(header, text(editing ? "Edit apps" : "Open with", 21, ink, true));
         header.addView(
                 button(
                         grid ? "List" : "Grid",
                         v -> {
                             stopTimer();
-                            choices.prefs.edit().putBoolean("grid", !grid).apply();
+                            choices.switchLayout();
                             render();
                         }));
-        header.addView(button("Options", v -> options()));
+        header.addView(new Space(this), dp(8), 1);
+        header.addView(
+                editing ? button("Done", v -> endEdit()) : button("Options", v -> options()));
         sheet.addView(header);
         sheet.addView(
                 text(
-                        item.group
-                                + (rule == null ? "" : "  ·  Rule applied")
-                                + "  ·  Hold an app to customize",
+                        editing
+                                ? "Tap to select  ·  Hold and drag to reorder"
+                                : item.group
+                                        + (bypass
+                                                ? "  ·  Rule ignored once"
+                                                : rule == null ? "" : "  ·  Rule applied")
+                                        + "  ·  "
+                                        + visible.size()
+                                        + (visible.size() == 1 ? " app" : " apps"),
                         13,
                         muted,
                         false));
-        if (choices.prefs.getBoolean("preview", false) && !item.preview.isEmpty()) {
-            TextView preview = text(item.preview, 14, ink, false);
+        int mode = choices.setting("preview");
+        String caption = mode == 1 ? item.filename : item.preview;
+        if (!editing && mode != 0 && !caption.isEmpty()) {
+            TextView preview = text(caption, 14, ink, false);
             preview.setSingleLine();
             preview.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             sheet.addView(preview);
@@ -177,7 +195,26 @@ public class FileHandlerActivity extends Surface {
                             false));
         } else {
             GridView apps = new GridView(this);
-            int cols = grid ? Math.max(1, (width - dp(28)) / dp(88)) : 1;
+            apps.setId(android.R.id.list);
+            apps.setSaveEnabled(false);
+            iconSize = dp(32 + choices.setting("size") * 8);
+            int available = width - dp(24);
+            int requested = choices.setting("columns");
+            int adaptive = Math.max(1, available / dp(82));
+            int cols =
+                    grid
+                            ? Math.min(
+                                    requested == 0 ? adaptive : requested + 1,
+                                    Math.max(1, available / dp(66)))
+                            : 1;
+            cellHeight =
+                    grid
+                            ? iconSize
+                                    + dp(15)
+                                    + Math.round(
+                                            32 * getResources().getDisplayMetrics().scaledDensity)
+                            : Math.max(dp(56), iconSize + dp(10));
+            cols = Math.min(cols, visible.size());
             apps.setNumColumns(cols);
             apps.setHorizontalSpacing(dp(6));
             apps.setVerticalSpacing(dp(6));
@@ -200,9 +237,25 @@ public class FileHandlerActivity extends Surface {
                             return cell(getItem(i), grid);
                         }
                     });
-            apps.setOnItemClickListener((p, v, i, id) -> open(visible.get(i)));
+            apps.setOnItemClickListener(
+                    (p, v, i, id) -> {
+                        String pkg = visible.get(i);
+                        if (!editing) {
+                            open(pkg);
+                            return;
+                        }
+                        if (!selected.add(pkg)) selected.remove(pkg);
+                        apps.invalidateViews();
+                    });
+            if (editing) apps.setOnDragListener((v, e) -> drag(apps, e));
             apps.setOnItemLongClickListener(
                     (p, v, i, id) -> {
+                        if (editing)
+                            return v.startDrag(
+                                    ClipData.newPlainText("order", ""),
+                                    new View.DragShadowBuilder(v),
+                                    Integer.valueOf(i),
+                                    0);
                         manage(i);
                         return true;
                     });
@@ -213,11 +266,23 @@ public class FileHandlerActivity extends Surface {
                         return false;
                     });
             int rows = (visible.size() + cols - 1) / cols;
+            int display = getResources().getDisplayMetrics().heightPixels;
+            int cap = display * (32 + choices.setting("height") * 16) / 100;
             int height =
                     Math.min(
-                            rows * dp(grid ? 112 : 68) - dp(6),
-                            Math.max(dp(106), getResources().getDisplayMetrics().heightPixels / 2));
+                            rows * (cellHeight + dp(6)) - dp(6),
+                            Math.max(cellHeight, Math.min(cap, display - dp(250))));
+            apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             sheet.addView(apps, -1, height);
+        }
+        if (editing) {
+            LinearLayout bar = box(true, 0);
+            grow(bar, button("Pin", v -> batch("fav:", true)));
+            bar.addView(new Space(this), dp(6), 1);
+            grow(bar, button("Unpin", v -> batch("fav:", false)));
+            bar.addView(new Space(this), dp(6), 1);
+            grow(bar, button("Hide selected", v -> batch("hidden:", true)));
+            spaced(sheet, bar);
         }
         if (action == 1 && !suspended && Choices.auto(target, visible)) {
             int seconds = choices.prefs.getInt(choices.prefix + "delay", 3);
@@ -264,16 +329,22 @@ public class FileHandlerActivity extends Surface {
     private View cell(String pkg, boolean grid) {
         Resolver.Target app = resolver.targets.get(pkg);
         LinearLayout row = box(!grid, 4);
-        row.setLayoutParams(new AbsListView.LayoutParams(-1, dp(grid ? 106 : 62)));
+        row.setLayoutParams(new AbsListView.LayoutParams(-1, cellHeight));
         row.setGravity(grid ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
         boolean fav = choices.flag("fav:" + pkg);
-        touch(row, fav ? tint : tile);
+        boolean checked = editing && selected.contains(pkg);
+        touch(row, checked ? accent : fav && !editing ? tint : tile);
         ImageView icon = new ImageView(this);
-        icon.setImageDrawable(app.info.applicationInfo.loadIcon(getPackageManager()));
+        icon.setImageDrawable(icon(pkg, iconSize));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int side = dp(grid ? 44 : 40);
+        int side = iconSize;
         row.addView(icon, side, side);
-        TextView name = text((fav ? "★ " : "") + app.label, grid ? 13 : 16, ink, false);
+        TextView name =
+                text(
+                        (checked ? "✓ " : fav ? "★ " : "") + app.label,
+                        grid ? 12 : 16,
+                        checked ? paper : ink,
+                        false);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         if (grid) {
@@ -282,7 +353,61 @@ public class FileHandlerActivity extends Surface {
         }
         row.addView(name);
         row.setContentDescription(app.label);
+        row.setActivated(checked);
         return row;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("bypass", bypass);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (editing) endEdit();
+        else super.onBackPressed();
+    }
+
+    private void endEdit() {
+        selected.clear();
+        editing = false;
+        render();
+    }
+
+    private void batch(String key, boolean on) {
+        if (selected.isEmpty()) {
+            notice("Select one or more apps");
+            return;
+        }
+        choices.setFlags(selected, key, on);
+        endEdit();
+    }
+
+    private boolean drag(GridView apps, DragEvent e) {
+        if (!(e.getLocalState() instanceof Integer)) return false;
+        int y = (int) e.getY();
+        if (e.getAction() == DragEvent.ACTION_DRAG_LOCATION) {
+            if (y < dp(24)) apps.smoothScrollBy(-dp(40), 100);
+            if (y > apps.getHeight() - dp(24)) apps.smoothScrollBy(dp(40), 100);
+        }
+        if (e.getAction() == DragEvent.ACTION_DROP) {
+            int from = (Integer) e.getLocalState(), to = apps.pointToPosition((int) e.getX(), y);
+            if (to < 0 || from == to) return true;
+            move(from, to);
+            render();
+            GridView reordered = findViewById(android.R.id.list);
+            if (reordered != null) reordered.setSelection(to);
+        }
+        return true;
+    }
+
+    private void move(int from, int to) {
+        if (choices.flag("fav:" + visible.get(from)) != choices.flag("fav:" + visible.get(to))) {
+            notice("Pinned apps stay first. Move within the same group.");
+            return;
+        }
+        choices.move(visible, from, to - from);
     }
 
     private void manage(int index) {
@@ -307,10 +432,9 @@ public class FileHandlerActivity extends Surface {
                                         .putString(choices.prefix + "target", pkg)
                                         .apply();
                             else
-                                choices.move(
-                                        visible,
+                                move(
                                         index,
-                                        actions.get(i).equals("Move earlier") ? -1 : 1);
+                                        index + (actions.get(i).equals("Move earlier") ? -1 : 1));
                         })
                 .show()
                 .setOnDismissListener(d -> render());
@@ -318,35 +442,52 @@ public class FileHandlerActivity extends Surface {
 
     private void options() {
         stopTimer();
+        Map<String, Runnable> actions = new LinkedHashMap<>();
+        actions.put("Edit apps", () -> editing = true);
+        actions.put(
+                "Create rule",
+                () ->
+                        startActivity(
+                                new Intent(this, QuickRuleActivity.class)
+                                        .putExtra("group", item.group)
+                                        .putExtra("host", item.authority)
+                                        .putExtra("ext", item.ext)
+                                        .putExtra("mime", item.ext.isEmpty() ? item.mime : "")
+                                        .putStringArrayListExtra(
+                                                "packages",
+                                                new ArrayList<>(resolver.targets.keySet()))));
+        if (!bypass && choices.match(item) != null)
+            actions.put("Ignore rule once", () -> bypass = true);
+        actions.put("Hidden apps", () -> hiddenApps(choices, this::render));
+        actions.put(
+                "Always ask", () -> choices.prefs.edit().remove(choices.prefix + "target").apply());
+        actions.put(
+                "Sort apps",
+                () ->
+                        new AlertDialog.Builder(this)
+                                .setSingleChoiceItems(
+                                        Choices.SORT,
+                                        choices.sort(),
+                                        (dialog, n) -> {
+                                            choices.prefs
+                                                    .edit()
+                                                    .putInt(choices.prefix + "sort", n)
+                                                    .apply();
+                                            dialog.dismiss();
+                                            render();
+                                        })
+                                .show());
+        actions.put("Restore hidden apps", () -> choices.restore(false));
+        actions.put(
+                "Settings and rules",
+                () ->
+                        startActivity(
+                                new Intent(this, HandlerListActivity.class)
+                                        .putExtra("group", item.group)));
+        String[] labels = actions.keySet().toArray(new String[0]);
         new AlertDialog.Builder(this)
                 .setTitle(item.group)
-                .setItems(
-                        new String[] {
-                            "Always ask", "Sort apps", "Restore hidden apps", "Settings and rules"
-                        },
-                        (d, i) -> {
-                            if (i == 0)
-                                choices.prefs.edit().remove(choices.prefix + "target").apply();
-                            if (i == 1)
-                                new AlertDialog.Builder(this)
-                                        .setSingleChoiceItems(
-                                                Choices.SORT,
-                                                choices.sort(),
-                                                (dialog, n) -> {
-                                                    choices.prefs
-                                                            .edit()
-                                                            .putInt(choices.prefix + "sort", n)
-                                                            .apply();
-                                                    dialog.dismiss();
-                                                    render();
-                                                })
-                                        .show();
-                            if (i == 2) choices.restore(false);
-                            if (i == 3)
-                                startActivity(
-                                        new Intent(this, HandlerListActivity.class)
-                                                .putExtra("group", item.group));
-                        })
+                .setItems(labels, (d, i) -> actions.get(labels[i]).run())
                 .show()
                 .setOnDismissListener(d -> render());
     }

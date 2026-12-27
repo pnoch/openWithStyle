@@ -2,15 +2,20 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `org.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
-**Testing status:** Android 15 AOSP emulator only. HarmonyOS 7 and real third-party players need device testing. The owner's successful test was with upstream. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
+**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test2 has been verified on an Android 15 AOSP emulator. Please repeat both device checks after updating. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
 ## Use
 
 Install the preview APK and open **Open With Style** to configure it. When another app opens a link or file, select Open With Style in the system chooser. Prefer **Just once** while testing. Some Android versions require selecting it as the default browser for ordinary web links. Android may send verified links directly to their associated app. Embedded browsers, explicit intents to another package and apps outside a compatibility environment can bypass the selector.
 
-- Tap an app to open. Hold it to favorite, hide, move or set it for automatic opening. Favorites sort first except in manual order. Counts and last-use times reflect successful launch requests through this selector, not device-wide usage.
+- Tap an app to open. Hold it to favorite, hide, move or set it for automatic opening. Favorites stay pinned first. In **Options → Edit apps**, tap several apps to pin, unpin or hide them. Hold and drag within the pinned or unpinned group to save a manual order. Use **Hidden apps** to restore individual apps. Usage counts and times reflect successful launches requested through this selector.
 - In **Options**, change sorting, restore this type's apps or open settings. The launcher can also restore all hidden apps. The default is always ask, including when one app matches. Auto-open delays range from immediate to 30 seconds. Tap Cancel to stop a countdown. Returning from the background cancels automatic opening.
-- Layout, theme and preview are global. Media and file categories have separate preferences. A preview can show private hosts and paths, so it starts off. Queries, user credentials and fragments are excluded from network previews.
+- Choose a content type, then **Layout and preview** to adjust grid/list, columns, icon size, sheet height and preview separately. Columns fit the available width. The theme is global. Test1's layout becomes the default. An enabled test1 preview becomes filename-only. Host and path remain available by choice. Network queries, credentials and fragments are excluded.
+- **Options → Create rule** opens an allowlist draft using the current host, port and extension. With no extension, the draft uses MIME if available. Pick compatible apps, review the conditions and save. Quick rules go first. **Ignore rule once** shows all compatible, non-hidden apps for this request and stops automatic opening. For an immediate rule, edit it in the launcher.
+
+### Backups
+
+**Settings backup** uses the Android system document picker on API 19 or later. Select a local folder. The unencrypted JSON contains preferences, app package IDs, usage counts, times and routing conditions including private hosts. Keep it private. Import validates the document and asks before replacing all settings. Only import trusted files. The size limit is 1 MiB. No storage permission is requested.
 
 ### Example: private server MP4
 
@@ -56,6 +61,8 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 bash tests/resolve.sh
 python3 tests/smoke.py
 ```
+
+For upgrade coverage on a fresh disposable emulator with the fixture installed, install the saved test1 APK first and run `python3 tests/test2.py seed`. Install test2 using `adb install -r`. Run `python3 tests/test2.py check`, then repeat with `backup`, `drag` and `theme` as arguments. The backup test expects an unused `OpenWithStyle.json` filename in Downloads. The theme test uses Python Pillow. These tests clear app data. Run them before `smoke.py`.
 
 The fixture checks exact URL delivery and forwarding of PDF ClipData and grant flags. Its provider and receiver share a UID, so it cannot prove independent file readability. The sender targets an alias explicitly. The resolution tests exercise manifest matching separately.
 
