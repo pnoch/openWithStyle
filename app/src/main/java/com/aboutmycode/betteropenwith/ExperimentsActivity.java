@@ -41,7 +41,7 @@ public final class ExperimentsActivity extends Surface {
         body.addView(
                 text(
                         "Check which apps your Android environment can reach. A system picker may"
-                            + " show Android apps only. Try a public link first.",
+                                + " show Android apps only. Try a public link first.",
                         15,
                         muted,
                         false));
@@ -52,7 +52,37 @@ public final class ExperimentsActivity extends Surface {
         enable.setMinHeight(dp(54));
         enable.setChecked(prefs.getBoolean("enabled", false));
         spaced(body, enable);
-        TextView demo = button("Try a public link", v -> SystemTools.demo(this));
+        LinearLayout demo = box(false, 0);
+        LinearLayout first = box(true, 0);
+        grow(first, button("Selector actions", v -> configureActions()));
+        first.addView(new Space(this), dp(6), 1);
+        grow(
+                first,
+                button(
+                        "Try a public link",
+                        v -> SystemTools.demo(this, "https://example.com/", null)));
+        demo.addView(first);
+        LinearLayout samples = box(true, 0);
+        grow(
+                samples,
+                button(
+                        "Try a public video",
+                        v ->
+                                SystemTools.demo(
+                                        this,
+                                        "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+                                        "video/mp4")));
+        samples.addView(new Space(this), dp(6), 1);
+        grow(
+                samples,
+                button(
+                        "Try a public PDF",
+                        v ->
+                                SystemTools.demo(
+                                        this,
+                                        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+                                        "application/pdf")));
+        spaced(demo, samples);
         demo.setVisibility(enable.isChecked() ? android.view.View.VISIBLE : android.view.View.GONE);
         enable.setOnCheckedChangeListener(
                 (b, on) -> {
@@ -62,9 +92,9 @@ public final class ExperimentsActivity extends Surface {
         spaced(body, demo);
         body.addView(
                 text(
-                        "In the selector, tap Options → System tools. The picker can show apps"
-                            + " outside your rules, including hidden apps. Sharing or copying a"
-                            + " link includes private parameters.",
+                        "Use the action row or Options → System tools. Samples are web links. The"
+                            + " picker can show apps outside your rules, including hidden apps."
+                            + " Sharing or copying a link includes private parameters.",
                         14,
                         muted,
                         false));
@@ -72,7 +102,7 @@ public final class ExperimentsActivity extends Surface {
         body.addView(
                 text(
                         "Use the destination app's documented link format. Shortcuts and this"
-                            + " switch stay on this device and are excluded from backups.",
+                                + " switch stay on this device and are excluded from backups.",
                         14,
                         muted,
                         false));
@@ -80,6 +110,19 @@ public final class ExperimentsActivity extends Surface {
             spaced(body, button(entry.getKey(), v -> edit(entry.getKey(), entry.getValue())));
         spaced(body, button("Add shortcut", v -> edit("", "")));
         spaced(body, button("Done", v -> finish()));
+    }
+
+    private void configureActions() {
+        boolean[] checked = new boolean[SystemTools.ACTIONS.length];
+        for (int i = 0; i < checked.length; i++) checked[i] = prefs.getBoolean("action:" + i, true);
+        new AlertDialog.Builder(this)
+                .setTitle("Show in selector")
+                .setMultiChoiceItems(
+                        SystemTools.ACTIONS,
+                        checked,
+                        (d, i, on) -> prefs.edit().putBoolean("action:" + i, on).apply())
+                .setPositiveButton("Done", null)
+                .show();
     }
 
     private EditText field(String hint, String value, int max) {
@@ -190,19 +233,31 @@ public final class ExperimentsActivity extends Surface {
     }
 
     private static void probe(StringBuilder report, Surface activity, String title, Intent query) {
-        Set<String> packages = new TreeSet<>();
+        Map<String, Set<String>> components = new TreeMap<>();
         for (ResolveInfo info :
                 activity.getPackageManager()
                         .queryIntentActivities(query, PackageManager.MATCH_DEFAULT_ONLY)) {
             ActivityInfo ai = info.activityInfo;
-            if (ai.exported && ai.enabled && !Resolver.excluded(activity, ai.packageName))
-                packages.add(ai.packageName);
+            if (ai.exported && ai.enabled && !Resolver.excluded(activity, ai.packageName)) {
+                if (!components.containsKey(ai.packageName))
+                    components.put(ai.packageName, new TreeSet<>());
+                components.get(ai.packageName).add(ai.name);
+            }
         }
-        section(report, activity.getPackageManager(), title, packages);
+        section(report, activity.getPackageManager(), title, components.keySet(), components);
     }
 
     private static void section(
             StringBuilder report, PackageManager pm, String title, Set<String> packages) {
+        section(report, pm, title, packages, Collections.emptyMap());
+    }
+
+    private static void section(
+            StringBuilder report,
+            PackageManager pm,
+            String title,
+            Set<String> packages,
+            Map<String, Set<String>> components) {
         report.append("\n").append(title).append(" · ").append(packages.size()).append("\n");
         for (String pkg : packages) {
             try {
@@ -210,6 +265,9 @@ public final class ExperimentsActivity extends Surface {
             } catch (PackageManager.NameNotFoundException ignored) {
             }
             report.append(pkg).append("\n");
+            if (components.containsKey(pkg))
+                for (String name : components.get(pkg))
+                    report.append("  Activity: ").append(name).append("\n");
         }
     }
 }

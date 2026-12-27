@@ -185,6 +185,12 @@ public class FileHandlerActivity extends Surface {
             preview.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             sheet.addView(preview);
         }
+        LinearLayout actions =
+                !editing && SystemTools.enabled(this, getIntent())
+                        ? new SystemTools(this, item, resolver.targets.keySet())
+                                .actions(this::stopTimer)
+                        : null;
+        boolean showActions = actions != null && actions.getChildCount() > 0;
         if (visible.isEmpty()) {
             spaced(
                     sheet,
@@ -271,10 +277,13 @@ public class FileHandlerActivity extends Surface {
             int height =
                     Math.min(
                             rows * (cellHeight + dp(6)) - dp(6),
-                            Math.max(cellHeight, Math.min(cap, display - dp(250))));
+                            Math.max(
+                                    cellHeight,
+                                    Math.min(cap, display - dp(showActions ? 322 : 250))));
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             sheet.addView(apps, -1, height);
         }
+        if (showActions) spaced(sheet, actions);
         if (editing) {
             LinearLayout bar = box(true, 0);
             grow(bar, button("Pin", v -> batch("fav:", true)));

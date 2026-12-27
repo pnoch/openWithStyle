@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-test4
+
+- Added configurable system opening, sharing and URL copying to the selector when system tools are enabled. Existing opt-in settings carry over. Each action pauses automatic opening and requires confirmation.
+- Added public MP4 and PDF link tests and activity names in compatibility diagnostics. The normal Android resolver and forwarding path are unchanged.
+
 ## 2.0.0-test3
 
 - Added optional system opening, sharing, URL copy and custom app link shortcuts. Experimental actions start disabled. The public example link supports device testing without disclosing private URLs.

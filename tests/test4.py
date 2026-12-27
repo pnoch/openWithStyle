@@ -1,0 +1,38 @@
+"""Run on a disposable English emulator with the test fixture installed."""
+from smoke import pkg, send, shell, shown, start, tap
+
+assert 'Success' in shell('pm','clear',pkg)
+send()
+assert 'System browser' not in shown()
+start()
+tap('HarmonyOS experiments')
+tap('Enable system tools')
+tap('Selector actions')
+tap('Copy URL')
+tap('DONE')
+send()
+view = shown()
+assert 'System browser' in view and 'System share' in view and 'Copy URL' not in view
+tap('System browser')
+assert 'tokens' in shown()
+tap('CANCEL')
+tap('System share')
+tap('CONTINUE')
+if 'Share delivered' not in shown(): tap('Test player')
+assert 'Share delivered' in shown()
+shell('am','start','-W','-f','0x10008000','-n',pkg+'.test/.Sender','--ez','pdf','true')
+view = shown()
+assert 'System open' in view and 'System browser' not in view and 'Copy URL' not in view
+tap('System open')
+tap('CONTINUE')
+if 'System file delivered' not in shown(): tap('Test player')
+assert 'System file delivered' in shown()
+start()
+tap('HarmonyOS experiments')
+for label, suffix in [('Try a public video','.mp4'), ('Try a public PDF','.pdf')]:
+    tap(label)
+    assert suffix in shown()
+    tap('CANCEL')
+tap('Compatibility diagnostics')
+assert 'Activity:' in shown()
+print('Selector actions, confirmation, sharing, file grants, samples and diagnostics passed')

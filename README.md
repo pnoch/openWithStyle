@@ -2,9 +2,15 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `org.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
-**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test2 and test3 were tested on an Android 15 AOSP emulator. Native HarmonyOS handoff depends on the compatibility environment and is unverified. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
+**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test3 screenshots showed the HarmonyOS share panel and a browser displaying example.com. Direct native app discovery, individual native targeting and native file access remain unverified. Test4 requires device testing. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
-## HarmonyOS experiments in test3
+## HarmonyOS experiments in test4
+
+System tools start disabled. If you enabled them in test3, the selector now shows quick actions. Use **Selector actions** to hide any or all buttons. Each action stops the countdown and asks before sending or copying real data.
+
+- **System browser** asks for a browsable HTTP(S) handler with the complete URL and no MIME type. The system may offer other link handlers. For streams and files, **System open** keeps the supplied type. **System share** uses the system picker. **Copy URL** appears only for links.
+- **Try a public video** and **Try a public PDF** use an MDN flower clip and a W3C sample document. Opening sends a typed HTTPS link. Sharing sends the link as text. To test local file access separately, open a harmless PDF from a file manager and use **System open**. Verify that the recipient displays the document.
+- Diagnostics show exported activity names for synthetic requests. Compare the entries under FeatureFramework, SearchApps and HUAWEI Docs if present. A component name alone cannot identify a native bridge.
 
 1. Open **HarmonyOS experiments** in the launcher. **Compatibility diagnostics** lists the Android API, manufacturer, model and Android-visible packages for synthetic requests. It does not open links, upload results or identify native apps. A handler may appear in Android discovery but be unavailable in the system picker. Redact app names if sharing screenshots.
 2. Turn on **Enable system tools**. Use **Try a public link** to try opening and sharing `https://example.com/` separately. Compare the available apps and whether the chosen app receives the link in DroiTong and EasyAbroad. Do not assume the environments share settings. A system picker can open a sole handler immediately.
@@ -69,6 +75,7 @@ adb install -r app/build/outputs/apk/preview/app-preview.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 bash tests/resolve.sh
 python3 tests/test3.py  # start with experiments off and no saved shortcuts
+python3 tests/test4.py  # clears selector settings on the disposable emulator
 python3 tests/smoke.py
 ```
 

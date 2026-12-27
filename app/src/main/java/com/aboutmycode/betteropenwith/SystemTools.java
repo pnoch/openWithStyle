@@ -6,6 +6,7 @@ import android.content.pm.*;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
+import android.widget.*;
 
 import java.util.*;
 
@@ -37,8 +38,8 @@ final class SystemTools {
         file = "content".equals(uri.getScheme());
     }
 
-    static void demo(Surface activity) {
-        Uri sample = Uri.parse("https://example.com/");
+    static void demo(Surface activity, String url, String mime) {
+        Uri sample = Uri.parse(url);
         SystemTools tools =
                 new SystemTools(
                         activity,
@@ -49,9 +50,57 @@ final class SystemTools {
                 .setTitle(sample.toString())
                 .setItems(
                         new String[] {"Open with system", "Share with system"},
-                        (d, i) -> tools.choose(tools.request(i == 1)))
+                        (d, i) ->
+                                tools.choose(
+                                        i == 1
+                                                ? tools.request(true)
+                                                : new Intent(Intent.ACTION_VIEW)
+                                                        .setDataAndType(sample, mime)))
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    static final String[] ACTIONS = {"System browser / open", "System share", "Copy URL"};
+
+    LinearLayout actions(Runnable stopTimer) {
+        LinearLayout row = activity.box(true, 0);
+        SharedPreferences prefs = activity.getSharedPreferences("experiments", 0);
+        boolean web = uri.getScheme().matches("https?");
+        for (int i = 0; i < ACTIONS.length; i++) {
+            if (!prefs.getBoolean("action:" + i, true) || (file && i == 2)) continue;
+            if (row.getChildCount() > 0) row.addView(new Space(activity), activity.dp(6), 1);
+            String label = i == 0 ? (web ? "System browser" : "System open") : ACTIONS[i];
+            final int index = i;
+            activity.grow(
+                    row,
+                    activity.button(
+                            label,
+                            v -> {
+                                stopTimer.run();
+                                if (index == 2) confirmCopy();
+                                else if (index == 0 && web)
+                                    confirm(
+                                            "Send the full link, including any tokens, to the"
+                                                + " system? This bypasses app filters. Any matching"
+                                                + " link handler may open.",
+                                            "Continue",
+                                            () ->
+                                                    choose(
+                                                            new Intent(Intent.ACTION_VIEW, uri)
+                                                                    .addCategory(
+                                                                            Intent
+                                                                                    .CATEGORY_BROWSABLE)));
+                                else handoff(index == 1);
+                            }));
+        }
+        return row;
+    }
+
+    private void confirmCopy() {
+        confirm(
+                "Copy the complete link, including any access tokens, to the system clipboard?",
+                "Copy",
+                this::copy);
     }
 
     void show() {
@@ -59,14 +108,7 @@ final class SystemTools {
         options.put("Open with system", () -> handoff(false));
         options.put("Share with system", () -> handoff(true));
         if (!file) {
-            options.put(
-                    "Copy original URL",
-                    () ->
-                            confirm(
-                                    "Copy the complete link, including any access tokens, to the"
-                                            + " system clipboard?",
-                                    "Copy",
-                                    this::copy));
+            options.put("Copy original URL", this::confirmCopy);
             for (Map.Entry<String, String> e : ExperimentsActivity.shortcuts(activity).entrySet()) {
                 options.put("App · " + e.getKey(), () -> shortcut(e.getValue()));
             }
