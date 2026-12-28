@@ -1,6 +1,15 @@
 # Open With Style
 
-A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `org.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
+A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
+
+## Test13: updating and customizing the selector
+
+Install [test13](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test13) over test12. It keeps the same application ID, preview signing certificate, settings and 32 intent filters. The launcher now says **Open With Style**. Test11 and earlier use a separate package (`org.openwithstyle.selector`). For those versions, export **Settings backup** from the old installation and import into the new one before removing the old app. HarmonyOS switches, consent and Android defaults stay separate. Confirm the version in **About and license** if the launcher shows two copies.
+
+- **Options → Compact mode** reduces icon size, spacing and label height for the current content type. Choose **Standard mode** to switch back. Editing uses full-size labels.
+- **Layout and preview → Favorites row** places pinned apps in a horizontally scrollable row. Hold an app to favorite it. Each appears once. On short screens and while editing, favorites stay first in the main list instead.
+- **Sort → Smart** keeps favorites first, gives priority within each group to packages found by a MIME type query, then sorts by last use and name. **Recent** prioritizes the last used app regardless of type match. Sorting never enables automatic opening.
+- **HarmonyOS integration → Enable system tools** offers a button when the Huawei chooser matches. Hold it and select **Show as grid icon** to place it in the grid. List mode keeps the button. Find reports under **Advanced**. The icon was tested with a stand-in recipient on Android 15 and awaits Huawei hardware verification.
 
 **Device results:** On one HarmonyOS 7 device, the owner reported ADM downloads and VLC playback with test1 after opening VLC directly. Test3 opened the system share panel and a browser. With test6, Huawei Preview played the bundled MP3 and MP4 and displayed the PDF. Huawei Music opened but failed to play the MP3. HUAWEI Docs reported a regional restriction. These results do not establish general native app discovery. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
@@ -8,11 +17,7 @@ With test7 on the same phone, **Huawei Open With** opened a web link directly in
 
 ## Package order experiment (test12)
 
-The **test12 release APK** installs as `app.openwithstyle.selector` alongside test11 (`org.openwithstyle.selector`) and Better Open With. Open **Open With Style test12** from the launcher. The settings heading also says test12. System prompts can still show just **Open With Style** for either build. The two installations keep separate settings and sample providers. Use Settings backup to transfer normal preferences after testing. Uninstalling the experimental package leaves test11 installed.
-
-1. Keep test11 and Better Open With installed. Leave the new installation's handlers at their defaults. In test12 open **Web links → Compare handlers → Copy**. Check the first few rows under **Non-browser · Telegram-style** for the three package names.
-2. Close the report and tap **Check next link**. Within five minutes, tap the same MP4 in Telegram. If offered Open With Style, accept once. If another app is offered, cancel so it cannot forward the link. Leave Always allow unchecked.
-3. Return to **Open With Style test12 → Web links**. Report the offered app, the first few rows, and whether test12 says **Received** or **Waiting**. No private link is needed.
+On the owner's HarmonyOS 7 device, Telegram offered Open With Style directly after installing test12. The MP4 opened the video selector with 16 apps. This supports the package ordering hypothesis for this device. The result does not establish how other phones or senders break ties.
 
 On an Android 15 emulator, test12 came before both other selectors in plain MP4 `MATCH_ALL` and typed video results. All 32 compiled intent filters and their priorities matched test11. The emulator excluded all three path entries for the Telegram-style request and the non-browser launch failed. The phone's query and actual launch must be checked separately. The new selector excludes both other selectors from its own grid. Test11 predates the experiment and may list test12; avoid choosing it as an automatic target.
 
@@ -42,7 +47,7 @@ Open **Web links** in the launcher. The MP4 check asks Android where a plain lin
 
 ## Open in HarmonyOS in test8
 
-Enable **HarmonyOS experiments → Enable system tools**. The blue **Open in HarmonyOS** button appears below the apps when the Huawei chooser matches. Huawei decides which app receives the request and may open it immediately. The separate **Huawei Preview** entry still uses its own handler.
+Enable **HarmonyOS integration → Enable system tools**. The blue **Open in HarmonyOS** button appears below the apps when the Huawei chooser matches. Huawei decides which app receives the request and may open it immediately. The separate **Huawei Preview** entry still uses its own handler.
 
 - **Selector actions** toggles the button globally. Tap **By type**, choose a content type and select a position, preference or **Hide for this type**. Holding the blue button opens the same settings for the current type. The global switch takes priority.
 - **Pin above apps** moves the button above the grid. **Prefer (confirm first)** also replaces the type's opening preference. When no rule matches, the app asks for confirmation after the configured delay, including when set to Immediate. Cancel to choose another app. Select **Options → Always ask** to stop the prompt and leave the button pinned.
@@ -51,13 +56,13 @@ Enable **HarmonyOS experiments → Enable system tools**. The blue **Open in Har
 
 ### Handler checks
 
-Open **HarmonyOS experiments → Enable system tools → Huawei entries → Handler checks**. The report tests standard Android requests against the chooser, share and preview activities. It compares HTTP, HTTPS, RTSP and 14 local MIME types without opening files or links. It cannot enumerate every supported scheme. The last direct launch result records a fixed destination label and whether Android accepted the request. Check the receiving app to confirm playback or display.
+Open **HarmonyOS integration → Advanced → Handler checks**. The report tests standard Android requests against the chooser, share and preview activities. It compares HTTP, HTTPS, RTSP and 14 local MIME types without opening files or links. It cannot enumerate every supported scheme. The last direct launch result records a fixed destination label and whether Android accepted the request. Check the receiving app to confirm playback or display.
 
 Use **Try a public link → HarmonyOS integration** or **Local samples → PDF → Options → System tools → HarmonyOS integration**. **Huawei Open With** appears for a matching Android chooser or view request. **Huawei Share** requires a matching send request. Both menu actions always ask for confirmation. If absent, use **System open** or **System share**. The dedicated Huawei Share activity did not match the tested requests on the owner's device.
 
 ### Individual selector entries
 
-1. Open **HarmonyOS experiments → Enable system tools → Huawei entries**. Turn on **Show matching Huawei entries** and tap **Done**. This second switch starts off, including on upgrades.
+1. Open **HarmonyOS integration → Enable system tools → Huawei entries**. Turn on **Show matching Huawei entries** and tap **Done**. This second switch starts off, including on upgrades.
 2. Tap **Local samples** and pick **Audio**. Try **Huawei Music** and **Huawei Preview** separately. The MP3 plays a quiet two-second tone. Try **Video** with Preview, then **PDF** with Preview and HUAWEI Docs. The JPEG image checks whether another handler is available. These four bundled files work offline. The private sample provider grants read-only access to individual examples. Automatic launch is suspended for samples.
 3. Open an HTTP(S) link through the selector to try **Huawei Browser**. It receives the complete URL without a MIME type. The confirmation identifies the package and activity even when renamed.
 4. Hold an entry to pin it, hide it for this type, or choose **Change name or icon**. The six icon options use Android system drawables. Names and icons apply across types and stay outside backups. Use **Options → Edit apps** to drag entries within their pinned or unpinned group.
@@ -81,7 +86,7 @@ System tools start disabled. If you enabled them in test3, the selector now show
 - **Try a public video** and **Try a public PDF** use an MDN flower clip and a W3C sample document. Opening sends a typed HTTPS link. Sharing sends the link as text. To test local file access separately, open a harmless PDF from a file manager and use **System open**. Verify that the recipient displays the document.
 - Diagnostics show exported activity names for synthetic requests. Compare the entries under FeatureFramework, SearchApps and HUAWEI Docs if present. A component name alone cannot identify a native bridge.
 
-1. Open **HarmonyOS experiments** in the launcher. **Compatibility diagnostics** lists the Android API, manufacturer, model and Android-visible packages for synthetic requests. It does not open links, upload results or identify native apps. A handler may appear in Android discovery but be unavailable in the system picker. Redact app names if sharing screenshots.
+1. Open **HarmonyOS integration → Advanced** in the launcher. **Compatibility diagnostics** lists the Android API, manufacturer, model and Android-visible packages for synthetic requests. It does not open links, upload results or identify native apps. A handler may appear in Android discovery but be unavailable in the system picker. Redact app names if sharing screenshots.
 2. Turn on **Enable system tools**. Use **Try a public link** to try opening and sharing `https://example.com/` separately. Compare the available apps and whether the chosen app receives the link in DroiTong and EasyAbroad. Do not assume the environments share settings. A system picker can open a sole handler immediately.
 3. For an actual HTTP(S), RTSP(S), RTMP or `content://` VIEW request use **Options → System tools**. These manual actions bypass the selector's hidden-app and rule filters. Opening sends the original URI and supplied type. Sharing sends plain text for URLs or a read-only stream for content. No arbitrary incoming extras are copied. File access may not cross environments. On Android API 24+ the chooser is asked to exclude both selector packages. The return marker guards against recursion.
 4. **Copy original URL** includes all parameters. The app marks the clipboard sensitive on API 24+ but other software may still read it. Use only with trusted recipients. For **Add shortcut**, use the target app's documented custom scheme, e.g. `player://open?url={url}`. The example is illustrative. One percent-encoded URL replaces `{url}` in a path or query. A prefix ending in `/` or `=` can omit the placeholder. Any app can register a scheme. Confirm the destination before sending sensitive links. Shortcuts and opt-in are local and excluded from settings backups.
@@ -132,16 +137,7 @@ aapt dump permissions "$apk"
 sha256sum "$apk"
 ```
 
-The command above builds the standard package. To build the published test12 experiment, use the same SDK and run:
-
-```sh
-bash gradlew --no-daemon -PorderTest=true clean :app:testDebugUnitTest :app:lintDebug :app:assemblePreview
-apk=app/build/outputs/apk/preview/app-preview.apk
-aapt dump badging "$apk" | head -1  # app.openwithstyle.selector
-apksigner verify --verbose "$apk"
-```
-
-Both commands write to the same output path. Save each APK before switching builds. Gradle 7.5 and Android Gradle plugin 7.4.2 are pinned. First build downloads dependencies. `preview` is non-debuggable and signed with the local Android debug key for testing. Reuse the same keystore for updates. Other keys will change the checksum and require a fresh install. For distribution, build `:app:assembleRelease` and sign the unsigned APK with your own secure release key. No key is in this repository.
+The standard build now uses `app.openwithstyle.selector` without a Gradle flag. Gradle 7.5 and Android Gradle plugin 7.4.2 are pinned. First build downloads dependencies. `preview` is non-debuggable and signed with the local Android debug key for testing. Reuse the same keystore for updates. Other keys will change the checksum and require a fresh install. For distribution, build `:app:assembleRelease` and sign the unsigned APK with your own secure release key. No key is in this repository.
 
 ### Emulator regression checks
 
@@ -161,11 +157,12 @@ python3 tests/test8.py  # clears settings; checks visibility controls and normal
 python3 tests/test9.py  # also install upstream 1.4.16 first; clears settings and temporarily changes the browser role
 python3 tests/test10.py # clears settings, switches link handlers, restores all three and checks a synthetic receipt
 python3 tests/test11.py # replaces emulator clipboard and checks the complete pasted report
-python3 tests/test12.py # requires upstream, test11, standard fixture and order experiment together; clears trial data
 python3 tests/smoke.py
+python3 tests/test13.py pinned # checks multi-pin and delivery in list mode
+python3 tests/test12.py # additionally install test11 alongside upstream and test13 for this ordering check
 ```
 
-For upgrade coverage on a fresh disposable emulator with the fixture installed, install the saved test1 APK first and run `python3 tests/test2.py seed`. Install test2 using `adb install -r`. Run `python3 tests/test2.py check`, then repeat with `backup`, `drag` and `theme` as arguments. The backup test expects an unused `OpenWithStyle.json` filename in Downloads. The theme test uses Python Pillow. These tests clear app data. Run them before `smoke.py`.
+For upgrade coverage on a fresh disposable emulator with the current fixture installed, install the saved test12 APK first and run `python3 tests/test13.py seed`. Install test13 using `adb install -r`, then run `python3 tests/test13.py check`. Separately run `python3 tests/test2.py seed` on test13, then repeat with `check`, `backup`, `drag` and `theme` as arguments. The backup test expects an unused `OpenWithStyle.json` filename in Downloads. The theme test uses Python Pillow. These tests clear app data.
 
 The fixture checks exact URL delivery and forwarding of PDF ClipData and grant flags. Its provider and receiver share a UID, so it cannot prove independent file readability. The sender targets an alias explicitly. The resolution tests exercise manifest matching separately.
 

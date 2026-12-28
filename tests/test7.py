@@ -3,7 +3,7 @@ from smoke import pkg, shell, shown, start, tap
 
 assert 'Success' in shell('pm', 'clear', pkg)
 start()
-tap('HarmonyOS experiments')
+tap('HarmonyOS integration')
 tap('Enable system tools')
 tap('Huawei entries')
 tap('Handler checks')

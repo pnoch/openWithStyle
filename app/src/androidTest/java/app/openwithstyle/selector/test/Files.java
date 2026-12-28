@@ -1,4 +1,4 @@
-package org.openwithstyle.selector.test;
+package app.openwithstyle.selector.test;
 
 import android.content.*;
 import android.database.*;

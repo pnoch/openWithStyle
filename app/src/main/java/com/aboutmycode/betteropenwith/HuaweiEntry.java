@@ -137,7 +137,7 @@ enum HuaweiEntry {
                 .show();
     }
 
-    private static void report(Surface c) {
+    static void report(Surface c) {
         StringBuilder text =
                 new StringBuilder(
                         FRAMEWORK

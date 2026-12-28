@@ -1,11 +1,18 @@
-"""On a disposable English AOSP emulator, run seed on test1 and check on test2."""
+"""Disposable English AOSP emulator. Run seed, check and backup in order."""
 from smoke import shell, start, tap, shown, send, pkg, screen
 import sys, re, json, subprocess
 
 if sys.argv[1] == 'seed':
     assert 'Success' in shell('pm','clear',pkg)
     start()
-    tap('Link or file preview')
+    tap('Layout and preview')
+    tap('Preview')
+    tap('Filename only')
+    tap('Compact mode')
+    tap('Favorites row')
+    tap('Back')
+    tap('Sort')
+    tap('Smart')
     send()
     tap('Test player',True)
     tap('Add favorite')
@@ -87,6 +94,7 @@ elif sys.argv[1] == 'backup':
     assert 'Content preferences' in shown()
     data = json.loads(shell('cat','/sdcard/Download/OpenWithStyle.json'))['settings']
     assert len(data['rules']) == 1 and 'signature=' not in str(data)
+    assert data['Video/compact'] and data['Video/favoritesRow'] and data['Video/sort']==4
     assert 'Success' in shell('pm','clear',pkg)
     start()
     tap('Settings backup')
@@ -94,6 +102,7 @@ elif sys.argv[1] == 'backup':
     tap('OpenWithStyle.json')
     tap('REPLACE')
     assert '1 saved' in shown()
+    assert 'Smart' in shown()
     send()
     assert 'Rule applied' in shown()
     print('Document export and confirmed import passed')

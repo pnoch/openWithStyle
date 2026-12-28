@@ -3,7 +3,7 @@ from smoke import pkg, shell, shown, start, tap
 
 assert 'Success' in shell('pm','clear',pkg)
 start()
-tap('HarmonyOS experiments')
+tap('HarmonyOS integration')
 assert 'Local samples' not in shown()
 tap('Enable system tools')
 tap('Huawei entries')
@@ -12,7 +12,7 @@ assert 'FeatureFramework' in shown()
 shell('input','keyevent','BACK')
 for title, kind in [('PDF','application/pdf'), ('Video','video/mp4'), ('Audio','audio/mpeg'), ('Image','image/jpeg')]:
     start()
-    tap('HarmonyOS experiments')
+    tap('HarmonyOS integration')
     tap('Local samples')
     tap(title)
     view = shown()

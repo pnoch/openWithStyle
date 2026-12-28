@@ -13,9 +13,13 @@ final class HarmonyAction {
     static final String TITLE = "Open in HarmonyOS";
     static final String TARGET = "_ows8.Harmony";
     static final int INDEX = 3;
-    private static final int BELOW = 0, ABOVE = 1, PREFER = 2, HIDDEN = 3;
+    private static final int BELOW = 0, ABOVE = 1, PREFER = 2, HIDDEN = 3, GRID = 4;
     private static final String[] MODES = {
-        "Show below apps", "Pin above apps", "Prefer (confirm first)", "Hide for this type"
+        "Show below apps",
+        "Pin above apps",
+        "Prefer (confirm first)",
+        "Hide for this type",
+        "Show as grid icon"
     };
 
     private static int mode(Context c, Choices choices) {
@@ -82,7 +86,7 @@ final class HarmonyAction {
     }
 
     final TextView button;
-    final boolean above;
+    final boolean above, gridIcon;
     private final DirectHandoff handoff;
 
     static HarmonyAction create(
@@ -111,6 +115,7 @@ final class HarmonyAction {
             Runnable refresh) {
         this.handoff = handoff;
         above = position == ABOVE || position == PREFER;
+        gridIcon = position == GRID;
         button =
                 c.button(
                         TITLE,
@@ -143,6 +148,23 @@ final class HarmonyAction {
         button.setCompoundDrawablesWithIntrinsicBounds(
                 new BitmapDrawable(c.getResources(), bitmap), null, null, null);
         button.setPadding(c.dp(16), c.dp(5), c.dp(42), c.dp(5));
+    }
+
+    TextView tile(Surface c, int height, boolean compact) {
+        android.graphics.drawable.Drawable icon = button.getCompoundDrawables()[0];
+        TextView tile = c.text("HarmonyOS", 12, Color.WHITE, true);
+        c.touch(tile, 0xff184b9d);
+        tile.setGravity(android.view.Gravity.CENTER);
+        tile.setCompoundDrawables(null, icon, null, null);
+        tile.setCompoundDrawablePadding(c.dp(4));
+        int space = height - icon.getBounds().height() - c.dp(4) - tile.getLineHeight();
+        int pad = Math.max(0, space / 2);
+        tile.setPadding(c.dp(2), pad, c.dp(2), pad);
+        tile.setContentDescription(TITLE);
+        tile.setMaxLines(compact ? 1 : 2);
+        tile.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tile.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1, height));
+        return tile;
     }
 
     void prompt() {

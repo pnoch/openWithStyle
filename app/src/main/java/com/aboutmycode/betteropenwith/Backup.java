@@ -36,7 +36,8 @@ final class Backup {
                         slash > 0
                                 && Arrays.asList(Routing.TYPES).contains(key.substring(0, slash)));
                 String field = key.substring(slash + 1);
-                if (field.equals("grid") || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
+                if (field.matches("grid|compact|favoritesRow")
+                        || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
                 else if (field.matches("(count|time):[a-zA-Z0-9_.]+")) {
                     require(
@@ -46,7 +47,7 @@ final class Backup {
                 } else if (field.equals("order") || field.equals("target")) {
                     require(value instanceof String);
                     packages((String) value, field.equals("target"));
-                } else if (field.equals("sort")) range(value, 3);
+                } else if (field.equals("sort")) range(value, Choices.SORT.length - 1);
                 else if (field.equals("delay")) range(value, 30);
                 else if (field.equals("columns")) range(value, 6);
                 else if (field.matches("height|size|preview")) range(value, 2);

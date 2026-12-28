@@ -13,6 +13,9 @@ public class BackupTest {
         Map<String, Object> input = new HashMap<>();
         input.put("theme", 2);
         input.put("Video/grid", false);
+        input.put("Video/compact", true);
+        input.put("Video/favoritesRow", true);
+        input.put("Video/sort", 4);
         input.put("Video/count:example.app", 2L);
         input.put("Video/hidden:example.app", true);
         input.put("Audio/height", 0);
@@ -26,6 +29,9 @@ public class BackupTest {
                 new String[] {
                     "\"theme\":4",
                     "\"Video/grid\":1",
+                    "\"Video/compact\":1",
+                    "\"Video/favoritesRow\":0",
+                    "\"Video/sort\":5",
                     "\"Video/size\":-1",
                     "\"Video/delay\":31",
                     "\"rules\":[{}]",

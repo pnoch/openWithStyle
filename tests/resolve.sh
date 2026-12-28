@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-pkg=org.openwithstyle.selector
+pkg=app.openwithstyle.selector
 adb shell pm path "$pkg" | grep base.apk
 query() { adb shell cmd package query-activities --brief -a android.intent.action.VIEW -p "$pkg" "$@"; }
 query -d 'http://10.0.0.8:8181/test.mp4?key=synthetic' | grep VideoFileHandlerActivity

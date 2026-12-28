@@ -26,7 +26,7 @@ public class FileHandlerActivity extends Surface {
     private final Map<String, String> displayLabels = new HashMap<>();
     private Map<String, Runnable> entries = Collections.emptyMap();
     private final Set<String> selected = new HashSet<>();
-    private boolean editing, bypass;
+    private boolean editing, bypass, compact;
     private int iconSize, cellHeight;
 
     @Override
@@ -145,7 +145,11 @@ public class FileHandlerActivity extends Surface {
     private String label(String key) {
         if (displayLabels.containsKey(key)) return displayLabels.get(key);
         HuaweiEntry entry = HuaweiEntry.find(key);
-        return entry == null ? resolver.targets.get(key).label : entry.label(this);
+        if (entry != null) return entry.label(this);
+        String name = resolver.targets.get(key).label;
+        return key.equals(HuaweiEntry.FRAMEWORK) && name.equals("FeatureFramework")
+                ? "Feature Framework"
+                : name;
     }
 
     private void distinguishLabels() {
@@ -200,13 +204,18 @@ public class FileHandlerActivity extends Surface {
                 (a, b) -> {
                     boolean fa = choices.flag("fav:" + a), fb = choices.flag("fav:" + b);
                     if (fa != fb) return fa ? -1 : 1;
+                    if (choices.sort() == Choices.SMART
+                            && resolver.matchesType(a) != resolver.matchesType(b))
+                        return resolver.matchesType(a) ? -1 : 1;
                     long x = choices.rank(a), y = choices.rank(b);
                     if (x != y) return x < y ? -1 : 1;
                     return label(a).compareToIgnoreCase(label(b));
                 });
         boolean grid = choices.grid();
+        compact = choices.flag("compact") && !editing;
         int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(20), dp(560));
-        LinearLayout sheet = box(false, 12);
+        int inset = compact ? 8 : 12;
+        LinearLayout sheet = box(false, inset);
         sheet.setBackgroundDrawable(fill(paper, 26));
         LinearLayout header = box(true, 0);
         grow(header, text(editing ? "Edit apps" : "Open with", 21, ink, true));
@@ -251,6 +260,7 @@ public class FileHandlerActivity extends Surface {
                                 this, tools, choices, item.group, this::stopTimer, this::render)
                         : null;
         if (harmony != null && harmony.above) spaced(sheet, harmony.button);
+        boolean harmonyTile = harmony != null && harmony.gridIcon && grid && !visible.isEmpty();
         boolean showActions = actions != null && actions.getChildCount() > 0;
         if (visible.isEmpty()) {
             spaced(
@@ -264,10 +274,10 @@ public class FileHandlerActivity extends Surface {
             GridView apps = new GridView(this);
             apps.setId(android.R.id.list);
             apps.setSaveEnabled(false);
-            iconSize = dp(32 + choices.setting("size") * 8);
-            int available = width - dp(24);
+            iconSize = dp((compact ? 26 : 32) + choices.setting("size") * 8);
+            int available = width - dp(2 * inset);
             int requested = choices.setting("columns");
-            int adaptive = Math.max(1, available / dp(82));
+            int adaptive = Math.max(1, available / dp(compact ? 74 : 82));
             int cols =
                     grid
                             ? Math.min(
@@ -277,11 +287,38 @@ public class FileHandlerActivity extends Surface {
             cellHeight =
                     grid
                             ? iconSize
-                                    + dp(15)
+                                    + dp(compact ? 11 : 15)
                                     + Math.round(
-                                            32 * getResources().getDisplayMetrics().scaledDensity)
-                            : Math.max(dp(56), iconSize + dp(10));
-            cols = Math.min(cols, visible.size());
+                                            (compact ? 17 : 32)
+                                                    * getResources()
+                                                            .getDisplayMetrics()
+                                                            .scaledDensity)
+                            : Math.max(dp(compact ? 48 : 56), iconSize + dp(10));
+            int display = getResources().getDisplayMetrics().heightPixels;
+            int room =
+                    display
+                            - dp(
+                                    (showActions ? 322 : 250)
+                                            + (harmony == null || harmonyTile ? 0 : 56));
+            int stripHeight =
+                    dp(14)
+                            + iconSize
+                            + Math.round(18 * getResources().getDisplayMetrics().scaledDensity);
+            int pinned = 0;
+            if (!editing
+                    && choices.flag("favoritesRow")
+                    && room >= stripHeight + cellHeight + dp(8)) {
+                while (pinned < visible.size() && choices.flag("fav:" + visible.get(pinned)))
+                    pinned++;
+                if (pinned > 0) {
+                    sheet.addView(
+                            favorites(pinned, stripHeight, available), -1, stripHeight + dp(6));
+                    room -= stripHeight + dp(6);
+                }
+            }
+            final int offset = pinned;
+            final int count = visible.size() - offset + (harmonyTile ? 1 : 0);
+            cols = Math.max(1, Math.min(cols, count));
             apps.setNumColumns(cols);
             apps.setHorizontalSpacing(dp(6));
             apps.setVerticalSpacing(dp(6));
@@ -289,11 +326,13 @@ public class FileHandlerActivity extends Surface {
             apps.setAdapter(
                     new BaseAdapter() {
                         public int getCount() {
-                            return visible.size();
+                            return count;
                         }
 
                         public String getItem(int i) {
-                            return visible.get(i);
+                            return harmonyTile && i == count - 1
+                                    ? HarmonyAction.TARGET
+                                    : visible.get(i + offset);
                         }
 
                         public long getItemId(int i) {
@@ -301,12 +340,18 @@ public class FileHandlerActivity extends Surface {
                         }
 
                         public View getView(int i, View old, ViewGroup parent) {
-                            return cell(getItem(i), grid);
+                            if (harmonyTile && i == count - 1)
+                                return harmony.tile(FileHandlerActivity.this, cellHeight, compact);
+                            return cell(getItem(i), grid, false);
                         }
                     });
             apps.setOnItemClickListener(
                     (p, v, i, id) -> {
-                        String pkg = visible.get(i);
+                        if (harmonyTile && i == count - 1) {
+                            harmony.button.performClick();
+                            return;
+                        }
+                        String pkg = visible.get(i + offset);
                         if (!editing) {
                             open(pkg);
                             return;
@@ -323,29 +368,21 @@ public class FileHandlerActivity extends Surface {
                                     new View.DragShadowBuilder(v),
                                     Integer.valueOf(i),
                                     0);
-                        manage(i);
+                        if (harmonyTile && i == count - 1) return harmony.button.performLongClick();
+                        manage(i + offset);
                         return true;
                     });
-            apps.setOnTouchListener(
-                    (v, event) -> {
-                        if (event.getAction() == MotionEvent.ACTION_DOWN && timer != null)
-                            stopTimer();
-                        return false;
-                    });
-            int rows = (visible.size() + cols - 1) / cols;
-            int display = getResources().getDisplayMetrics().heightPixels;
+            apps.setOnTouchListener(this::pauseOnTouch);
+            int rows = (count + cols - 1) / cols;
             int cap = display * (32 + choices.setting("height") * 16) / 100;
-            int budget =
-                    Math.min(
-                            cap,
-                            display - dp((showActions ? 322 : 250) + (harmony == null ? 0 : 56)));
+            int budget = Math.min(cap, room);
             int stride = cellHeight + dp(6);
             int wholeRows = Math.max(1, (budget + dp(6)) / stride);
             int height = Math.min(rows, wholeRows) * stride - dp(6);
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
-            sheet.addView(apps, -1, height);
+            if (rows > 0) sheet.addView(apps, -1, height);
         }
-        if (harmony != null && !harmony.above) spaced(sheet, harmony.button);
+        if (harmony != null && !harmony.above && !harmonyTile) spaced(sheet, harmony.button);
         if (showActions) spaced(sheet, actions);
         if (editing) {
             LinearLayout bar = box(true, 0);
@@ -412,7 +449,36 @@ public class FileHandlerActivity extends Surface {
         }
     }
 
-    private View cell(String pkg, boolean grid) {
+    private boolean pauseOnTouch(View view, MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_DOWN && timer != null) stopTimer();
+        return false;
+    }
+
+    private View favorites(int count, int height, int available) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setContentDescription("Favorites");
+        LinearLayout strip = box(true, 0);
+        scroll.addView(strip);
+        int slot = available / Math.max(1, available / dp(88));
+        for (int i = 0; i < count; i++) {
+            int index = i;
+            String key = visible.get(i);
+            View favorite = cell(key, true, true);
+            favorite.setFocusable(true);
+            favorite.setOnTouchListener(this::pauseOnTouch);
+            favorite.setOnClickListener(v -> open(key));
+            favorite.setOnLongClickListener(
+                    v -> {
+                        manage(index);
+                        return true;
+                    });
+            if (i > 0) strip.addView(new Space(this), dp(6), 1);
+            strip.addView(favorite, slot - dp(6), height);
+        }
+        return scroll;
+    }
+
+    private View cell(String pkg, boolean grid, boolean pinnedRow) {
         String label = label(pkg);
         LinearLayout row = box(!grid, 4);
         row.setLayoutParams(new AbsListView.LayoutParams(-1, cellHeight));
@@ -431,11 +497,13 @@ public class FileHandlerActivity extends Surface {
                         grid ? 12 : 16,
                         checked ? paper : ink,
                         false);
-        name.setMaxLines(2);
+        name.setMaxLines(compact || pinnedRow ? 1 : 2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         if (grid) {
             name.setGravity(Gravity.CENTER);
-            name.setPadding(0, dp(4), 0, 0);
+            name.setPadding(0, dp(compact ? 2 : 4), 0, 0);
+        } else if (compact) {
+            name.setPadding(dp(8), 0, dp(4), 0);
         }
         row.addView(name);
         row.setContentDescription(label);
@@ -535,6 +603,7 @@ public class FileHandlerActivity extends Surface {
         stopTimer();
         Map<String, Runnable> actions = new LinkedHashMap<>();
         actions.put("Edit apps", () -> editing = true);
+        actions.put(compact ? "Standard mode" : "Compact mode", () -> choices.toggle("compact"));
         if (SystemTools.enabled(this, getIntent()))
             actions.put(
                     "System tools",

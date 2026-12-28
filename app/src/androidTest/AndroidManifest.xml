@@ -1,11 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Test player">
-        <activity android:name="org.openwithstyle.selector.test.Sender" android:exported="true"/>
-        <activity android:name="org.openwithstyle.selector.test.Player" android:exported="true">
+        <activity android:name="app.openwithstyle.selector.test.Sender" android:exported="true"/>
+        <activity android:name="app.openwithstyle.selector.test.Player" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content" android:host="org.openwithstyle.selector.samples" android:mimeType="*/*"/>
+                <data android:scheme="content" android:host="app.openwithstyle.selector.samples" android:mimeType="*/*"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -30,6 +30,6 @@
                 <data android:mimeType="application/pdf"/>
             </intent-filter>
         </activity>
-        <provider android:name="org.openwithstyle.selector.test.Files" android:authorities="org.openwithstyle.selector.test.files" android:grantUriPermissions="true" android:exported="false"/>
+        <provider android:name="app.openwithstyle.selector.test.Files" android:authorities="app.openwithstyle.selector.test.files" android:grantUriPermissions="true" android:exported="false"/>
     </application>
 </manifest>

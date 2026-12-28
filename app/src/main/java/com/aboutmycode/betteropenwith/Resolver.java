@@ -13,6 +13,12 @@ final class Resolver {
     private final Context context;
     private final Intent original;
     final Map<String, Target> targets = new LinkedHashMap<>();
+    private final Set<String> typed = new HashSet<>();
+
+    boolean matchesType(String key) {
+        HuaweiEntry entry = HuaweiEntry.find(key);
+        return typed.contains(entry == null ? key : entry.pkg());
+    }
 
     static final class Target {
         final ActivityInfo info;
@@ -93,14 +99,14 @@ final class Resolver {
         PackageManager pm = context.getPackageManager();
         for (ResolveInfo ri : Utils.resolveIntent(pm, query)) {
             ActivityInfo ai = ri.activityInfo;
-            if (!ai.exported
-                    || !ai.enabled
-                    || excluded(context, ai.packageName)
-                    || targets.containsKey(ai.packageName)) continue;
+            if (!ai.exported || !ai.enabled || excluded(context, ai.packageName)) continue;
             if (ai.permission != null
                     && context.checkCallingOrSelfPermission(ai.permission)
                             != PackageManager.PERMISSION_GRANTED) continue;
-            targets.put(ai.packageName, new Target(ri, pm, adapt ? type : original.getType()));
+            if (type != null && !type.equals("*/*") && !type.equals("application/octet-stream"))
+                typed.add(ai.packageName);
+            if (!targets.containsKey(ai.packageName))
+                targets.put(ai.packageName, new Target(ri, pm, adapt ? type : original.getType()));
         }
     }
 

@@ -2,7 +2,7 @@
 import os, re, subprocess, time, xml.etree.ElementTree as ET
 
 assert os.environ['ANDROID_SERIAL'].startswith('emulator-')
-pkg = 'org.openwithstyle.selector'
+pkg = 'app.openwithstyle.selector'
 def shell(*args):
     return subprocess.check_output(['adb','shell',*args],text=True)
 
@@ -90,6 +90,6 @@ if __name__ == '__main__':
     # A new task returns to the fork's settings, not the sender's player task.
     start()
     shell('am','start','-W','-n',pkg+'/com.aboutmycode.openwith.app.VideoFileHandlerActivity',
-          '-a','android.intent.action.VIEW','-d','http://10.0.0.8:8181/a.mp4','--ez',pkg+'.forwarded','true')
+          '-a','android.intent.action.VIEW','-d','http://10.0.0.8:8181/a.mp4','--ez','org.openwithstyle.selector.forwarded','true')
     assert 'Content preferences' in shown(), 'Forwarded request should finish immediately'
     print('Settings, allowlist, list/grid, favorite, hiding, restore, countdown, loop guard, signed URL and grant flags passed')

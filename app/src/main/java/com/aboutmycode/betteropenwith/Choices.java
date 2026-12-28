@@ -11,7 +11,8 @@ import org.json.JSONObject;
 import java.util.*;
 
 final class Choices {
-    static final String[] SORT = {"Name", "Most used", "Recent", "Manual"};
+    static final int SMART = 4;
+    static final String[] SORT = {"Name", "Most used", "Recent", "Manual", "Smart"};
     static final String[] ACTION = {"Always ask", "Open automatically", "Show selected apps only"};
     static final String[] SIZES = {"Small", "Medium", "Large"};
     static final String[] COLUMNS = {"Automatic", "2", "3", "4", "5", "6", "7"};
@@ -126,6 +127,7 @@ final class Choices {
             case 1:
                 return -prefs.getLong(prefix + "count:" + pkg, 0);
             case 2:
+            case SMART:
                 return -prefs.getLong(prefix + "time:" + pkg, 0);
             case 3:
                 return order.contains(pkg) ? order.indexOf(pkg) : Integer.MAX_VALUE;

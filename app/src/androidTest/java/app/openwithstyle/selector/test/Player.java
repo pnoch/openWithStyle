@@ -1,4 +1,4 @@
-package org.openwithstyle.selector.test;
+package app.openwithstyle.selector.test;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -35,7 +35,7 @@ public class Player extends Activity {
                     && inner.getData().equals(inner.getClipData().getItemAt(0).getUri())
                     && (inner.getFlags() & 3) == 1
                     && (i.getFlags() & 3) == 1
-                    && "org.openwithstyle.selector.samples"
+                    && "app.openwithstyle.selector.samples"
                             .equals(inner.getData().getAuthority())) {
                 try (java.io.InputStream in =
                         getContentResolver().openInputStream(inner.getData())) {
@@ -46,7 +46,7 @@ public class Player extends Activity {
             }
         }
         if (i.getData() != null
-                && "org.openwithstyle.selector.samples".equals(i.getData().getAuthority())
+                && "app.openwithstyle.selector.samples".equals(i.getData().getAuthority())
                 && (i.getFlags() & 3) == 1
                 && i.getType().equals(getContentResolver().getType(i.getData()))) {
             try (java.io.InputStream stream = getContentResolver().openInputStream(i.getData())) {

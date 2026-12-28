@@ -37,15 +37,14 @@ public final class ExperimentsActivity extends Surface {
         LinearLayout body = box(false, 20);
         scroll.addView(body);
         setContentView(scroll);
-        body.addView(text("HarmonyOS experiments", 24, ink, true));
+        body.addView(text("HarmonyOS integration", 24, ink, true));
         body.addView(
                 text(
-                        "Check which apps your Android environment can reach. A system picker may"
-                                + " show Android apps only. Try a public link first.",
+                        "Enable Open in HarmonyOS where available. Huawei chooses the receiving"
+                            + " app. Use Selector actions to choose a button or grid icon by type.",
                         15,
                         muted,
                         false));
-        spaced(body, button("Compatibility diagnostics", v -> diagnostics(this, null)));
         CheckBox enable = new CheckBox(this);
         enable.setText("Enable system tools");
         enable.setTextColor(ink);
@@ -95,6 +94,26 @@ public final class ExperimentsActivity extends Surface {
                     demo.setVisibility(on ? android.view.View.VISIBLE : android.view.View.GONE);
                 });
         spaced(body, demo);
+        spaced(
+                body,
+                button(
+                        "Advanced",
+                        v ->
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Diagnostics")
+                                        .setItems(
+                                                new String[] {
+                                                    "Compatibility diagnostics",
+                                                    "Handler checks",
+                                                    "Exported activities"
+                                                },
+                                                (d, i) -> {
+                                                    if (i == 0) diagnostics(this, null);
+                                                    else if (i == 1) HuaweiChecks.show(this);
+                                                    else HuaweiEntry.report(this);
+                                                })
+                                        .setNegativeButton("Cancel", null)
+                                        .show()));
         body.addView(
                 text(
                         "System tools can bypass app filters. Sharing or copying includes private"

@@ -108,7 +108,9 @@ public class HandlerListActivity extends Surface {
 
     private void appearance() {
         screen(3, "Layout · " + group);
-        hint("These settings apply only to this content type.");
+        hint(
+                "These settings apply only to this content type. Hold an app in the selector to add"
+                    + " a favorite.");
         row(
                 "Layout",
                 choices.grid() ? "Grid" : "List",
@@ -120,9 +122,21 @@ public class HandlerListActivity extends Surface {
         setting("Grid columns", "columns", Choices.COLUMNS);
         setting("Sheet height", "height", Choices.HEIGHTS);
         setting("Preview", "preview", Choices.PREVIEWS);
+        layoutToggle("Compact mode", "compact");
+        layoutToggle("Favorites row", "favoritesRow");
         hint(
                 "Columns adapt to fit narrow windows. Host and path can reveal private server"
                         + " details.");
+    }
+
+    private void layoutToggle(String title, String key) {
+        row(
+                title,
+                choices.flag(key) ? "On" : "Off",
+                () -> {
+                    choices.toggle(key);
+                    appearance();
+                });
     }
 
     private void setting(String label, String key, String[] labels) {
@@ -206,7 +220,7 @@ public class HandlerListActivity extends Surface {
                 Integer.toString(choices.hidden().size()),
                 () -> hiddenApps(choices, this::home));
         row(
-                "HarmonyOS experiments",
+                "HarmonyOS integration",
                 "Tools",
                 () -> startActivity(new android.content.Intent(this, ExperimentsActivity.class)));
         row("Settings backup", "Import / export", () -> new SettingsBackup(this).menu());

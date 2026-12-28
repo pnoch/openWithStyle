@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test13
+
+- Made test12's `app.openwithstyle.selector` the standard application ID after the owner confirmed direct Telegram MP4 selection on HarmonyOS 7. Kept the same intent filters and signing certificate.
+- Added per-type compact mode, a scrollable favorites row and Smart sorting. Updated backup validation and made the FeatureFramework label easier to read.
+- Added an optional HarmonyOS grid icon and grouped diagnostics under **HarmonyOS integration → Advanced**. Existing confirmations and controls remain in place.
+
 ## 2.0.0-test12
 
 - Published a separate package-order experiment (`app.openwithstyle.selector`). Install alongside test11. The launcher and settings heading identify test12.

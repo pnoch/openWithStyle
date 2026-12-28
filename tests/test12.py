@@ -1,7 +1,7 @@
 """Disposable AOSP 35: upstream, test11, the order experiment and the standard fixture."""
-from smoke import pkg, shell, shown, tap, start
+from smoke import pkg as trial, shell, shown, tap
 
-trial = 'app.openwithstyle.selector'
+pkg = 'org.openwithstyle.selector'
 upstream = 'com.aboutmycode.betteropenwith'
 url = 'http://192.0.2.33:18080/sample/clip.mp4'
 
@@ -22,10 +22,10 @@ def home():
 
 assert 'Success' in shell('pm','clear',trial)
 home()
-assert 'Open With Style test12' in shown()
+assert 'Open With Style' in shown()
 tap('Web links')
 tap('Check next link')
-start()
+shell('am','start','-W','-f','0x10008000','-n',pkg+'/com.aboutmycode.betteropenwith.HandlerListActivity')
 tap('Web links')
 assert 'Waiting for the next web link' not in shown()
 home()

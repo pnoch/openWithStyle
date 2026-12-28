@@ -8,7 +8,7 @@ def integration():
 
 assert 'Success' in shell('pm', 'clear', pkg)
 start()
-tap('HarmonyOS experiments')
+tap('HarmonyOS integration')
 tap('Enable system tools')
 tap('Try a public video')
 tap('HarmonyOS integration')
