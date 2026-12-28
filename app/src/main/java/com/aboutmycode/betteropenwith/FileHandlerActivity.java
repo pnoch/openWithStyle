@@ -27,7 +27,7 @@ public class FileHandlerActivity extends Surface {
     private Map<String, Runnable> entries = Collections.emptyMap();
     private final Set<String> selected = new HashSet<>();
     private boolean editing, bypass, compact;
-    private int iconSize, cellHeight;
+    private SelectorStyle style;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -96,7 +96,7 @@ public class FileHandlerActivity extends Surface {
     @Override
     protected void onResume() {
         super.onResume();
-        if (dark != prefersDark()) {
+        if (paletteChanged()) {
             recreate();
             return;
         }
@@ -151,6 +151,8 @@ public class FileHandlerActivity extends Surface {
         if (displayLabels.containsKey(key)) return displayLabels.get(key);
         HuaweiEntry entry = HuaweiEntry.find(key);
         if (entry != null) return entry.label(this);
+        String custom = choices.prefs.getString(choices.prefix + "name:" + key, "");
+        if (!custom.isEmpty()) return custom;
         String name = resolver.targets.get(key).label;
         return key.equals(HuaweiEntry.FRAMEWORK) && name.equals("FeatureFramework")
                 ? "Feature Framework"
@@ -217,13 +219,14 @@ public class FileHandlerActivity extends Surface {
                     return label(a).compareToIgnoreCase(label(b));
                 });
         boolean grid = choices.grid();
-        compact = choices.flag("compact") && !editing;
+        style = new SelectorStyle(this, choices, editing);
+        compact = style.compact;
         int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(20), dp(560));
         int inset = compact ? 8 : 12;
         LinearLayout sheet = box(false, inset);
-        sheet.setBackgroundDrawable(fill(paper, 26));
+        sheet.setBackgroundDrawable(fill(paper, harmonyStyle ? 32 : 26));
         LinearLayout header = box(true, 0);
-        grow(header, text(editing ? "Edit apps" : "Open with", 21, ink, true));
+        grow(header, text(editing ? "Edit apps" : "Open with", style.slim ? 17 : 21, ink, true));
         header.addView(
                 button(
                         grid ? "List" : "Grid",
@@ -236,6 +239,7 @@ public class FileHandlerActivity extends Surface {
         header.addView(
                 editing ? button("Done", v -> endEdit()) : button("Options", v -> options()));
         sheet.addView(header);
+        compactControls(header);
         sheet.addView(
                 text(
                         editing
@@ -250,6 +254,11 @@ public class FileHandlerActivity extends Surface {
                         13,
                         muted,
                         false));
+        if (style.slim) {
+            TextView summary = (TextView) sheet.getChildAt(1);
+            summary.setPadding(dp(8), 0, dp(8), dp(2));
+            summary.setTextSize(12);
+        }
         int mode = choices.setting("preview");
         String caption = mode == 1 ? item.filename : item.preview;
         if (!editing && mode != 0 && !caption.isEmpty()) {
@@ -259,11 +268,13 @@ public class FileHandlerActivity extends Surface {
             sheet.addView(preview);
         }
         LinearLayout actions = !editing && tools != null ? tools.actions(this::stopTimer) : null;
+        if (actions != null) compactControls(actions);
         HarmonyAction harmony =
                 !editing && tools != null && action != 2
                         ? HarmonyAction.create(
                                 this, tools, choices, item.group, this::stopTimer, this::render)
                         : null;
+        if (harmony != null && style.slim) harmony.button.setTextSize(12);
         if (harmony != null && harmony.above) spaced(sheet, harmony.button);
         boolean harmonyTile = harmony != null && harmony.gridIcon && grid && !visible.isEmpty();
         boolean showActions = actions != null && actions.getChildCount() > 0;
@@ -279,36 +290,25 @@ public class FileHandlerActivity extends Surface {
             GridView apps = new GridView(this);
             apps.setId(android.R.id.list);
             apps.setSaveEnabled(false);
-            iconSize = dp((compact ? 26 : 32) + choices.setting("size") * 8);
+            int gap = style.gap;
             int available = width - dp(2 * inset);
             int requested = choices.setting("columns");
             int cols =
                     grid
                             ? Choices.columns(
-                                    Math.round(available / getResources().getDisplayMetrics().density),
+                                    Math.round(
+                                            available / getResources().getDisplayMetrics().density),
                                     requested,
                                     getResources().getConfiguration().fontScale)
                             : 1;
-            cellHeight =
-                    grid
-                            ? iconSize
-                                    + dp(compact ? 11 : 15)
-                                    + Math.round(
-                                            (compact ? 17 : 32)
-                                                    * getResources()
-                                                            .getDisplayMetrics()
-                                                            .scaledDensity)
-                            : Math.max(dp(compact ? 48 : 56), iconSize + dp(10));
+            int cellHeight = style.height;
             int display = getResources().getDisplayMetrics().heightPixels;
             int room =
                     display
                             - dp(
                                     (showActions ? 322 : 250)
                                             + (harmony == null || harmonyTile ? 0 : 56));
-            int stripHeight =
-                    dp(14)
-                            + iconSize
-                            + Math.round(18 * getResources().getDisplayMetrics().scaledDensity);
+            int stripHeight = style.stripHeight;
             int pinned = 0;
             if (!editing
                     && choices.flag("favoritesRow")
@@ -316,17 +316,16 @@ public class FileHandlerActivity extends Surface {
                 while (pinned < visible.size() && choices.flag("fav:" + visible.get(pinned)))
                     pinned++;
                 if (pinned > 0) {
-                    sheet.addView(
-                            favorites(pinned, stripHeight, available), -1, stripHeight + dp(6));
-                    room -= stripHeight + dp(6);
+                    sheet.addView(favorites(pinned, stripHeight, available), -1, stripHeight + gap);
+                    room -= stripHeight + gap;
                 }
             }
             final int offset = pinned;
             final int count = visible.size() - offset + (harmonyTile ? 1 : 0);
             cols = Math.max(1, Math.min(cols, count));
             apps.setNumColumns(cols);
-            apps.setHorizontalSpacing(dp(6));
-            apps.setVerticalSpacing(dp(6));
+            apps.setHorizontalSpacing(gap);
+            apps.setVerticalSpacing(gap);
             apps.setSelector(new ColorDrawable(Color.TRANSPARENT));
             apps.setAdapter(
                     new BaseAdapter() {
@@ -381,9 +380,9 @@ public class FileHandlerActivity extends Surface {
             int rows = (count + cols - 1) / cols;
             int cap = display * (32 + choices.setting("height") * 16) / 100;
             int budget = Math.min(cap, room);
-            int stride = cellHeight + dp(6);
-            int wholeRows = Math.max(1, (budget + dp(6)) / stride);
-            int height = Math.min(rows, wholeRows) * stride - dp(6);
+            int stride = cellHeight + gap;
+            int wholeRows = Math.max(1, (budget + gap) / stride);
+            int height = Math.min(rows, wholeRows) * stride - gap;
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             if (rows > 0) sheet.addView(apps, -1, height);
         }
@@ -458,9 +457,17 @@ public class FileHandlerActivity extends Surface {
         }
     }
 
+    private void compactControls(LinearLayout row) {
+        if (!style.slim) return;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View v = row.getChildAt(i);
+            if (v instanceof TextView && v.isClickable()) style.control((TextView) v);
+        }
+    }
+
     private void footer(LinearLayout sheet, View actions) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = dp(4);
+        params.topMargin = dp(style.slim ? 2 : 4);
         sheet.addView(actions, params);
     }
 
@@ -474,7 +481,14 @@ public class FileHandlerActivity extends Surface {
         scroll.setContentDescription("Favorites");
         LinearLayout strip = box(true, 0);
         scroll.addView(strip);
-        int slot = available / Math.max(1, available / dp(88));
+        int slot =
+                available
+                        / Math.max(
+                                1,
+                                available
+                                        / (style.iconsOnly
+                                                ? style.stripHeight + style.gap
+                                                : dp(88)));
         for (int i = 0; i < count; i++) {
             int index = i;
             String key = visible.get(i);
@@ -487,8 +501,8 @@ public class FileHandlerActivity extends Surface {
                         manage(index);
                         return true;
                     });
-            if (i > 0) strip.addView(new Space(this), dp(6), 1);
-            strip.addView(favorite, slot - dp(6), height);
+            if (i > 0) strip.addView(new Space(this), style.gap, 1);
+            strip.addView(favorite, slot - style.gap, height);
         }
         return scroll;
     }
@@ -500,36 +514,20 @@ public class FileHandlerActivity extends Surface {
     private View cell(String pkg, boolean grid, boolean pinnedRow, HarmonyAction harmony) {
         boolean system = harmony != null;
         String label = system ? "HarmonyOS" : label(pkg);
-        LinearLayout row = box(!grid, 4);
-        row.setLayoutParams(new AbsListView.LayoutParams(-1, cellHeight));
-        row.setGravity(grid ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
         boolean fav = !system && choices.flag("fav:" + pkg);
         boolean checked = editing && selected.contains(pkg);
-        touch(row, system ? HarmonyAction.BLUE : checked ? accent : fav && !editing ? tint : tile);
-        ImageView icon = new ImageView(this);
-        icon.setImageDrawable(system ? harmony.button.getCompoundDrawables()[0] : icon(pkg, iconSize));
-        if (system) icon.setPadding(dp(4), dp(4), dp(4), dp(4));
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int side = iconSize;
-        row.addView(icon, side, side);
-        TextView name =
-                text(
-                        (checked ? "✓ " : fav ? "★ " : "") + label,
-                        grid ? 12 : 16,
-                        system ? Color.WHITE : checked ? paper : ink,
+        View row =
+                style.cell(
+                        label,
+                        system
+                                ? harmony.button.getCompoundDrawables()[0]
+                                : icon(pkg, style.iconSize),
+                        grid,
+                        pinnedRow,
+                        fav,
+                        checked,
                         system);
-        name.setMaxLines(compact || pinnedRow ? 1 : 2);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        if (grid) {
-            name.setLines(compact || pinnedRow ? 1 : 2);
-            name.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            name.setPadding(0, dp(compact ? 2 : 4), 0, 0);
-        } else if (compact) {
-            name.setPadding(dp(8), 0, dp(4), 0);
-        }
-        row.addView(name);
-        row.setContentDescription(system ? HarmonyAction.TITLE : label);
-        row.setActivated(checked);
+        row.setLayoutParams(new AbsListView.LayoutParams(-1, style.height));
         return row;
     }
 
@@ -586,6 +584,39 @@ public class FileHandlerActivity extends Surface {
         choices.move(visible, from, to - from);
     }
 
+    private void rename(String pkg) {
+        String key = choices.prefix + "name:" + pkg;
+        EditText field = new EditText(this);
+        field.setHint("Custom name");
+        field.setSingleLine();
+        field.setFilters(
+                new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(40)});
+        field.setText(choices.prefs.getString(key, ""));
+        new AlertDialog.Builder(this)
+                .setTitle("Rename for " + item.group)
+                .setMessage(resolver.targets.get(pkg).label + "\n" + pkg)
+                .setView(field)
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton(
+                        "Reset",
+                        (d, i) -> {
+                            choices.prefs.edit().remove(key).apply();
+                            render();
+                        })
+                .setPositiveButton(
+                        "Save",
+                        (d, i) -> {
+                            String name = field.getText().toString().trim();
+                            if (!Choices.validName(name)) {
+                                notice("Enter a name or use Reset");
+                                return;
+                            }
+                            choices.prefs.edit().putString(key, name).apply();
+                            render();
+                        })
+                .show();
+    }
+
     private void manage(int index) {
         stopTimer();
         String pkg = visible.get(index);
@@ -597,6 +628,7 @@ public class FileHandlerActivity extends Surface {
         if (index > 0) actions.add("Move earlier");
         if (index + 1 < visible.size()) actions.add("Move later");
         if (entry == null) {
+            actions.add("Rename app");
             if (resolver.webLink()) actions.add("Opening mode");
             actions.add("Remember for " + item.group);
             actions.add("Create rule");
@@ -604,6 +636,7 @@ public class FileHandlerActivity extends Surface {
         new AlertDialog.Builder(this)
                 .setTitle(
                         displayLabels.containsKey(pkg)
+                                        || choices.prefs.contains(choices.prefix + "name:" + pkg)
                                 ? label(pkg) + "\n" + (entry == null ? pkg : entry.title)
                                 : label(pkg))
                 .setItems(
@@ -618,7 +651,8 @@ public class FileHandlerActivity extends Surface {
                                         .edit()
                                         .putString(choices.prefix + "target", pkg)
                                         .apply();
-                            } else if (actions.get(i).equals("Opening mode"))
+                            } else if (actions.get(i).equals("Rename app")) rename(pkg);
+                            else if (actions.get(i).equals("Opening mode"))
                                 new AlertDialog.Builder(this)
                                         .setTitle(label(pkg) + " · " + item.group + " links")
                                         .setSingleChoiceItems(

@@ -35,6 +35,7 @@ public class HandlerListActivity extends Surface {
         if (this instanceof QuickRuleActivity) editor(-1);
         else if (state != null && state.getInt("page") == 1) rules();
         else if (state != null && state.getInt("page") == 3) appearance();
+        else if (state != null && state.getInt("page") == 4) stylePage();
         else home();
     }
 
@@ -49,6 +50,7 @@ public class HandlerListActivity extends Surface {
     public void onBackPressed() {
         if (this instanceof QuickRuleActivity) finish();
         else if (page == 2) rules();
+        else if (page == 4) appearance();
         else if (page == 1 || page == 3) home();
         else super.onBackPressed();
     }
@@ -100,6 +102,7 @@ public class HandlerListActivity extends Surface {
                             choices.prefs.edit().putInt(key, n).apply();
                             d.dismiss();
                             if (key.equals("theme")) recreate();
+                            else if (page == 4) stylePage();
                             else if (page == 3) appearance();
                             else home();
                         })
@@ -124,9 +127,73 @@ public class HandlerListActivity extends Surface {
         setting("Preview", "preview", Choices.PREVIEWS);
         layoutToggle("Compact mode", "compact");
         layoutToggle("Favorites row", "favoritesRow");
+        row("Selector style", "Live preview", this::stylePage);
         hint(
                 "Columns adapt to fit narrow windows. Host and path can reveal private server"
                         + " details.");
+    }
+
+    private void stylePage() {
+        screen(4, "Style · " + group);
+        body.addView(new SelectorStyle(this, choices, false).sample(choices));
+        String color = choices.prefs.getString("accent", "");
+        row("Accent color", color.isEmpty() ? "Theme default" : "#" + color, this::accentPicker);
+        setting("Tile height", "tileHeight", new String[] {"Short", "Standard", "Tall"});
+        setting("Tile spacing", "spacing", new String[] {"Tight", "Standard", "Wide"});
+        layoutToggle("Transparent tiles", "clearTiles");
+        layoutToggle("Compact controls", "slim");
+        layoutToggle("Icon-only favorites", "iconFavorites");
+        hint(
+                "Accent color applies to all types. Icon-only favorites turns on the favorites row."
+                    + " Sample apps are for preview only.");
+    }
+
+    private void accentPicker() {
+        String[] colors = {"", "007B72", "1475EE", "8146D6", "DA365B", "DF7214"};
+        new AlertDialog.Builder(this)
+                .setTitle("Accent color · all types")
+                .setItems(
+                        new String[] {
+                            "Theme default",
+                            "Teal",
+                            "Blue",
+                            "Violet",
+                            "Rose",
+                            "Orange",
+                            "Custom hex color"
+                        },
+                        (d, i) -> {
+                            if (i < colors.length) {
+                                saveAccent(colors[i]);
+                                return;
+                            }
+                            EditText field = new EditText(this);
+                            field.setHint("#RRGGBB");
+                            field.setSingleLine();
+                            field.setText(choices.prefs.getString("accent", ""));
+                            field.selectAll();
+                            new AlertDialog.Builder(this)
+                                    .setTitle("Custom accent")
+                                    .setMessage("Text brightness adjusts for contrast.")
+                                    .setView(field)
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton(
+                                            "Apply",
+                                            (dialog, n) -> {
+                                                String color = value(field).replaceFirst("^#", "");
+                                                if (color.matches("[0-9a-fA-F]{6}"))
+                                                    saveAccent(color);
+                                                else notice("Use six hexadecimal digits");
+                                            })
+                                    .show();
+                        })
+                .show();
+    }
+
+    private void saveAccent(String color) {
+        if (color.isEmpty()) choices.prefs.edit().remove("accent").apply();
+        else choices.prefs.edit().putString("accent", color).apply();
+        recreate();
     }
 
     private void layoutToggle(String title, String key) {
@@ -135,7 +202,14 @@ public class HandlerListActivity extends Surface {
                 choices.flag(key) ? "On" : "Off",
                 () -> {
                     choices.toggle(key);
-                    appearance();
+                    if (key.equals("iconFavorites")
+                            && choices.flag(key)
+                            && !choices.flag("favoritesRow")) choices.toggle("favoritesRow");
+                    if (key.equals("favoritesRow")
+                            && !choices.flag(key)
+                            && choices.flag("iconFavorites")) choices.toggle("iconFavorites");
+                    if (page == 4) stylePage();
+                    else appearance();
                 });
     }
 
@@ -151,7 +225,7 @@ public class HandlerListActivity extends Surface {
                 "Check defaults",
                 () -> startActivity(new android.content.Intent(this, WebLinksActivity.class)));
         row("Routing rules", choices.rules.size() + " saved", this::rules);
-        String[] themes = {"System", "Light", "Dark"};
+        String[] themes = Choices.THEMES;
         int mode = choices.prefs.getInt("theme", 0);
         row("Theme", themes[mode], () -> pick("Theme", themes, mode, "theme"));
         spaced(body, text("Content preferences", 18, accent, true));

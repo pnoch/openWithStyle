@@ -2,6 +2,15 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test16: customize the selector
+
+Install [test16](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test16) over test12 through test15. Your existing theme and layout stay selected.
+
+- **Theme** adds AMOLED black and HarmonyOS style. The latter follows system light/dark mode and uses rounded controls and a blue accent. It is a visual theme only.
+- Select a **Content type**, then open **Layout and preview → Selector style**. A sample row updates when you change tile height, spacing, transparent backgrounds, compact controls or icon-only favorites. The sample uses placeholder icons and never opens anything. Compact controls keep 48 dp touch targets. Icon-only favorites enables the favorites row and keeps accessible names.
+- **Accent color** applies to all types. Choose a preset or enter six hexadecimal digits, optionally starting with `#`. The app adjusts text brightness for contrast. Choose **Theme default** to clear the override.
+- Hold an Android app in the selector and tap **Rename app**. The name applies to that content type only. Hold it again to see the package name or use **Rename app → Reset**. Rules still use package names. Review imported backups carefully because they can change display names and routing rules.
+
 ## Test15: selector layout
 
 Install [test15](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test15) over test12, test13 or test14. With **Grid columns** set to **Automatic**, a 460 dp phone at normal font size fits four columns in both standard and compact mode. Larger text or a narrower window can reduce the count. Manual column preferences remain in place where space permits. Grid icons line up across short and long names. The footer has smaller gaps and keeps 48 dp minimum touch targets.
@@ -175,8 +184,9 @@ python3 tests/test10.py # clears settings, switches link handlers, restores all 
 python3 tests/test11.py # replaces emulator clipboard and checks the complete pasted report
 python3 tests/smoke.py
 python3 tests/test14.py # clears settings; checks link modes, temporary default, search and rules
- # For test15 only, use a disposable emulator at 920x1600 and 320 dpi with default font scale.
- # python3 tests/test15.py clears settings, installs two temporary handlers and removes them.
+# Run these two tests on a disposable emulator at 920x1600 and 320 dpi with default font scale.
+python3 tests/test15.py # clears settings, installs two temporary handlers and removes them
+python3 tests/test16.py # clears settings and exercises themes, accents, preview, names and pinned delivery
 python3 tests/test13.py pinned # checks multi-pin and delivery in list mode
 python3 tests/test12.py # additionally install test11 alongside upstream and test13 for this ordering check
 ```

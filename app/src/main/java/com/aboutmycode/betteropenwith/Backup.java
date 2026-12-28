@@ -28,7 +28,9 @@ final class Backup {
                 JSONArray rules = settings.getJSONArray(key);
                 for (int i = 0; i < rules.length(); i++) validateRule(rules.getJSONObject(i));
                 value = rules.toString();
-            } else if (key.equals("theme")) range(value, 2);
+            } else if (key.equals("theme")) range(value, 4);
+            else if (key.equals("accent"))
+                require(value instanceof String && ((String) value).matches("[0-9a-fA-F]{6}"));
             else if (key.equals("grid") || key.equals("preview")) require(value instanceof Boolean);
             else {
                 int slash = key.indexOf('/');
@@ -36,7 +38,7 @@ final class Backup {
                         slash > 0
                                 && Arrays.asList(Routing.TYPES).contains(key.substring(0, slash)));
                 String field = key.substring(slash + 1);
-                if (field.matches("grid|compact|favoritesRow")
+                if (field.matches("grid|compact|favoritesRow|iconFavorites|clearTiles|slim")
                         || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
                 else if (field.matches("(count|time):[a-zA-Z0-9_.]+")) {
@@ -52,7 +54,9 @@ final class Backup {
                     range(value, Resolver.MODES.length - 1);
                 else if (field.equals("delay")) range(value, 30);
                 else if (field.equals("columns")) range(value, 6);
-                else if (field.matches("height|size|preview")) range(value, 2);
+                else if (field.matches("height|size|preview|spacing|tileHeight")) range(value, 2);
+                else if (field.matches("name:[a-zA-Z0-9_.]+"))
+                    require(value instanceof String && Choices.validName((String) value));
                 else throw new JSONException("Unknown preference");
             }
             result.put(key, value);

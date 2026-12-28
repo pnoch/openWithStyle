@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test16
+
+- Add AMOLED black and HarmonyOS-inspired themes, accent presets and custom hex colors.
+- Open **Layout and preview → Selector style** for a live sample, adjustable tile height and spacing, transparent tiles, compact controls and icon-only favorites.
+- Hold an Android app to rename it for one content type. Settings backups include names and style choices.
+- Install over test12 through test15. Existing themes, routing and HarmonyOS handoffs remain available. Tested on Android emulators. Huawei device validation is pending.
+
 ## 2.0.0-test15
 
 - Automatic layout fits four columns on a 460 dp phone at normal font size. Larger fonts get wider tiles. Manual column choices still apply.

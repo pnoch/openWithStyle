@@ -18,12 +18,22 @@ import java.util.*;
 
 abstract class Surface extends Activity {
     int paper, tile, ink, muted, accent, tint;
-    boolean dark;
+    boolean dark, harmonyStyle;
+    private int themeMode;
+    private String customAccent;
+
+    boolean paletteChanged() {
+        android.content.SharedPreferences prefs = getSharedPreferences("selector", 0);
+        return dark != prefersDark()
+                || themeMode != prefs.getInt("theme", 0)
+                || !customAccent.equals(prefs.getString("accent", ""));
+    }
 
     boolean prefersDark() {
         int mode = getSharedPreferences("selector", 0).getInt("theme", 0);
         return mode == 2
-                || mode == 0
+                || mode == 3
+                || (mode == 0 || mode == 4)
                         && (getResources().getConfiguration().uiMode
                                         & Configuration.UI_MODE_NIGHT_MASK)
                                 == Configuration.UI_MODE_NIGHT_YES;
@@ -31,6 +41,9 @@ abstract class Surface extends Activity {
 
     void theme(boolean dialog) {
         dark = prefersDark();
+        themeMode = getSharedPreferences("selector", 0).getInt("theme", 0);
+        customAccent = getSharedPreferences("selector", 0).getString("accent", "");
+        harmonyStyle = themeMode == 4;
         if (Build.VERSION.SDK_INT >= 21) {
             if (dialog)
                 setTheme(
@@ -58,12 +71,57 @@ abstract class Surface extends Activity {
         muted = dark ? 0xffb6c7c6 : 0xff506463;
         accent = dark ? 0xff94e6d1 : 0xff086858;
         tint = dark ? 0xff19453e : 0xffd9f4ea;
+        if (themeMode == 3) {
+            paper = Color.BLACK;
+            tile = 0xff121212;
+        }
+        if (harmonyStyle) {
+            paper = dark ? 0xff111216 : 0xfff1f3f5;
+            tile = dark ? 0xff23242a : Color.WHITE;
+            ink = dark ? 0xfffafaff : 0xff17191d;
+            accent = dark ? 0xffa6cbff : 0xff004ea8;
+            tint = dark ? 0xff19345c : 0xffdeebff;
+        }
+        if (!customAccent.isEmpty()) {
+            int chosen = Color.parseColor("#" + customAccent);
+            tint = blend(paper, chosen, dark ? .16f : .12f);
+            accent = chosen;
+            for (int i = 1;
+                    i <= 20
+                            && (contrast(accent, tint) < 4.5
+                                    || contrast(accent, paper) < 4.5
+                                    || contrast(accent, tile) < 4.5);
+                    i++) accent = blend(chosen, dark ? Color.WHITE : Color.BLACK, i / 20f);
+        }
         if (!dialog && Build.VERSION.SDK_INT >= 23) {
             getWindow().setStatusBarColor(paper);
             getWindow()
                     .getDecorView()
                     .setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
+    }
+
+    private static int blend(int a, int b, float t) {
+        return Color.rgb(
+                Math.round(Color.red(a) * (1 - t) + Color.red(b) * t),
+                Math.round(Color.green(a) * (1 - t) + Color.green(b) * t),
+                Math.round(Color.blue(a) * (1 - t) + Color.blue(b) * t));
+    }
+
+    private static double channel(int value) {
+        double x = value / 255.0;
+        return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4);
+    }
+
+    private static double luminance(int c) {
+        return .2126 * channel(Color.red(c))
+                + .7152 * channel(Color.green(c))
+                + .0722 * channel(Color.blue(c));
+    }
+
+    private static double contrast(int a, int b) {
+        double x = luminance(a), y = luminance(b);
+        return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
     }
 
     int dp(int n) {
@@ -79,9 +137,10 @@ abstract class Surface extends Activity {
 
     void touch(View v, int color) {
         StateListDrawable bg = new StateListDrawable();
+        int radius = harmonyStyle ? 22 : 16;
         bg.addState(
-                new int[] {android.R.attr.state_pressed}, fill(dark ? 0xff42665f : 0xffbde3da, 16));
-        bg.addState(new int[] {}, fill(color, 16));
+                new int[] {android.R.attr.state_pressed}, fill(blend(tint, accent, .18f), radius));
+        bg.addState(new int[] {}, fill(color, radius));
         v.setBackgroundDrawable(bg);
     }
 

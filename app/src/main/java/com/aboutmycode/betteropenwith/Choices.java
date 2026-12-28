@@ -18,6 +18,14 @@ final class Choices {
     static final String[] COLUMNS = {"Automatic", "2", "3", "4", "5", "6", "7"};
     static final String[] HEIGHTS = {"Compact", "Balanced", "Tall"};
     static final String[] PREVIEWS = {"Off", "Filename only", "Host and path"};
+    static final String[] THEMES = {"System", "Light", "Dark", "AMOLED black", "HarmonyOS style"};
+
+    static boolean validName(String name) {
+        return !name.trim().isEmpty()
+                && name.length() <= 40
+                && !name.matches("(?s).*[\\p{Cc}\\p{Zl}\\p{Zp}\\u202a-\\u202e\\u2066-\\u2069].*");
+    }
+
     final SharedPreferences prefs;
     private final SharedPreferences temporary;
     final String prefix;
