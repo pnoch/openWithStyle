@@ -1,13 +1,16 @@
 apply plugin: 'com.android.application'
 
+def orderTest = project.findProperty('orderTest') == 'true'
+
 android {
     compileSdkVersion 31
     defaultConfig {
-        applicationId 'org.openwithstyle.selector'
+        applicationId orderTest ? 'app.openwithstyle.selector' : 'org.openwithstyle.selector'
+        manifestPlaceholders = [launcherLabel: orderTest ? 'Open With Style test12' : 'Open With Style']
         minSdkVersion 15
         targetSdkVersion 31
-        versionCode 70
-        versionName '2.0.0-test11'
+        versionCode 71
+        versionName '2.0.0-test12'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

@@ -34,7 +34,10 @@ final class Resolver {
     }
 
     static boolean excluded(Context c, String pkg) {
-        return pkg.equals(c.getPackageName()) || pkg.equals("com.aboutmycode.betteropenwith");
+        return pkg.equals(c.getPackageName())
+                || pkg.equals("org.openwithstyle.selector")
+                || pkg.equals("app.openwithstyle.selector")
+                || pkg.equals("com.aboutmycode.betteropenwith");
     }
 
     private String displayName(Uri data) {

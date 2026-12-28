@@ -6,6 +6,16 @@ A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by G
 
 With test7 on the same phone, **Huawei Open With** opened a web link directly in a browser, played the MP4 and opened the JPEG and PDF. The owner did not report a native application picker. The MP3 result above covers Preview only. Test8 reuses the wrapped Android VIEW request. Its dedicated button was tested with stand-in recipients on Android 15 and awaits device verification.
 
+## Package order experiment (test12)
+
+The **test12 release APK** installs as `app.openwithstyle.selector` alongside test11 (`org.openwithstyle.selector`) and Better Open With. Open **Open With Style test12** from the launcher. The settings heading also says test12. System prompts can still show just **Open With Style** for either build. The two installations keep separate settings and sample providers. Use Settings backup to transfer normal preferences after testing. Uninstalling the experimental package leaves test11 installed.
+
+1. Keep test11 and Better Open With installed. Leave the new installation's handlers at their defaults. In test12 open **Web links → Compare handlers → Copy**. Check the first few rows under **Non-browser · Telegram-style** for the three package names.
+2. Close the report and tap **Check next link**. Within five minutes, tap the same MP4 in Telegram. If offered Open With Style, accept once. If another app is offered, cancel so it cannot forward the link. Leave Always allow unchecked.
+3. Return to **Open With Style test12 → Web links**. Report the offered app, the first few rows, and whether test12 says **Received** or **Waiting**. No private link is needed.
+
+On an Android 15 emulator, test12 came before both other selectors in plain MP4 `MATCH_ALL` and typed video results. All 32 compiled intent filters and their priorities matched test11. The emulator excluded all three path entries for the Telegram-style request and the non-browser launch failed. The phone's query and actual launch must be checked separately. The new selector excludes both other selectors from its own grid. Test11 predates the experiment and may list test12; avoid choosing it as an automatic target.
+
 ## Copy the MP4 report (test11)
 
 Choose **Web links → Compare handlers → Copy**. The dialog stays open. The clipboard receives the full report, including offscreen sections and installed app identifiers. Review it before sharing. The report uses synthetic requests and contains no incoming link.
@@ -122,7 +132,16 @@ aapt dump permissions "$apk"
 sha256sum "$apk"
 ```
 
-Gradle 7.5 and Android Gradle plugin 7.4.2 are pinned. First build downloads dependencies. `preview` is non-debuggable and signed with the local Android debug key for testing. Reuse the same keystore for updates. Other keys will change the checksum and require a fresh install. For distribution, build `:app:assembleRelease` and sign the unsigned APK with your own secure release key. No key is in this repository.
+The command above builds the standard package. To build the published test12 experiment, use the same SDK and run:
+
+```sh
+bash gradlew --no-daemon -PorderTest=true clean :app:testDebugUnitTest :app:lintDebug :app:assemblePreview
+apk=app/build/outputs/apk/preview/app-preview.apk
+aapt dump badging "$apk" | head -1  # app.openwithstyle.selector
+apksigner verify --verbose "$apk"
+```
+
+Both commands write to the same output path. Save each APK before switching builds. Gradle 7.5 and Android Gradle plugin 7.4.2 are pinned. First build downloads dependencies. `preview` is non-debuggable and signed with the local Android debug key for testing. Reuse the same keystore for updates. Other keys will change the checksum and require a fresh install. For distribution, build `:app:assembleRelease` and sign the unsigned APK with your own secure release key. No key is in this repository.
 
 ### Emulator regression checks
 
@@ -142,6 +161,7 @@ python3 tests/test8.py  # clears settings; checks visibility controls and normal
 python3 tests/test9.py  # also install upstream 1.4.16 first; clears settings and temporarily changes the browser role
 python3 tests/test10.py # clears settings, switches link handlers, restores all three and checks a synthetic receipt
 python3 tests/test11.py # replaces emulator clipboard and checks the complete pasted report
+python3 tests/test12.py # requires upstream, test11, standard fixture and order experiment together; clears trial data
 python3 tests/smoke.py
 ```
 

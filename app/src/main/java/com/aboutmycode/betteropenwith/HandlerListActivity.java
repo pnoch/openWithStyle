@@ -131,7 +131,7 @@ public class HandlerListActivity extends Surface {
     }
 
     private void home() {
-        screen(0, "Open With Style");
+        screen(0, getTitle().toString());
         row(
                 "Web links",
                 "Check defaults",

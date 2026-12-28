@@ -35,7 +35,7 @@
         android:theme="@android:style/Theme.Holo.Light.NoActionBar">
         <activity android:exported="true"
             android:name=".HandlerListActivity"
-            android:label="Open With Style">
+            android:label="${launcherLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

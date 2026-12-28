@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test12
+
+- Published a separate package-order experiment (`app.openwithstyle.selector`). Install alongside test11. The launcher and settings heading identify test12.
+- Kept all 32 intent filters and priorities unchanged. Excluded the two fork packages and upstream from the new selector's recipients.
+- Added an emulator comparison for query order, independent settings and signed URL delivery. The Telegram outcome still needs device verification.
+
 ## 2.0.0-test11
 
 - Added **Copy** beside **Close** in the MP4 handlers dialog. It copies the full report and keeps the dialog open.
