@@ -2,6 +2,10 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test15: selector layout
+
+Install [test15](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test15) over test12, test13 or test14. With **Grid columns** set to **Automatic**, a 460 dp phone at normal font size fits four columns in both standard and compact mode. Larger text or a narrower window can reduce the count. Manual column preferences remain in place where space permits. Grid icons line up across short and long names. The footer has smaller gaps and keeps 48 dp minimum touch targets.
+
 ## Test14: link routing
 
 Install [test14](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test14) over test12 or test13. Existing opening behavior stays in place until you change it.
@@ -171,6 +175,8 @@ python3 tests/test10.py # clears settings, switches link handlers, restores all 
 python3 tests/test11.py # replaces emulator clipboard and checks the complete pasted report
 python3 tests/smoke.py
 python3 tests/test14.py # clears settings; checks link modes, temporary default, search and rules
+ # For test15 only, use a disposable emulator at 920x1600 and 320 dpi with default font scale.
+ # python3 tests/test15.py clears settings, installs two temporary handlers and removes them.
 python3 tests/test13.py pinned # checks multi-pin and delivery in list mode
 python3 tests/test12.py # additionally install test11 alongside upstream and test13 for this ordering check
 ```

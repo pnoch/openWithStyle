@@ -282,12 +282,12 @@ public class FileHandlerActivity extends Surface {
             iconSize = dp((compact ? 26 : 32) + choices.setting("size") * 8);
             int available = width - dp(2 * inset);
             int requested = choices.setting("columns");
-            int adaptive = Math.max(1, available / dp(compact ? 74 : 82));
             int cols =
                     grid
-                            ? Math.min(
-                                    requested == 0 ? adaptive : requested + 1,
-                                    Math.max(1, available / dp(66)))
+                            ? Choices.columns(
+                                    Math.round(available / getResources().getDisplayMetrics().density),
+                                    requested,
+                                    getResources().getConfiguration().fontScale)
                             : 1;
             cellHeight =
                     grid
@@ -387,8 +387,10 @@ public class FileHandlerActivity extends Surface {
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             if (rows > 0) sheet.addView(apps, -1, height);
         }
-        if (harmony != null && !harmony.above && !harmonyTile) spaced(sheet, harmony.button);
-        if (showActions) spaced(sheet, actions);
+        if (harmony != null && !harmony.above && !harmonyTile) footer(sheet, harmony.button);
+        if (showActions) footer(sheet, actions);
+        if (showActions || harmony != null && !harmony.above && !harmonyTile)
+            sheet.setPadding(dp(inset), dp(inset), dp(inset), dp(8));
         if (editing) {
             LinearLayout bar = box(true, 0);
             grow(bar, button("Pin", v -> batch("fav:", true)));
@@ -456,6 +458,12 @@ public class FileHandlerActivity extends Surface {
         }
     }
 
+    private void footer(LinearLayout sheet, View actions) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(4);
+        sheet.addView(actions, params);
+    }
+
     private boolean pauseOnTouch(View view, MotionEvent event) {
         if (event.getAction() == MotionEvent.ACTION_DOWN && timer != null) stopTimer();
         return false;
@@ -507,7 +515,8 @@ public class FileHandlerActivity extends Surface {
         name.setMaxLines(compact || pinnedRow ? 1 : 2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         if (grid) {
-            name.setGravity(Gravity.CENTER);
+            name.setLines(compact || pinnedRow ? 1 : 2);
+            name.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             name.setPadding(0, dp(compact ? 2 : 4), 0, 0);
         } else if (compact) {
             name.setPadding(dp(8), 0, dp(4), 0);

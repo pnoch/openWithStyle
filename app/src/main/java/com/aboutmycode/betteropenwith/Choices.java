@@ -42,6 +42,13 @@ final class Choices {
         prefs.edit().putString("rules", new JSONArray(rules).toString()).apply();
     }
 
+    static int columns(int availableDp, int requested, float fontScale) {
+        // Manual choices are stored as 1..6 for two through seven columns.
+        int width = requested == 0 ? Math.round(90 * Math.max(1f, fontScale)) : 66;
+        int fitting = Math.max(1, availableDp / width);
+        return requested == 0 ? fitting : Math.min(requested + 1, fitting);
+    }
+
     boolean grid() {
         return prefs.getBoolean(prefix + "grid", prefs.getBoolean("grid", true));
     }

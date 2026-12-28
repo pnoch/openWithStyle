@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test15
+
+- Automatic layout fits four columns on a 460 dp phone at normal font size. Larger fonts get wider tiles. Manual column choices still apply.
+- Align icons and labels across the grid. Reduce footer gaps while preserving 48 dp minimum touch targets.
+- Install over test12 through test14. Link handling and HarmonyOS actions are unchanged. Huawei device validation is pending.
+
 ## 2.0.0-test14
 
 - Choose how each Android app receives web links per content type. Automatic remains the default.
