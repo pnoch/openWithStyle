@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test6
+
+- Added opt-in selector entries for matching Huawei Browser, Preview, Music and Docs activities. Pin, hide, reorder, rename or choose an icon for each. Package rules still apply.
+- Added a local report of Android-visible exported FeatureFramework activities and bundled PDF, MP4, MP3 and JPEG samples with read-only grants. No new permissions.
+- Verified routing with stand-in recipients on Android 15. Native destinations and file access on HarmonyOS remain unverified.
+
 ## 2.0.0-test5
 
 - Added **HarmonyOS integration** to public samples and the opt-in System tools menu. FeatureFramework, SearchApps and HUAWEI Docs appear when their Android activities match. Each direct action requires confirmation.

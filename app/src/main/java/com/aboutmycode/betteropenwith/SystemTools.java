@@ -144,12 +144,6 @@ final class SystemTools {
             if (uri.getScheme().matches("https?")) {
                 offer(
                         options,
-                        "FeatureFramework · Browser",
-                        "com.huawei.featurelayer.featureframework",
-                        "com.huawei.browser.LauncherActivity",
-                        link);
-                offer(
-                        options,
                         "SearchApps",
                         "com.zhuoyi.browser",
                         "com.ddu.browser.oversea.IntentReceiverActivity",
@@ -164,14 +158,11 @@ final class SystemTools {
                                     new Intent(Intent.ACTION_VIEW).setDataAndType(uri, video),
                                     "as " + video));
         }
-        if ("application/pdf".equals(item.mime)) {
-            Intent pdf = file ? request(false) : new Intent(Intent.ACTION_VIEW);
-            offer(
-                    options,
-                    "HUAWEI Docs",
-                    "com.huawei.docs",
-                    "cn.wps.moffice.documentmanager.PreStartActivity2",
-                    pdf.setDataAndType(uri, "application/pdf"));
+        for (Map.Entry<String, Runnable> action : entries(null).entrySet()) {
+            HuaweiEntry entry = HuaweiEntry.find(action.getKey());
+            options.put(
+                    entry == HuaweiEntry.BROWSER ? "FeatureFramework · Browser" : entry.title,
+                    action.getValue());
         }
         options.put("System share", () -> handoff(true));
         options.put("Advanced diagnostics", () -> ExperimentsActivity.advanced(activity));
@@ -190,9 +181,38 @@ final class SystemTools {
 
     private void offer(
             Map<String, Runnable> options, String label, String pkg, String name, Intent request) {
+        offer(options, label, pkg, name, request, null);
+    }
+
+    Map<String, Runnable> entries(Choices choices) {
+        Map<String, Runnable> result = new LinkedHashMap<>();
+        for (HuaweiEntry entry : HuaweiEntry.values()) {
+            Intent out;
+            if (entry == HuaweiEntry.BROWSER && uri.getScheme().matches("https?")) {
+                out = new Intent(Intent.ACTION_VIEW, uri);
+            } else if (entry == HuaweiEntry.DOCS && "application/pdf".equals(item.mime)) {
+                out =
+                        (file ? request(false) : new Intent(Intent.ACTION_VIEW))
+                                .setDataAndType(uri, item.mime);
+            } else if (file && (entry == HuaweiEntry.PREVIEW || entry == HuaweiEntry.MUSIC)) {
+                out = request(false);
+                if (!item.mime.isEmpty()) out.setDataAndType(uri, item.mime);
+            } else continue;
+            offer(result, entry.key, entry.pkg(), entry.activity, out, choices);
+        }
+        return result;
+    }
+
+    private void offer(
+            Map<String, Runnable> options,
+            String label,
+            String pkg,
+            String name,
+            Intent request,
+            Choices choices) {
         Intent scoped = new Intent(request).setPackage(pkg);
         if (!matches(scoped, name)) return;
-        String data = file ? "read access to this PDF" : "the full link, including any tokens";
+        String data = file ? "read access to this file" : "the full link, including any tokens";
         options.put(
                 label,
                 () ->
@@ -201,7 +221,11 @@ final class SystemTools {
                                         + pkg
                                         + " "
                                         + data
-                                        + "? This bypasses app filters. The app's identity and"
+                                        + "?\n"
+                                        + name
+                                        + "\n"
+                                        + (choices == null ? "This bypasses app filters. " : "")
+                                        + "The app's identity and"
                                         + " native support are unverified.",
                                 "Continue",
                                 () -> {
@@ -211,6 +235,7 @@ final class SystemTools {
                                                     new Intent(scoped)
                                                             .setClassName(pkg, name)
                                                             .putExtra(Resolver.MARKER, true));
+                                            if (choices != null) choices.used(label);
                                             return;
                                         } catch (RuntimeException unavailable) {
                                             // Never fall back to a different recipient after
@@ -230,6 +255,9 @@ final class SystemTools {
                 if (ai != null
                         && ai.enabled
                         && ai.exported
+                        && (ai.permission == null
+                                || activity.checkCallingOrSelfPermission(ai.permission)
+                                        == PackageManager.PERMISSION_GRANTED)
                         && scoped.getPackage().equals(ai.packageName)
                         && name.equals(ai.name)) return true;
             }

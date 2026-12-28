@@ -23,9 +23,10 @@ abstract class Surface extends Activity {
     boolean prefersDark() {
         int mode = getSharedPreferences("selector", 0).getInt("theme", 0);
         return mode == 2
-                        || mode == 0
-                                && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                                        == Configuration.UI_MODE_NIGHT_YES;
+                || mode == 0
+                        && (getResources().getConfiguration().uiMode
+                                        & Configuration.UI_MODE_NIGHT_MASK)
+                                == Configuration.UI_MODE_NIGHT_YES;
     }
 
     void theme(boolean dialog) {
@@ -131,7 +132,11 @@ abstract class Surface extends Activity {
     Drawable icon(String pkg, int size) {
         Drawable source;
         try {
-            source = getPackageManager().getApplicationIcon(pkg);
+            HuaweiEntry entry = HuaweiEntry.find(pkg);
+            source =
+                    entry == null
+                            ? getPackageManager().getApplicationIcon(pkg)
+                            : getResources().getDrawable(entry.icon(this));
         } catch (PackageManager.NameNotFoundException missing) {
             source = getPackageManager().getDefaultActivityIcon();
         }
@@ -207,7 +212,8 @@ abstract class Surface extends Activity {
                                             .getApplicationInfo(pkg, 0)
                                             .loadLabel(getPackageManager()));
                         } catch (PackageManager.NameNotFoundException missing) {
-                            row.setText(pkg);
+                            HuaweiEntry entry = HuaweiEntry.find(pkg);
+                            row.setText(entry == null ? pkg : entry.label(Surface.this));
                         }
                         row.setCompoundDrawablePadding(dp(12));
                         row.setCompoundDrawablesWithIntrinsicBounds(

@@ -6,8 +6,8 @@ android {
         applicationId 'org.openwithstyle.selector'
         minSdkVersion 15
         targetSdkVersion 31
-        versionCode 64
-        versionName '2.0.0-test5'
+        versionCode 65
+        versionName '2.0.0-test6'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

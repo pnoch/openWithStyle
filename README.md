@@ -4,7 +4,19 @@ A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by G
 
 **Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test3 screenshots showed the HarmonyOS share panel and a browser displaying example.com. Test4 diagnostics identified three Android entry points. Test5 used stand-in recipients on Android 15. Direct native app discovery, individual native targeting and native file access remain unverified. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
-## HarmonyOS experiments in test5
+## HarmonyOS experiments in test6
+
+Test5 device diagnostics showed that FeatureFramework registered separate preview and playback activities for local audio. Test6 uses these Android entry points. The names below describe their expected purpose. Android 15 emulator tests used stand-in recipients. Actual Huawei behavior needs device testing.
+
+1. Open **HarmonyOS experiments → Enable system tools → Huawei entries**. Turn on **Show matching Huawei entries** and tap **Done**. This second switch starts off, including on upgrades.
+2. Tap **Local samples** and pick **Audio**. Try **Huawei Music** and **Huawei Preview** separately. The MP3 plays a quiet two-second tone. Try **Video** with Preview, then **PDF** with Preview and HUAWEI Docs. The JPEG image checks whether another handler is available. These four bundled files work offline. The private sample provider grants read-only access to individual examples. Automatic launch is suspended for samples.
+3. Open an HTTP(S) link through the selector to try **Huawei Browser**. It receives the complete URL without a MIME type. The confirmation identifies the package and activity even when renamed.
+4. Hold an entry to pin it, hide it for this type, or choose **Change name or icon**. The six icon options use Android system drawables. Names and icons apply across types and stay outside backups. Use **Options → Edit apps** to drag entries within their pinned or unpinned group.
+5. **Huawei entries → Exported activities** lists exported activities Android reports for the FeatureFramework package, including disabled or permission-protected ones. The report launches nothing. Only known matching handlers appear as individual selector entries.
+
+Selector entries respect package allowlists and package hiding. An existing automatic package target keeps its original entry and forwarding behavior. The new individual actions always require confirmation. If no activity matches, normal Android selection remains available.
+
+### System tools and link tests
 
 Enable system tools, tap **Try a public video → HarmonyOS integration**, then compare **FeatureFramework · Browser**, **SearchApps**, **Open as URL** and **Open as video**. The first two send an untyped web link to a specific Android activity. The URL action opens the system picker without a MIME type, while video uses a detected video type or `video/*`. All preserve the complete original link. **System share** uses the system share panel.
 
@@ -83,6 +95,7 @@ bash tests/resolve.sh
 python3 tests/test3.py  # start with experiments off and no saved shortcuts
 python3 tests/test4.py  # clears selector settings on the disposable emulator
 python3 tests/test5.py  # clears settings; expects no Huawei handlers
+python3 tests/test6.py  # clears settings; checks read-only access to all four samples
 python3 tests/smoke.py
 ```
 

@@ -12,6 +12,16 @@ public class Player extends Activity {
         Intent i = getIntent();
         TextView v = new TextView(this);
         v.setText("Invalid request");
+        if (i.getData() != null
+                && "org.openwithstyle.selector.samples".equals(i.getData().getAuthority())
+                && (i.getFlags() & 3) == 1
+                && i.getType().equals(getContentResolver().getType(i.getData()))) {
+            try (java.io.InputStream stream = getContentResolver().openInputStream(i.getData())) {
+                if (stream.read(new byte[128]) == 128) v.setText("Read sample " + i.getType());
+            } catch (java.io.IOException ignored) {
+                v.setText("Unreadable sample");
+            }
+        }
         if (i.getIntExtra("fixture", 0) == 42 && Intent.ACTION_VIEW.equals(i.getAction())) {
             if (Sender.URL.equals(i.getDataString()) && "video/mp4".equals(i.getType()))
                 v.setText("Exact delivery");

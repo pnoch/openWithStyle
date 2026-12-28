@@ -23,6 +23,7 @@ public class FileHandlerActivity extends Surface {
     private boolean suspended, launched, resumed;
     private static long lastLaunch;
     private final List<String> visible = new ArrayList<>();
+    private Map<String, Runnable> entries = Collections.emptyMap();
     private final Set<String> selected = new HashSet<>();
     private boolean editing, bypass;
     private int iconSize, cellHeight;
@@ -110,6 +111,10 @@ public class FileHandlerActivity extends Surface {
     private void open(String pkg) {
         if (launched || !resumed || !visible.contains(pkg)) return;
         stopTimer();
+        if (entries.containsKey(pkg)) {
+            entries.get(pkg).run();
+            return;
+        }
         launched = true;
         if (resolver.launch(resolver.targets.get(pkg))) {
             lastLaunch = SystemClock.elapsedRealtime();
@@ -122,14 +127,34 @@ public class FileHandlerActivity extends Surface {
         }
     }
 
+    private String label(String key) {
+        HuaweiEntry entry = HuaweiEntry.find(key);
+        return entry == null ? resolver.targets.get(key).label : entry.label(this);
+    }
+
     private void render() {
         choices = new Choices(this, item.group);
+        if (SampleProvider.isSample(getIntent().getData())) suspended = true;
         JSONObject rule = bypass ? null : choices.match(item);
         int action = rule == null ? 1 : rule.optInt("action");
         String target = rule == null ? choices.target() : rule.optString("apps");
         List<String> allowed = Arrays.asList(target.split(","));
         visible.clear();
+        boolean tools = SystemTools.enabled(this, getIntent());
+        entries =
+                tools && getSharedPreferences("experiments", 0).getBoolean("entries", false)
+                        ? new SystemTools(this, item, resolver.targets.keySet()).entries(choices)
+                        : Collections.emptyMap();
+        Set<String> split = new HashSet<>();
+        for (String key : entries.keySet()) {
+            String pkg = HuaweiEntry.find(key).pkg();
+            split.add(pkg);
+            if (!choices.flag("hidden:" + key)
+                    && !choices.flag("hidden:" + pkg)
+                    && (action != 2 || allowed.contains(pkg))) visible.add(key);
+        }
         for (String pkg : resolver.targets.keySet()) {
+            if (split.contains(pkg) && !(action == 1 && pkg.equals(target))) continue;
             if (!choices.flag("hidden:" + pkg) && (action != 2 || allowed.contains(pkg)))
                 visible.add(pkg);
         }
@@ -140,10 +165,7 @@ public class FileHandlerActivity extends Surface {
                     if (fa != fb) return fa ? -1 : 1;
                     long x = choices.rank(a), y = choices.rank(b);
                     if (x != y) return x < y ? -1 : 1;
-                    return resolver.targets
-                            .get(a)
-                            .label
-                            .compareToIgnoreCase(resolver.targets.get(b).label);
+                    return label(a).compareToIgnoreCase(label(b));
                 });
         boolean grid = choices.grid();
         int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(20), dp(560));
@@ -186,7 +208,7 @@ public class FileHandlerActivity extends Surface {
             sheet.addView(preview);
         }
         LinearLayout actions =
-                !editing && SystemTools.enabled(this, getIntent())
+                !editing && tools
                         ? new SystemTools(this, item, resolver.targets.keySet())
                                 .actions(this::stopTimer)
                         : null;
@@ -293,7 +315,10 @@ public class FileHandlerActivity extends Surface {
             grow(bar, button("Hide selected", v -> batch("hidden:", true)));
             spaced(sheet, bar);
         }
-        if (action == 1 && !suspended && Choices.auto(target, visible)) {
+        if (action == 1
+                && !suspended
+                && !entries.containsKey(target)
+                && Choices.auto(target, visible)) {
             int seconds = choices.prefs.getInt(choices.prefix + "delay", 3);
             if (seconds == 0) {
                 open(target);
@@ -336,7 +361,7 @@ public class FileHandlerActivity extends Surface {
     }
 
     private View cell(String pkg, boolean grid) {
-        Resolver.Target app = resolver.targets.get(pkg);
+        String label = label(pkg);
         LinearLayout row = box(!grid, 4);
         row.setLayoutParams(new AbsListView.LayoutParams(-1, cellHeight));
         row.setGravity(grid ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
@@ -350,7 +375,7 @@ public class FileHandlerActivity extends Surface {
         row.addView(icon, side, side);
         TextView name =
                 text(
-                        (checked ? "✓ " : fav ? "★ " : "") + app.label,
+                        (checked ? "✓ " : fav ? "★ " : "") + label,
                         grid ? 12 : 16,
                         checked ? paper : ink,
                         false);
@@ -361,7 +386,7 @@ public class FileHandlerActivity extends Surface {
             name.setPadding(0, dp(4), 0, 0);
         }
         row.addView(name);
-        row.setContentDescription(app.label);
+        row.setContentDescription(label);
         row.setActivated(checked);
         return row;
     }
@@ -425,16 +450,18 @@ public class FileHandlerActivity extends Surface {
         List<String> actions = new ArrayList<>();
         actions.add(choices.flag("fav:" + pkg) ? "Remove favorite" : "Add favorite");
         actions.add("Hide for " + item.group);
-        actions.add("Auto-open for " + item.group);
+        HuaweiEntry entry = HuaweiEntry.find(pkg);
+        actions.add(entry == null ? "Auto-open for " + item.group : "Change name or icon");
         if (index > 0) actions.add("Move earlier");
         if (index + 1 < visible.size()) actions.add("Move later");
         new AlertDialog.Builder(this)
-                .setTitle(resolver.targets.get(pkg).label)
+                .setTitle(label(pkg))
                 .setItems(
                         actions.toArray(new String[0]),
                         (d, i) -> {
                             if (i == 0) choices.toggle("fav:" + pkg);
                             else if (i == 1) choices.toggle("hidden:" + pkg);
+                            else if (i == 2 && entry != null) entry.customize(this, this::render);
                             else if (i == 2)
                                 choices.prefs
                                         .edit()

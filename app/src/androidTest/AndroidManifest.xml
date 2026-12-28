@@ -3,6 +3,11 @@
         <activity android:name="org.openwithstyle.selector.test.Sender" android:exported="true"/>
         <activity android:name="org.openwithstyle.selector.test.Player" android:exported="true">
             <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="org.openwithstyle.selector.samples" android:mimeType="*/*"/>
+            </intent-filter>
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />

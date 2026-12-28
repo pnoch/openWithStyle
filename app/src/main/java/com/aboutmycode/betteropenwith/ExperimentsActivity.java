@@ -83,6 +83,11 @@ public final class ExperimentsActivity extends Surface {
                                         "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
                                         "application/pdf")));
         spaced(demo, samples);
+        LinearLayout local = box(true, 0);
+        grow(local, button("Huawei entries", v -> HuaweiEntry.settings(this)));
+        local.addView(new Space(this), dp(6), 1);
+        grow(local, button("Local samples", v -> SampleProvider.show(this)));
+        spaced(demo, local);
         demo.setVisibility(enable.isChecked() ? android.view.View.VISIBLE : android.view.View.GONE);
         enable.setOnCheckedChangeListener(
                 (b, on) -> {
@@ -92,9 +97,8 @@ public final class ExperimentsActivity extends Surface {
         spaced(body, demo);
         body.addView(
                 text(
-                        "Use the action row or Options → System tools. Samples are web links. The"
-                                + " picker can show apps outside your rules, including hidden apps."
-                                + " Sharing or copying a link includes private parameters.",
+                        "System tools can bypass app filters. Sharing or copying includes private"
+                            + " parameters.",
                         14,
                         muted,
                         false));
@@ -227,7 +231,7 @@ public final class ExperimentsActivity extends Surface {
         StringBuilder report =
                 new StringBuilder(
                         "Synthetic Android requests only. No links opened. Results do not establish"
-                            + " native support.\n");
+                                + " native support.\n");
         Uri clip = Uri.parse("https://example.invalid/sample.mp4");
         probe(report, activity, "HTTPS MP4 without type", new Intent(Intent.ACTION_VIEW, clip));
         probe(
@@ -260,7 +264,7 @@ public final class ExperimentsActivity extends Surface {
         showReport(activity, "Advanced diagnostics", report);
     }
 
-    private static void showReport(Surface activity, String title, StringBuilder report) {
+    static void showReport(Surface activity, String title, StringBuilder report) {
         ScrollView scroll = new ScrollView(activity);
         TextView view = activity.text(report.toString(), 14, activity.ink, false);
         view.setTextIsSelectable(true);
