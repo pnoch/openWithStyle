@@ -47,6 +47,7 @@ public class FileHandlerActivity extends Surface {
                 finish();
                 return;
             }
+            if (state == null) LinkCheck.receive(this, getIntent());
             if (getComponentName()
                     .getClassName()
                     .equals("com.aboutmycode.betteropenwith.SharedLinkActivity")) {

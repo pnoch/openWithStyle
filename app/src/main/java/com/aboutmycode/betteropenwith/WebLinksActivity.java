@@ -39,6 +39,10 @@ public final class WebLinksActivity extends Surface {
     @Override
     protected void onResume() {
         super.onResume();
+        render();
+    }
+
+    private void render() {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(paper);
         LinearLayout body = box(false, 18);
@@ -48,10 +52,10 @@ public final class WebLinksActivity extends Surface {
         spaced(
                 body,
                 text(
-                        "Default browser: "
-                                + (held
-                                        ? "Open With Style"
-                                        : destination(web("https://example.invalid/"))),
+                        held
+                                ? "Default browser: Open With Style"
+                                : "Web link lookup: "
+                                        + destination(web("https://example.invalid/")),
                         17,
                         accent,
                         true));
@@ -63,7 +67,9 @@ public final class WebLinksActivity extends Surface {
                         15,
                         ink,
                         false));
-        if (!held && Build.VERSION.SDK_INT >= 29)
+        LinkCheck check = new LinkCheck(this, this::render);
+        check.controls(body);
+        if (!held && Build.VERSION.SDK_INT >= 29 && check.browserEnabled())
             spaced(body, button("Request browser role", v -> requestBrowser()));
         spaced(body, button("Open default apps", v -> defaults()));
         spaced(body, text("MP4 link check", 19, ink, true));
@@ -72,7 +78,7 @@ public final class WebLinksActivity extends Surface {
         body.addView(
                 text(
                         "No link opened. Android reports these destinations for a sample address"
-                            + " with a port and nested path:",
+                                + " with a port and nested path:",
                         14,
                         muted,
                         false));
@@ -89,6 +95,7 @@ public final class WebLinksActivity extends Surface {
                         15,
                         ink,
                         false));
+        spaced(body, button("Compare handlers", v -> check.compare(plain, web(sample.toString()))));
         spaced(body, text("If links still skip the selector", 18, ink, true));
         body.addView(
                 text(

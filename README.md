@@ -6,6 +6,18 @@ A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by G
 
 With test7 on the same phone, **Huawei Open With** opened a web link directly in a browser, played the MP4 and opened the JPEG and PDF. The owner did not report a native application picker. The MP3 result above covers Preview only. Test8 reuses the wrapped Android VIEW request. Its dedicated button was tested with stand-in recipients on Android 15 and awaits device verification.
 
+## Telegram MP4 routing experiment (test10)
+
+On the owner's HarmonyOS phone, Telegram offered ADM or, with Better Open With installed, Better Open With. Both entries for Open With Style inside Better Open With opened the video selector. The original selection remains unexplained. These controls help check where the request goes.
+
+1. Keep the installed apps and Telegram settings unchanged. Open **Web links → Compare handlers**. This shows Android's query order, package, activity, priority and filter matches for synthetic MP4 links. On Android 11+ it includes the [Telegram external-app request](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java) with `FLAG_ACTIVITY_REQUIRE_NON_BROWSER`. Telegram can use other paths. No URL is opened. Reports show installed app identifiers, so redact unrelated entries before sharing.
+2. Tap **Check next link**. Within five minutes, tap the MP4 in Telegram. If prompted for another app, cancel before it forwards the request. Return to **Web links**. **Received** identifies the entry, whether a type was supplied, and the browsable and non-browser flags. **Waiting** means no eligible web VIEW has been recorded yet. The check cannot identify the sender. It ignores Share, marked returns and local files. The first result stays on the device until **Clear check**. No URL, caller or actual MIME string is recorded.
+3. Clear the check. Choose **Link handlers → Video links only** and repeat steps 1 and 2. This disables the general browser entry and enables both video link entries. Other specialized filters and Share remain active. Android may remove your browser default. **Restore defaults** enables all three handlers. Select your browser again if needed. Android manages these settings outside the JSON backup.
+
+**Video extensions** handles supported URL suffixes without a supplied type. **Typed video links** handles HTTP(S) `video/*`. Local `video/*` files now use a separate alias so they remain available when both are off. Existing saved local associations may need to be selected again.
+
+On an Android 15 emulator the package-specific checks matched both selectors, while an unrestricted lookup returned a browser and the non-browser launch failed even with general browsing disabled. Query order alone cannot predict the phone's choice. This build does not force Telegram to select a recipient.
+
 ## When a link skips the selector (test9)
 
 Open **Web links** in the launcher. The MP4 check asks Android where a plain link, a browser link and a typed video would go. It uses a synthetic address with a port and nested path. It never opens the address. These results describe Android's routing for the samples. A sender may use different flags or choose an app directly.
@@ -124,6 +136,7 @@ python3 tests/test6.py  # clears settings; checks read-only access to all four s
 python3 tests/test7.py  # clears settings; checks diagnostics and missing handlers
 python3 tests/test8.py  # clears settings; checks visibility controls and normal forwarding
 python3 tests/test9.py  # also install upstream 1.4.16 first; clears settings and temporarily changes the browser role
+python3 tests/test10.py # clears settings, switches link handlers, restores all three and checks a synthetic receipt
 python3 tests/smoke.py
 ```
 

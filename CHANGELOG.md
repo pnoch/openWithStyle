@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test10
+
+- Added independent registration controls for general browsing, video extensions and typed video links. All three start enabled. Local video now has its own alias.
+- Added synthetic MP4 handler comparisons and an optional five-minute check for a single incoming web request. The check records only the entry and three yes/no properties.
+- Documented the Telegram routing experiment. Direct selection on HarmonyOS remains unverified.
+
 ## 2.0.0-test9
 
 - Added **Web links** to check Android's default browser and compare three sample MP4 routes without opening a URL. The screen offers the system browser role prompt and a shortcut to settings.
