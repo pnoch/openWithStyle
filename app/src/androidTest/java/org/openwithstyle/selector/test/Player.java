@@ -10,6 +10,12 @@ public class Player extends Activity {
     public void onCreate(Bundle b) {
         super.onCreate(b);
         Intent i = getIntent();
+        if (i.getBooleanExtra("editor", false)) {
+            android.widget.EditText editor = new android.widget.EditText(this);
+            setContentView(editor);
+            editor.requestFocus();
+            return;
+        }
         TextView v = new TextView(this);
         v.setText("Invalid request");
         if (Intent.ACTION_CHOOSER.equals(i.getAction())) {

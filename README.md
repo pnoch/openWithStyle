@@ -6,6 +6,10 @@ A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by G
 
 With test7 on the same phone, **Huawei Open With** opened a web link directly in a browser, played the MP4 and opened the JPEG and PDF. The owner did not report a native application picker. The MP3 result above covers Preview only. Test8 reuses the wrapped Android VIEW request. Its dedicated button was tested with stand-in recipients on Android 15 and awaits device verification.
 
+## Copy the MP4 report (test11)
+
+Choose **Web links → Compare handlers → Copy**. The dialog stays open. The clipboard receives the full report, including offscreen sections and installed app identifiers. Review it before sharing. The report uses synthetic requests and contains no incoming link.
+
 ## Telegram MP4 routing experiment (test10)
 
 On the owner's HarmonyOS phone, Telegram offered ADM or, with Better Open With installed, Better Open With. Both entries for Open With Style inside Better Open With opened the video selector. The original selection remains unexplained. These controls help check where the request goes.
@@ -137,6 +141,7 @@ python3 tests/test7.py  # clears settings; checks diagnostics and missing handle
 python3 tests/test8.py  # clears settings; checks visibility controls and normal forwarding
 python3 tests/test9.py  # also install upstream 1.4.16 first; clears settings and temporarily changes the browser role
 python3 tests/test10.py # clears settings, switches link handlers, restores all three and checks a synthetic receipt
+python3 tests/test11.py # replaces emulator clipboard and checks the complete pasted report
 python3 tests/smoke.py
 ```
 

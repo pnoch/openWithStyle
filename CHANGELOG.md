@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-test11
+
+- Added **Copy** beside **Close** in the MP4 handlers dialog. It copies the full report and keeps the dialog open.
+
 ## 2.0.0-test10
 
 - Added independent registration controls for general browsing, video extensions and typed video links. All three start enabled. Local video now has its own alias.

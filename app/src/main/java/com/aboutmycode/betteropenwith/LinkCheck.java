@@ -218,11 +218,16 @@ final class LinkCheck {
                 PackageManager.MATCH_DEFAULT_ONLY);
         if (Build.VERSION.SDK_INT >= 23)
             list(report, "Plain link · MATCH_ALL", plain, PackageManager.MATCH_ALL);
-        new AlertDialog.Builder(owner)
-                .setTitle("MP4 handlers")
-                .setMessage(report)
-                .setPositiveButton("Close", null)
-                .show();
+        String text = report.toString();
+        AlertDialog dialog =
+                new AlertDialog.Builder(owner)
+                        .setTitle("MP4 handlers")
+                        .setMessage(text)
+                        .setNeutralButton("Copy", null)
+                        .setPositiveButton("Close", null)
+                        .show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                .setOnClickListener(v -> SystemTools.copyText(owner, "MP4 handlers", text));
     }
 
     private void list(StringBuilder report, String title, Intent request, int flags) {

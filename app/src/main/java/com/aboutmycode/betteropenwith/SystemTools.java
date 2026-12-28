@@ -108,7 +108,7 @@ final class SystemTools {
         confirm(
                 "Copy the complete link, including any access tokens, to the system clipboard?",
                 "Copy",
-                this::copy);
+                () -> copyText(activity, "URL", uri.toString()));
     }
 
     void show() {
@@ -329,8 +329,8 @@ final class SystemTools {
                 .show();
     }
 
-    private void copy() {
-        ClipData clip = ClipData.newPlainText("URL", uri.toString());
+    static void copyText(Surface activity, String label, String text) {
+        ClipData clip = ClipData.newPlainText(label, text);
         if (Build.VERSION.SDK_INT >= 24) {
             PersistableBundle extras = new PersistableBundle();
             extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
@@ -339,8 +339,8 @@ final class SystemTools {
         try {
             ((ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE))
                     .setPrimaryClip(clip);
-            activity.notice("URL copied");
-        } catch (SecurityException denied) {
+            activity.notice(label + " copied");
+        } catch (RuntimeException denied) {
             activity.notice("Clipboard unavailable");
         }
     }
