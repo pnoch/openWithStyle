@@ -2,11 +2,15 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `org.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
-**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test3 screenshots showed the HarmonyOS share panel and a browser displaying example.com. Test4 diagnostics identified three Android entry points. Test5 used stand-in recipients on Android 15. Direct native app discovery, individual native targeting and native file access remain unverified. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
+**Device results:** On one HarmonyOS 7 device, the owner reported ADM downloads and VLC playback with test1 after opening VLC directly. Test3 opened the system share panel and a browser. With test6, Huawei Preview played the bundled MP3 and MP4 and displayed the PDF. Huawei Music opened but failed to play the MP3. HUAWEI Docs reported a regional restriction. These results do not establish general native app discovery. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
-## HarmonyOS experiments in test6
+## HarmonyOS experiments in test7
 
-Test5 device diagnostics showed that FeatureFramework registered separate preview and playback activities for local audio. Test6 uses these Android entry points. The names below describe their expected purpose. Android 15 emulator tests used stand-in recipients. Actual Huawei behavior needs device testing.
+Open **HarmonyOS experiments → Enable system tools → Huawei entries → Handler checks**. The report tests standard Android requests against the chooser, share and preview activities. It compares HTTP, HTTPS, RTSP and 14 local MIME types without opening files or links. It cannot enumerate every supported scheme. The last direct launch result records a fixed destination label and whether Android accepted the request. Check the receiving app to confirm playback or display.
+
+Try **Try a public link → HarmonyOS integration** or **Local samples → PDF → Options → System tools → HarmonyOS integration**. **Huawei Open With** appears for a matching Android chooser or view request. **Huawei Share** requires a matching send request. Both always ask for confirmation. If absent, use **System open** or **System share**. Tests used stand-in recipients on Android 15. The two new actions need Huawei device testing.
+
+### Individual selector entries
 
 1. Open **HarmonyOS experiments → Enable system tools → Huawei entries**. Turn on **Show matching Huawei entries** and tap **Done**. This second switch starts off, including on upgrades.
 2. Tap **Local samples** and pick **Audio**. Try **Huawei Music** and **Huawei Preview** separately. The MP3 plays a quiet two-second tone. Try **Video** with Preview, then **PDF** with Preview and HUAWEI Docs. The JPEG image checks whether another handler is available. These four bundled files work offline. The private sample provider grants read-only access to individual examples. Automatic launch is suspended for samples.
@@ -14,7 +18,9 @@ Test5 device diagnostics showed that FeatureFramework registered separate previe
 4. Hold an entry to pin it, hide it for this type, or choose **Change name or icon**. The six icon options use Android system drawables. Names and icons apply across types and stay outside backups. Use **Options → Edit apps** to drag entries within their pinned or unpinned group.
 5. **Huawei entries → Exported activities** lists exported activities Android reports for the FeatureFramework package, including disabled or permission-protected ones. The report launches nothing. Only known matching handlers appear as individual selector entries.
 
-Selector entries respect package allowlists and package hiding. An existing automatic package target keeps its original entry and forwarding behavior. The new individual actions always require confirmation. If no activity matches, normal Android selection remains available.
+Selector entries respect package allowlists and package hiding. An existing automatic package target keeps its original entry and forwarding behavior. If no activity matches, normal Android selection remains available. Duplicate visible names get numbers in package order. Hold a numbered entry to identify it.
+
+**Show details** reveals the package and activity. On Android 9 or later, eligible manual file opens from the selector offer a checkbox to skip future confirmation for that activity and MIME type. This includes real files of the same type if you opt in while testing a sample. Each open still requires a tap. The choice is local, excluded from backups and tied to the current signer, install time and update time. Use **Huawei entries → Forget trusted destinations** to reset all choices. Links and actions from the integration menu always ask.
 
 ### System tools and link tests
 
@@ -96,6 +102,7 @@ python3 tests/test3.py  # start with experiments off and no saved shortcuts
 python3 tests/test4.py  # clears selector settings on the disposable emulator
 python3 tests/test5.py  # clears settings; expects no Huawei handlers
 python3 tests/test6.py  # clears settings; checks read-only access to all four samples
+python3 tests/test7.py  # clears settings; checks diagnostics and missing handlers
 python3 tests/smoke.py
 ```
 

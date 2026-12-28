@@ -12,6 +12,15 @@ public class Player extends Activity {
         Intent i = getIntent();
         TextView v = new TextView(this);
         v.setText("Invalid request");
+        if (Intent.ACTION_CHOOSER.equals(i.getAction())) {
+            Intent inner = i.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (inner != null
+                    && Intent.ACTION_VIEW.equals(inner.getAction())
+                    && Sender.URL.equals(inner.getDataString())
+                    && !inner.hasExtra("fixture")) {
+                v.setText("Chooser URL delivered");
+            }
+        }
         if (i.getData() != null
                 && "org.openwithstyle.selector.samples".equals(i.getData().getAuthority())
                 && (i.getFlags() & 3) == 1

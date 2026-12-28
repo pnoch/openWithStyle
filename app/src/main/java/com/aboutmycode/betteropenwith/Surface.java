@@ -131,8 +131,8 @@ abstract class Surface extends Activity {
 
     Drawable icon(String pkg, int size) {
         Drawable source;
+        HuaweiEntry entry = HuaweiEntry.find(pkg);
         try {
-            HuaweiEntry entry = HuaweiEntry.find(pkg);
             source =
                     entry == null
                             ? getPackageManager().getApplicationIcon(pkg)
@@ -143,11 +143,16 @@ abstract class Surface extends Activity {
         Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(image);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(tile);
+        paint.setColor(entry == null ? tile : entry.color());
         canvas.drawRoundRect(new RectF(0, 0, size, size), size * .24f, size * .24f, paint);
         int w = Math.max(1, source.getIntrinsicWidth()),
                 h = Math.max(1, source.getIntrinsicHeight());
         float scale = (float) size / Math.max(w, h);
+        if (entry != null) {
+            source = source.mutate();
+            source.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+            scale *= .78f;
+        }
         int dx = (size - Math.round(w * scale)) / 2, dy = (size - Math.round(h * scale)) / 2;
         source.setBounds(dx, dy, size - dx, size - dy);
         source.draw(canvas);

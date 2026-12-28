@@ -61,6 +61,19 @@ enum HuaweiEntry {
         return ICONS[prefs(c).getInt(key + ".icon", initial)];
     }
 
+    int color() {
+        switch (this) {
+            case BROWSER:
+                return 0xff2064c2;
+            case PREVIEW:
+                return 0xff04766c;
+            case MUSIC:
+                return 0xffb02d5a;
+            default:
+                return 0xff6144ac;
+        }
+    }
+
     void customize(Surface c, Runnable refresh) {
         LinearLayout form = c.box(false, 16);
         EditText name = new EditText(c);
@@ -107,15 +120,19 @@ enum HuaweiEntry {
         form.addView(show);
         form.addView(
                 c.text(
-                        "Experimental Android handlers. Names describe possible destinations. Hold"
-                            + " an entry in the selector to change its name or icon.",
+                        "Music and Docs are experimental. Hold a selector entry to change its name"
+                            + " or icon.",
                         14,
                         c.muted,
                         false));
         c.spaced(form, c.button("Exported activities", v -> report(c)));
+        c.spaced(form, c.button("Handler checks", v -> HuaweiChecks.show(c)));
+        c.spaced(form, c.button("Forget trusted destinations", v -> DirectHandoff.reset(c)));
+        ScrollView scroll = new ScrollView(c);
+        scroll.addView(form);
         new AlertDialog.Builder(c)
                 .setTitle("Huawei entries")
-                .setView(form)
+                .setView(scroll)
                 .setPositiveButton("Done", null)
                 .show();
     }

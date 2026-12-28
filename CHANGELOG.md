@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test7
+
+- Added Handler checks for Huawei Open With, Huawei Share and Preview. The integration menu offers chooser and sharing actions only for matching standard Android requests. A local status records whether Android accepted the last direct launch.
+- Simplified direct confirmations with expandable details. Android 9+ can remember manual file choices per activity and MIME type. Added a reset button. Links and sharing still require confirmation.
+- Added color to Huawei icons, numbered duplicate names and adjusted the initial grid height to fit complete rows. Marked Music and Docs as experimental in confirmations.
+
 ## 2.0.0-test6
 
 - Added opt-in selector entries for matching Huawei Browser, Preview, Music and Docs activities. Pin, hide, reorder, rename or choose an icon for each. Package rules still apply.

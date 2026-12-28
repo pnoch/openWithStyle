@@ -23,6 +23,7 @@ public class FileHandlerActivity extends Surface {
     private boolean suspended, launched, resumed;
     private static long lastLaunch;
     private final List<String> visible = new ArrayList<>();
+    private final Map<String, String> displayLabels = new HashMap<>();
     private Map<String, Runnable> entries = Collections.emptyMap();
     private final Set<String> selected = new HashSet<>();
     private boolean editing, bypass;
@@ -128,8 +129,26 @@ public class FileHandlerActivity extends Surface {
     }
 
     private String label(String key) {
+        if (displayLabels.containsKey(key)) return displayLabels.get(key);
         HuaweiEntry entry = HuaweiEntry.find(key);
         return entry == null ? resolver.targets.get(key).label : entry.label(this);
+    }
+
+    private void distinguishLabels() {
+        displayLabels.clear();
+        Map<String, List<String>> groups = new HashMap<>();
+        for (String key : visible) {
+            String title = label(key);
+            if (!groups.containsKey(title)) groups.put(title, new ArrayList<>());
+            groups.get(title).add(key);
+        }
+        for (Map.Entry<String, List<String>> group : groups.entrySet()) {
+            List<String> keys = group.getValue();
+            if (keys.size() < 2) continue;
+            Collections.sort(keys);
+            for (int i = 0; i < keys.size(); i++)
+                displayLabels.put(keys.get(i), (i + 1) + " · " + group.getKey());
+        }
     }
 
     private void render() {
@@ -158,6 +177,7 @@ public class FileHandlerActivity extends Surface {
             if (!choices.flag("hidden:" + pkg) && (action != 2 || allowed.contains(pkg)))
                 visible.add(pkg);
         }
+        distinguishLabels();
         Collections.sort(
                 visible,
                 (a, b) -> {
@@ -296,12 +316,10 @@ public class FileHandlerActivity extends Surface {
             int rows = (visible.size() + cols - 1) / cols;
             int display = getResources().getDisplayMetrics().heightPixels;
             int cap = display * (32 + choices.setting("height") * 16) / 100;
-            int height =
-                    Math.min(
-                            rows * (cellHeight + dp(6)) - dp(6),
-                            Math.max(
-                                    cellHeight,
-                                    Math.min(cap, display - dp(showActions ? 322 : 250))));
+            int budget = Math.min(cap, display - dp(showActions ? 322 : 250));
+            int stride = cellHeight + dp(6);
+            int wholeRows = Math.max(1, (budget + dp(6)) / stride);
+            int height = Math.min(rows, wholeRows) * stride - dp(6);
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             sheet.addView(apps, -1, height);
         }
@@ -455,7 +473,10 @@ public class FileHandlerActivity extends Surface {
         if (index > 0) actions.add("Move earlier");
         if (index + 1 < visible.size()) actions.add("Move later");
         new AlertDialog.Builder(this)
-                .setTitle(label(pkg))
+                .setTitle(
+                        displayLabels.containsKey(pkg)
+                                ? label(pkg) + "\n" + (entry == null ? pkg : entry.title)
+                                : label(pkg))
                 .setItems(
                         actions.toArray(new String[0]),
                         (d, i) -> {

@@ -139,6 +139,25 @@ final class SystemTools {
 
     private void integration() {
         Map<String, Runnable> options = new LinkedHashMap<>();
+        Intent view = request(false).putExtra(Resolver.MARKER, true);
+        Intent chooser =
+                Intent.createChooser(view, "Choose an app").setPackage(HuaweiEntry.FRAMEWORK);
+        if (file) {
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (Build.VERSION.SDK_INT >= 16) chooser.setClipData(view.getClipData());
+        }
+        offer(
+                options,
+                HuaweiChecks.OPEN_LABEL,
+                HuaweiEntry.FRAMEWORK,
+                HuaweiChecks.CHOOSER,
+                HuaweiChecks.matches(activity, chooser, HuaweiChecks.CHOOSER) ? chooser : view);
+        offer(
+                options,
+                HuaweiChecks.SHARE_LABEL,
+                HuaweiEntry.FRAMEWORK,
+                HuaweiChecks.SHARE,
+                request(true));
         if (!file) {
             Intent link = new Intent(Intent.ACTION_VIEW, uri);
             if (uri.getScheme().matches("https?")) {
@@ -211,60 +230,9 @@ final class SystemTools {
             Intent request,
             Choices choices) {
         Intent scoped = new Intent(request).setPackage(pkg);
-        if (!matches(scoped, name)) return;
-        String data = file ? "read access to this file" : "the full link, including any tokens";
-        options.put(
-                label,
-                () ->
-                        confirm(
-                                "Give "
-                                        + pkg
-                                        + " "
-                                        + data
-                                        + "?\n"
-                                        + name
-                                        + "\n"
-                                        + (choices == null ? "This bypasses app filters. " : "")
-                                        + "The app's identity and"
-                                        + " native support are unverified.",
-                                "Continue",
-                                () -> {
-                                    if (matches(scoped, name)) {
-                                        try {
-                                            activity.startActivity(
-                                                    new Intent(scoped)
-                                                            .setClassName(pkg, name)
-                                                            .putExtra(Resolver.MARKER, true));
-                                            if (choices != null) choices.used(label);
-                                            return;
-                                        } catch (RuntimeException unavailable) {
-                                            // Never fall back to a different recipient after
-                                            // confirmation.
-                                        }
-                                    }
-                                    activity.notice("Handler unavailable. Try the system picker.");
-                                }));
-    }
-
-    private boolean matches(Intent scoped, String name) {
-        try {
-            for (ResolveInfo match :
-                    activity.getPackageManager()
-                            .queryIntentActivities(scoped, PackageManager.MATCH_DEFAULT_ONLY)) {
-                ActivityInfo ai = match.activityInfo;
-                if (ai != null
-                        && ai.enabled
-                        && ai.exported
-                        && (ai.permission == null
-                                || activity.checkCallingOrSelfPermission(ai.permission)
-                                        == PackageManager.PERMISSION_GRANTED)
-                        && scoped.getPackage().equals(ai.packageName)
-                        && name.equals(ai.name)) return true;
-            }
-        } catch (RuntimeException unavailable) {
-            return false;
-        }
-        return false;
+        if (HuaweiChecks.matches(activity, scoped, name))
+            options.put(
+                    label, new DirectHandoff(activity, scoped, name, label, file, choices)::show);
     }
 
     private void handoff(boolean share) {
@@ -288,7 +256,12 @@ final class SystemTools {
             if (Build.VERSION.SDK_INT >= 16) out.setClipData(ClipData.newRawUri("File", uri));
             out.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } else if (share) out.setType("text/plain").putExtra(Intent.EXTRA_TEXT, uri.toString());
-        else out.setDataAndType(uri, activity.getIntent().getType());
+        else
+            out.setDataAndType(
+                    uri,
+                    activity instanceof ExperimentsActivity
+                            ? (item.mime.isEmpty() ? null : item.mime)
+                            : activity.getIntent().getType());
         return out;
     }
 
