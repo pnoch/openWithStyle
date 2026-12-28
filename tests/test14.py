@@ -1,0 +1,66 @@
+"""Disposable emulator, with the Android test APK installed."""
+import time
+from smoke import shell, pkg, start, send, tap, fill, shown
+
+assert 'Success' in shell('pm','clear',pkg)
+send()
+tap('Test player',True)
+view = shown()
+for action in ['Opening mode', 'Remember for Video', 'Create rule']:
+    assert action in view, action
+tap('Opening mode')
+tap('Original')
+tap('Options')
+tap('Search apps')
+fill('Name or package','player')
+assert 'Gallery' not in shown()
+tap('Test player')
+assert 'Original delivered' in shown()
+send()
+tap('Test player',True)
+tap('Remember for Video')
+tap('5 minutes')
+assert 'Original delivered' in shown()
+# A fresh process also avoids the selector's 2.5-second recursion cooldown.
+shell('am','force-stop',pkg)
+send()
+time.sleep(4)
+assert 'Original delivered' in shown()
+start()
+tap('Clear temporary default')
+send()
+tap('Test player',True)
+tap('Create rule')
+assert pkg+'.test' in shown() and 'Open automatically' in shown()
+tap('Save rule')
+start()
+tap('Routing rules')
+tap('Test rules')
+fill('HTTP or HTTPS URL','http://10.0.0.8:8181/a.mp4')
+tap('Check')
+assert 'LAN' in shown() and 'Rule 1' in shown()
+print('Search, original delivery, temporary routing, quick rule and tester passed')
+for mode, expected in [('URL only','Original delivered'),('Audio stream','Audio delivered'),('Video stream','Exact delivery')]:
+    assert 'Success' in shell('pm','clear',pkg)
+    shell('am','start','-W','-f','0x10008000','-n',pkg+'.test/.Sender','--ez','typed','true')
+    tap('Test player',True)
+    tap('Opening mode')
+    tap(mode)
+    tap('Test player')
+    assert expected in shown(), mode
+print('URL, audio and video delivery passed')
+
+assert 'Success' in shell('pm','clear',pkg)
+start()
+tap('Routing rules')
+tap('Add rule')
+tap('Any network or file')
+tap('LAN')
+tap('Save rule')
+send()
+assert 'Rule applied' in shown()
+shell('am','start','-W','-f','0x10008000','-n',pkg+'/com.aboutmycode.openwith.app.VideoFileHandlerActivity',
+      '-a','android.intent.action.VIEW','-d','http://example.org/a.mp4')
+view = shown()
+assert 'Test player' in view and 'Rule applied' not in view
+print('LAN-only rule excludes Internet links')

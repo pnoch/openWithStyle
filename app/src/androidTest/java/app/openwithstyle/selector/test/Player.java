@@ -56,6 +56,10 @@ public class Player extends Activity {
             }
         }
         if (i.getIntExtra("fixture", 0) == 42 && Intent.ACTION_VIEW.equals(i.getAction())) {
+            if (Sender.URL.equals(i.getDataString()) && i.getType() == null)
+                v.setText("Original delivered");
+            if (Sender.URL.equals(i.getDataString()) && "audio/*".equals(i.getType()))
+                v.setText("Audio delivered");
             if (Sender.URL.equals(i.getDataString()) && "video/mp4".equals(i.getType()))
                 v.setText("Exact delivery");
             if (Sender.PDF.equals(i.getDataString())

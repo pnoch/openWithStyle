@@ -110,7 +110,7 @@ public class HandlerListActivity extends Surface {
         screen(3, "Layout · " + group);
         hint(
                 "These settings apply only to this content type. Hold an app in the selector to add"
-                    + " a favorite.");
+                        + " a favorite.");
         row(
                 "Layout",
                 choices.grid() ? "Grid" : "List",
@@ -173,6 +173,14 @@ public class HandlerListActivity extends Surface {
                             .show();
                 });
         row("Layout and preview", choices.grid() ? "Grid" : "List", this::appearance);
+        if (!choices.temporaryTarget().isEmpty())
+            row(
+                    "Clear temporary default",
+                    label(choices.temporaryTarget()),
+                    () -> {
+                        choices.remember("", 0);
+                        home();
+                    });
         row(
                 "Sort",
                 Choices.SORT[choices.sort()],
@@ -186,6 +194,7 @@ public class HandlerListActivity extends Surface {
                                     new String[] {"Always ask", "Open automatically"},
                                     (d, i) -> {
                                         if (i == 0) {
+                                            choices.remember("", 0);
                                             choices.prefs
                                                     .edit()
                                                     .remove(choices.prefix + "target")
@@ -196,6 +205,7 @@ public class HandlerListActivity extends Surface {
                                                     choices.target(),
                                                     false,
                                                     pkg -> {
+                                                        choices.remember("", 0);
                                                         choices.prefs
                                                                 .edit()
                                                                 .putString(
@@ -303,6 +313,7 @@ public class HandlerListActivity extends Surface {
                 "First matching rule wins. All filled conditions must match. Tap a rule to edit or"
                         + " reorder it.");
         spaced(body, button("Add rule", v -> editor(-1)));
+        spaced(body, button("Test rules", v -> tester()));
         for (int i = 0; i < choices.rules.size(); i++) {
             int index = i;
             JSONObject r = choices.rules.get(i);
@@ -311,6 +322,57 @@ public class HandlerListActivity extends Surface {
                     Choices.ACTION[r.optInt("action")],
                     () -> editor(index));
         }
+    }
+
+    private void tester() {
+        screen(2, "Test rules");
+        hint("Offline check. Nothing opens or gets saved. Omit private tokens.");
+        EditText url = field("HTTP or HTTPS URL", "");
+        url.setFilters(new InputFilter[0]);
+        url.setSaveEnabled(false);
+        url.setInputType(
+                InputType.TYPE_CLASS_TEXT
+                        | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                        | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        EditText caller = field("Source package (optional)", "");
+        EditText mime = field("MIME (optional)", "");
+        TextView result = text("", 16, ink, false);
+        spaced(
+                body,
+                button(
+                        "Check",
+                        v -> {
+                            Routing sample =
+                                    new Routing(
+                                            value(url),
+                                            value(mime),
+                                            null,
+                                            value(caller).isEmpty() ? null : value(caller),
+                                            7);
+                            if (sample.scope == 0) {
+                                result.setText(R.string.invalid_link);
+                                return;
+                            }
+                            JSONObject match = choices.match(sample);
+                            String outcome = "No matching rule";
+                            if (match != null)
+                                outcome =
+                                        (choices.rules.indexOf(match) + 1)
+                                                + ". "
+                                                + match.optString("name")
+                                                + "\n"
+                                                + Choices.ACTION[match.optInt("action")]
+                                                + "\n"
+                                                + match.optString("apps");
+                            result.setText(
+                                    getString(
+                                            R.string.rule_result,
+                                            Routing.SCOPES[sample.scope],
+                                            sample.group,
+                                            sample.mime,
+                                            outcome));
+                        }));
+        spaced(body, result);
     }
 
     private EditText field(String title, String value) {
@@ -339,7 +401,8 @@ public class HandlerListActivity extends Surface {
             try {
                 for (String key : new String[] {"host", "ext", "mime"})
                     rule.put(key, getIntent().getStringExtra(key));
-                rule.put("action", 2);
+                rule.put("apps", getIntent().getStringExtra("apps"));
+                rule.put("action", rule.optString("apps").isEmpty() ? 2 : 1);
             } catch (JSONException invalid) {
                 finish();
                 return;
@@ -355,6 +418,12 @@ public class HandlerListActivity extends Surface {
         fallback.setChecked(rule.optBoolean("fallback"));
         body.addView(fallback);
         EditText host = field("Exact host or IP, optional :port", rule.optString("host"));
+        Spinner scope = new Spinner(this);
+        scope.setAdapter(
+                new ArrayAdapter<>(
+                        this, android.R.layout.simple_spinner_dropdown_item, Routing.SCOPES));
+        scope.setSelection(rule.optInt("scope"));
+        body.addView(scope, -1, dp(48));
         EditText pattern = field("URL pattern, e.g. http://*/media/*", rule.optString("pattern"));
         EditText ext = field("Extension, e.g. mp4", rule.optString("ext"));
         EditText mime = field("MIME, e.g. video/*", rule.optString("mime"));
@@ -395,11 +464,12 @@ public class HandlerListActivity extends Surface {
                             String selected = value(targets).replace(" ", "");
                             String extension = value(ext).replaceFirst("^\\.", "");
                             if ((value(source)
-                                            + value(host)
-                                            + value(pattern)
-                                            + extension
-                                            + value(mime))
-                                    .isEmpty()) {
+                                                    + value(host)
+                                                    + value(pattern)
+                                                    + extension
+                                                    + value(mime))
+                                            .isEmpty()
+                                    && scope.getSelectedItemPosition() == 0) {
                                 notice("Add a condition");
                                 return;
                             }
@@ -426,6 +496,7 @@ public class HandlerListActivity extends Surface {
                                                                 : index + 1)
                                                 : value(name));
                                 saved.put("source", value(source))
+                                        .put("scope", scope.getSelectedItemPosition())
                                         .put("fallback", fallback.isChecked())
                                         .put("host", value(host))
                                         .put("pattern", value(pattern))

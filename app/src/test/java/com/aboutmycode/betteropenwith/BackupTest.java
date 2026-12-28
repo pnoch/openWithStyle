@@ -16,6 +16,7 @@ public class BackupTest {
         input.put("Video/compact", true);
         input.put("Video/favoritesRow", true);
         input.put("Video/sort", 4);
+        input.put("Video/mode:example.app", 3);
         input.put("Video/count:example.app", 2L);
         input.put("Video/hidden:example.app", true);
         input.put("Audio/height", 0);
@@ -32,6 +33,7 @@ public class BackupTest {
                     "\"Video/compact\":1",
                     "\"Video/favoritesRow\":0",
                     "\"Video/sort\":5",
+                    "\"Video/mode:example.app\":5",
                     "\"Video/size\":-1",
                     "\"Video/delay\":31",
                     "\"rules\":[{}]",

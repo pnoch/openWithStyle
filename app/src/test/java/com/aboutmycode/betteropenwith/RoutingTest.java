@@ -5,6 +5,42 @@ import static org.junit.Assert.*;
 import org.junit.Test;
 
 public class RoutingTest {
+    @Test
+    public void offlineNetworkScope() {
+        for (String host :
+                new String[] {
+                    "172.16.0.1",
+                    "172.31.255.255",
+                    "192.168.1.1",
+                    "10.0.0.1",
+                    "localhost",
+                    "nas.local",
+                    "127.0.0.1",
+                    "[::1]",
+                    "[fd01::2]",
+                    "[fe80::1]"
+                })
+            assertEquals(
+                    host, 1, new Routing("https://" + host + ":90/a", null, null, null, 7).scope);
+        for (String host :
+                new String[] {
+                    "172.15.0.1",
+                    "172.32.0.1",
+                    "192.168.0.1.example.com",
+                    "nas.local.example.org",
+                    "[2001:db8::1]"
+                })
+            assertEquals(host, 2, new Routing("https://" + host + "/", null, null, null, 7).scope);
+        assertEquals(0, new Routing("content://localhost/file", null, null, null, 7).scope);
+    }
+
+    @Test
+    public void temporaryExpiryBoundary() {
+        assertTrue(Choices.active(100, 101));
+        assertFalse(Choices.active(100, 100));
+        assertFalse(Choices.active(100, 3600101));
+    }
+
     final String url = "http://10.0.0.8:8080/a.MP4?k=%2B&k=a+b.jpg#x";
     final Routing item = new Routing(url, null, null, null, 7);
 

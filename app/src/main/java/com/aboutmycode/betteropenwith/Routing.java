@@ -6,6 +6,8 @@ import java.util.Locale;
 
 /** Derived metadata only. Never reconstruct the outgoing URI from these fields. */
 final class Routing {
+    static final String[] SCOPES = {"Any network or file", "LAN", "Internet"};
+    final int scope;
     final String host, authority, patternInput, ext, mime, group, preview, caller, filename;
     static final String[] TYPES = {
         "Other",
@@ -45,6 +47,7 @@ final class Routing {
         }
         String scheme = lower(parsed.getScheme());
         host = lower(parsed.getHost());
+        scope = !scheme.matches("https?") || host.isEmpty() ? 0 : local(host) ? 1 : 2;
         authority = host + (parsed.getPort() < 0 ? "" : ":" + parsed.getPort());
         String path = parsed.getPath() == null ? "" : parsed.getPath();
         String name = displayName == null ? path.substring(path.lastIndexOf('/') + 1) : displayName;
@@ -65,6 +68,33 @@ final class Routing {
         preview = network ? authority + path : name;
         filename = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
         group = classify(alias, scheme);
+    }
+
+    private static boolean local(String host) {
+        String h = host.replaceFirst("\\.$", "");
+        if (h.equals("localhost") || h.endsWith(".localhost") || h.endsWith(".local")) return true;
+        // Only numeric IPv6 literals reach InetAddress. Never resolve a hostname.
+        if (h.startsWith("[") && h.endsWith("]")) {
+            String literal = h.substring(1, h.length() - 1).split("%", 2)[0];
+            if (!literal.contains(":") || !literal.matches("[a-f0-9:.]+")) return false;
+            try {
+                java.net.InetAddress ip = java.net.InetAddress.getByName(literal);
+                return ip.isLoopbackAddress()
+                        || ip.isLinkLocalAddress()
+                        || ip.isSiteLocalAddress()
+                        || (ip.getAddress().length == 16 && (ip.getAddress()[0] & 254) == 252);
+            } catch (java.net.UnknownHostException invalid) {
+                return false;
+            }
+        }
+        if (!h.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) return false;
+        String[] bytes = h.split("\\.");
+        int a = Integer.parseInt(bytes[0]), b = Integer.parseInt(bytes[1]);
+        return a == 10
+                || a == 127
+                || a == 169 && b == 254
+                || a == 192 && b == 168
+                || a == 172 && b >= 16 && b <= 31;
     }
 
     static String lower(String value) {

@@ -48,6 +48,8 @@ final class Backup {
                     require(value instanceof String);
                     packages((String) value, field.equals("target"));
                 } else if (field.equals("sort")) range(value, Choices.SORT.length - 1);
+                else if (field.matches("mode:[a-zA-Z0-9_.]+"))
+                    range(value, Resolver.MODES.length - 1);
                 else if (field.equals("delay")) range(value, 30);
                 else if (field.equals("columns")) range(value, 6);
                 else if (field.matches("height|size|preview")) range(value, 2);
@@ -67,7 +69,8 @@ final class Backup {
     private static void validateRule(JSONObject r) throws JSONException {
         range(r.get("action"), 2);
         require(r.get("fallback") instanceof Boolean);
-        boolean condition = false;
+        if (r.has("scope")) range(r.get("scope"), Routing.SCOPES.length - 1);
+        boolean condition = r.optInt("scope") != 0;
         for (String field :
                 new String[] {"source", "host", "pattern", "ext", "mime", "name", "apps"}) {
             require(r.get(field) instanceof String);

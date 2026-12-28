@@ -19,12 +19,14 @@ final class Choices {
     static final String[] HEIGHTS = {"Compact", "Balanced", "Tall"};
     static final String[] PREVIEWS = {"Off", "Filename only", "Host and path"};
     final SharedPreferences prefs;
+    private final SharedPreferences temporary;
     final String prefix;
     final List<String> order = new ArrayList<>();
     final List<JSONObject> rules = new ArrayList<>();
 
     Choices(Context context, String group) {
         prefs = context.getSharedPreferences("selector", Context.MODE_PRIVATE);
+        temporary = context.getSharedPreferences("temporary", Context.MODE_PRIVATE);
         prefix = group + "/";
         String saved = prefs.getString(prefix + "order", "");
         if (!saved.isEmpty()) order.addAll(Arrays.asList(saved.split(",")));
@@ -75,6 +77,8 @@ final class Choices {
 
     JSONObject match(Routing item) {
         for (JSONObject r : rules) {
+            int scope = r.optInt("scope");
+            if (scope != 0 && scope != item.scope) continue;
             if (item.matches(
                     r.optString("source"),
                     r.optBoolean("fallback"),
@@ -84,6 +88,33 @@ final class Choices {
                     r.optString("mime"))) return r;
         }
         return null;
+    }
+
+    static boolean active(long now, long until) {
+        return until > now && until <= now + 3600000L;
+    }
+
+    void remember(String pkg, int minutes) {
+        temporary
+                .edit()
+                .putString(prefix, pkg)
+                .putLong(prefix + "until", System.currentTimeMillis() + minutes * 60000L)
+                .apply();
+    }
+
+    String temporaryTarget() {
+        return active(System.currentTimeMillis(), temporary.getLong(prefix + "until", 0))
+                ? temporary.getString(prefix, "")
+                : "";
+    }
+
+    String effectiveTarget() {
+        String pkg = temporaryTarget();
+        return pkg.isEmpty() ? target() : pkg;
+    }
+
+    int mode(String pkg) {
+        return prefs.getInt(prefix + "mode:" + pkg, 0);
     }
 
     String target() {

@@ -27,7 +27,7 @@ final class SettingsBackup {
                 .setTitle("Settings backup")
                 .setMessage(
                         "Save an unencrypted JSON file locally. It includes private rule hosts, app"
-                            + " names and usage counts. Only import files you trust.")
+                                + " names and usage counts. Only import files you trust.")
                 .setPositiveButton("Export", (d, i) -> pick(EXPORT))
                 .setNeutralButton("Import", (d, i) -> pick(IMPORT))
                 .setNegativeButton("Cancel", null)
@@ -92,7 +92,7 @@ final class SettingsBackup {
                                                         operation == EXPORT
                                                                 ? "Export failed"
                                                                 : "Cannot read this backup."
-                                                                      + " Settings unchanged."));
+                                                                        + " Settings unchanged."));
                             }
                         })
                 .start();
@@ -106,12 +106,13 @@ final class SettingsBackup {
                 .setTitle("Replace current settings?")
                 .setMessage(
                         "This replaces all rules and preferences. Imported rules may automatically"
-                            + " open links in other apps.")
+                                + " open links in other apps.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(
                         "Replace",
                         (d, i) -> {
                             SharedPreferences.Editor edit = prefs.edit().clear();
+                            activity.getSharedPreferences("temporary", 0).edit().clear().apply();
                             for (Map.Entry<String, Object> e : settings.entrySet()) {
                                 Object v = e.getValue();
                                 String k = e.getKey();

@@ -2,6 +2,18 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test14: link routing
+
+Install [test14](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test14) over test12 or test13. Existing opening behavior stays in place until you change it.
+
+Hold an Android app in the selector:
+
+- **Opening mode** applies to HTTP(S) links for this app and content type. Automatic keeps the existing discovery-based MIME choice. Original uses the incoming MIME, including an absent type. URL only removes the MIME. Video stream and Audio stream use a matching MIME when known, otherwise `video/*` or `audio/*`. The selected activity receives the same URI, extras and grants. An app can reject a forced type. Switch back to Automatic if it does. HarmonyOS handoffs and local files keep their existing behavior.
+- **Remember for Video** (or another type) opens the item and sets a temporary default for 5, 15 or 60 minutes. This covers the whole type, including files. Saved rules take priority. The usual countdown and safety checks apply on subsequent opens. Use **Clear temporary default** under that content type in Settings to end it early. Backups include link modes and rules. Import clears temporary defaults.
+- **Create rule** starts an auto-open rule for that package with available host, port and extension or MIME. Review before saving: it goes first. **Options → Search apps** filters visible apps by name or package.
+
+In **Routing rules**, select LAN or Internet to limit a rule to HTTP(S) links. LAN recognizes private, loopback and link-local IP literals, localhost, `.localhost` and `.local`. Internet covers other parsed web hosts, including names that might resolve privately. This offline check cannot establish reachability or trust. Use an exact host and port for sensitive routes. **Test rules** shows the first matching saved rule using an optional source package and MIME. It neither launches an app nor tests app availability. Omit tokens when testing.
+
 ## Test13: updating and customizing the selector
 
 Install [test13](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test13) over test12. It keeps the same application ID, preview signing certificate, settings and 32 intent filters. The launcher now says **Open With Style**. Test11 and earlier use a separate package (`org.openwithstyle.selector`). For those versions, export **Settings backup** from the old installation and import into the new one before removing the old app. HarmonyOS switches, consent and Android defaults stay separate. Confirm the version in **About and license** if the launcher shows two copies.
@@ -158,6 +170,7 @@ python3 tests/test9.py  # also install upstream 1.4.16 first; clears settings an
 python3 tests/test10.py # clears settings, switches link handlers, restores all three and checks a synthetic receipt
 python3 tests/test11.py # replaces emulator clipboard and checks the complete pasted report
 python3 tests/smoke.py
+python3 tests/test14.py # clears settings; checks link modes, temporary default, search and rules
 python3 tests/test13.py pinned # checks multi-pin and delivery in list mode
 python3 tests/test12.py # additionally install test11 alongside upstream and test13 for this ordering check
 ```

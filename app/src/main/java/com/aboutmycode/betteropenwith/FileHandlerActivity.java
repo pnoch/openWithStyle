@@ -124,6 +124,10 @@ public class FileHandlerActivity extends Surface {
     }
 
     private void open(String pkg) {
+        open(pkg, 0);
+    }
+
+    private void open(String pkg, int rememberMinutes) {
         if (launched || !resumed || !visible.contains(pkg)) return;
         stopTimer();
         if (entries.containsKey(pkg)) {
@@ -131,8 +135,9 @@ public class FileHandlerActivity extends Surface {
             return;
         }
         launched = true;
-        if (resolver.launch(resolver.targets.get(pkg))) {
+        if (resolver.launch(resolver.targets.get(pkg), choices.mode(pkg), item)) {
             lastLaunch = SystemClock.elapsedRealtime();
+            if (rememberMinutes > 0) choices.remember(pkg, rememberMinutes);
             choices.used(pkg);
             finish();
         } else {
@@ -174,7 +179,7 @@ public class FileHandlerActivity extends Surface {
         if (SampleProvider.isSample(getIntent().getData())) suspended = true;
         JSONObject rule = bypass ? null : choices.match(item);
         int action = rule == null ? 1 : rule.optInt("action");
-        String target = rule == null ? choices.target() : rule.optString("apps");
+        String target = rule == null ? choices.effectiveTarget() : rule.optString("apps");
         List<String> allowed = Arrays.asList(target.split(","));
         visible.clear();
         SystemTools tools =
@@ -404,7 +409,9 @@ public class FileHandlerActivity extends Surface {
                         if (preferHarmony) {
                             stopTimer();
                             harmony.prompt();
-                        } else open(target);
+                        } else if (rule != null || target.equals(choices.effectiveTarget()))
+                            open(target);
+                        else stopTimer();
                     };
             int seconds = choices.prefs.getInt(choices.prefix + "delay", 3);
             if (seconds == 0 && !preferHarmony) {
@@ -574,6 +581,11 @@ public class FileHandlerActivity extends Surface {
         actions.add(entry == null ? "Auto-open for " + item.group : "Change name or icon");
         if (index > 0) actions.add("Move earlier");
         if (index + 1 < visible.size()) actions.add("Move later");
+        if (entry == null) {
+            if (resolver.webLink()) actions.add("Opening mode");
+            actions.add("Remember for " + item.group);
+            actions.add("Create rule");
+        }
         new AlertDialog.Builder(this)
                 .setTitle(
                         displayLabels.containsKey(pkg)
@@ -585,11 +597,46 @@ public class FileHandlerActivity extends Surface {
                             if (i == 0) choices.toggle("fav:" + pkg);
                             else if (i == 1) choices.toggle("hidden:" + pkg);
                             else if (i == 2 && entry != null) entry.customize(this, this::render);
-                            else if (i == 2)
+                            else if (i == 2) {
+                                choices.remember("", 0);
                                 choices.prefs
                                         .edit()
                                         .putString(choices.prefix + "target", pkg)
                                         .apply();
+                            } else if (actions.get(i).equals("Opening mode"))
+                                new AlertDialog.Builder(this)
+                                        .setTitle(label(pkg) + " · " + item.group + " links")
+                                        .setSingleChoiceItems(
+                                                Resolver.MODES,
+                                                choices.mode(pkg),
+                                                (dialog, mode) -> {
+                                                    choices.prefs
+                                                            .edit()
+                                                            .putInt(
+                                                                    choices.prefix + "mode:" + pkg,
+                                                                    mode)
+                                                            .apply();
+                                                    dialog.dismiss();
+                                                })
+                                        .show();
+                            else if (actions.get(i).startsWith("Remember for")) {
+                                int[] minutes = {5, 15, 60};
+                                new AlertDialog.Builder(this)
+                                        .setTitle(
+                                                "Auto-open "
+                                                        + item.group
+                                                        + " in "
+                                                        + label(pkg)
+                                                        + " unless a rule matches")
+                                        .setItems(
+                                                new String[] {
+                                                    "5 minutes", "15 minutes", "60 minutes"
+                                                },
+                                                (dialog, n) -> {
+                                                    open(pkg, minutes[n]);
+                                                })
+                                        .show();
+                            } else if (actions.get(i).equals("Create rule")) quickRule(pkg);
                             else
                                 move(
                                         index,
@@ -599,32 +646,80 @@ public class FileHandlerActivity extends Surface {
                 .setOnDismissListener(d -> render());
     }
 
+    private void searchApps() {
+        LinearLayout panel = box(false, 12);
+        EditText query = new EditText(this);
+        query.setHint("Name or package");
+        query.setSingleLine();
+        panel.addView(query);
+        ListView list = new ListView(this);
+        panel.addView(list, -1, dp(280));
+        AlertDialog dialog =
+                new AlertDialog.Builder(this).setTitle("Search apps").setView(panel).create();
+        List<String> matches = new ArrayList<>();
+        ArrayAdapter<String> rows = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+        list.setAdapter(rows);
+        query.addTextChangedListener(
+                new android.text.TextWatcher() {
+                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+
+                    public void onTextChanged(CharSequence s, int a, int b, int c) {}
+
+                    public void afterTextChanged(android.text.Editable s) {
+                        String term = Routing.lower(s.toString().trim());
+                        matches.clear();
+                        rows.setNotifyOnChange(false);
+                        rows.clear();
+                        for (String key : visible) {
+                            if (Routing.lower(label(key) + " " + key).contains(term)) {
+                                matches.add(key);
+                                rows.add(label(key));
+                            }
+                        }
+                        rows.notifyDataSetChanged();
+                    }
+                });
+        query.setText("");
+        list.setOnItemClickListener(
+                (p, v, i, id) -> {
+                    dialog.dismiss();
+                    open(matches.get(i));
+                });
+        dialog.show();
+    }
+
+    private void quickRule(String pkg) {
+        startActivity(
+                new Intent(this, QuickRuleActivity.class)
+                        .putExtra("apps", pkg)
+                        .putExtra("group", item.group)
+                        .putExtra("host", item.authority)
+                        .putExtra("ext", item.ext)
+                        .putExtra("mime", item.ext.isEmpty() ? item.mime : "")
+                        .putStringArrayListExtra(
+                                "packages", new ArrayList<>(resolver.targets.keySet())));
+    }
+
     private void options() {
         stopTimer();
         Map<String, Runnable> actions = new LinkedHashMap<>();
         actions.put("Edit apps", () -> editing = true);
+        if (!visible.isEmpty()) actions.put("Search apps", this::searchApps);
         actions.put(compact ? "Standard mode" : "Compact mode", () -> choices.toggle("compact"));
         if (SystemTools.enabled(this, getIntent()))
             actions.put(
                     "System tools",
                     () -> new SystemTools(this, item, resolver.targets.keySet()).show());
-        actions.put(
-                "Create rule",
-                () ->
-                        startActivity(
-                                new Intent(this, QuickRuleActivity.class)
-                                        .putExtra("group", item.group)
-                                        .putExtra("host", item.authority)
-                                        .putExtra("ext", item.ext)
-                                        .putExtra("mime", item.ext.isEmpty() ? item.mime : "")
-                                        .putStringArrayListExtra(
-                                                "packages",
-                                                new ArrayList<>(resolver.targets.keySet()))));
+        actions.put("Create rule", () -> quickRule(""));
         if (!bypass && choices.match(item) != null)
             actions.put("Ignore rule once", () -> bypass = true);
         actions.put("Hidden apps", () -> hiddenApps(choices, this::render));
         actions.put(
-                "Always ask", () -> choices.prefs.edit().remove(choices.prefix + "target").apply());
+                "Always ask",
+                () -> {
+                    choices.remember("", 0);
+                    choices.prefs.edit().remove(choices.prefix + "target").apply();
+                });
         actions.put(
                 "Sort apps",
                 () ->

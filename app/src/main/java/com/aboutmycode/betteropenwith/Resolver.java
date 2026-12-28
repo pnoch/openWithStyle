@@ -110,10 +110,29 @@ final class Resolver {
         }
     }
 
-    boolean launch(Target app) {
+    static final String[] MODES = {
+        "Automatic", "Original", "URL only", "Video stream", "Audio stream"
+    };
+
+    boolean webLink() {
+        return Intent.ACTION_VIEW.equals(original.getAction())
+                && ("http".equalsIgnoreCase(original.getScheme())
+                        || "https".equalsIgnoreCase(original.getScheme()));
+    }
+
+    boolean launch(Target app, int mode, Routing item) {
         Intent out = new Intent(original);
-        if (!android.text.TextUtils.equals(out.getType(), app.type))
-            out.setDataAndType(original.getData(), app.type);
+        String type = app.type;
+        if (webLink() && mode != 0) {
+            if (mode == 1) type = original.getType();
+            else if (mode == 2) type = null;
+            else {
+                String family = mode == 3 ? "video/" : "audio/";
+                type = item.mime.startsWith(family) ? item.mime : family + "*";
+            }
+        }
+        if (!android.text.TextUtils.equals(out.getType(), type))
+            out.setDataAndType(original.getData(), type);
         out.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT | Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP);
         out.putExtra(MARKER, true);
         out.setComponent(new ComponentName(app.info.packageName, app.info.name));

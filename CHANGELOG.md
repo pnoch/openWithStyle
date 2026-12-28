@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test14
+
+- Choose how each Android app receives web links per content type. Automatic remains the default.
+- Search visible apps, create a rule for a specific app, or remember a choice for 5, 15 or 60 minutes.
+- Match LAN and Internet links offline and test saved rules without opening a URL.
+- Keep the test13 package, filters, preview signing key and HarmonyOS handoffs. Install over test12 or test13. Huawei device validation is pending.
+
 ## 2.0.0-test13
 
 - Made test12's `app.openwithstyle.selector` the standard application ID after the owner confirmed direct Telegram MP4 selection on HarmonyOS 7. Kept the same intent filters and signing certificate.
