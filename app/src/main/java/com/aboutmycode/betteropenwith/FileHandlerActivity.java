@@ -346,7 +346,7 @@ public class FileHandlerActivity extends Surface {
 
                         public View getView(int i, View old, ViewGroup parent) {
                             if (harmonyTile && i == count - 1)
-                                return harmony.tile(FileHandlerActivity.this, cellHeight, compact);
+                                return cell(getItem(i), true, false, harmony);
                             return cell(getItem(i), grid, false);
                         }
                     });
@@ -494,15 +494,21 @@ public class FileHandlerActivity extends Surface {
     }
 
     private View cell(String pkg, boolean grid, boolean pinnedRow) {
-        String label = label(pkg);
+        return cell(pkg, grid, pinnedRow, null);
+    }
+
+    private View cell(String pkg, boolean grid, boolean pinnedRow, HarmonyAction harmony) {
+        boolean system = harmony != null;
+        String label = system ? "HarmonyOS" : label(pkg);
         LinearLayout row = box(!grid, 4);
         row.setLayoutParams(new AbsListView.LayoutParams(-1, cellHeight));
         row.setGravity(grid ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
-        boolean fav = choices.flag("fav:" + pkg);
+        boolean fav = !system && choices.flag("fav:" + pkg);
         boolean checked = editing && selected.contains(pkg);
-        touch(row, checked ? accent : fav && !editing ? tint : tile);
+        touch(row, system ? HarmonyAction.BLUE : checked ? accent : fav && !editing ? tint : tile);
         ImageView icon = new ImageView(this);
-        icon.setImageDrawable(icon(pkg, iconSize));
+        icon.setImageDrawable(system ? harmony.button.getCompoundDrawables()[0] : icon(pkg, iconSize));
+        if (system) icon.setPadding(dp(4), dp(4), dp(4), dp(4));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int side = iconSize;
         row.addView(icon, side, side);
@@ -510,8 +516,8 @@ public class FileHandlerActivity extends Surface {
                 text(
                         (checked ? "✓ " : fav ? "★ " : "") + label,
                         grid ? 12 : 16,
-                        checked ? paper : ink,
-                        false);
+                        system ? Color.WHITE : checked ? paper : ink,
+                        system);
         name.setMaxLines(compact || pinnedRow ? 1 : 2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         if (grid) {
@@ -522,7 +528,7 @@ public class FileHandlerActivity extends Surface {
             name.setPadding(dp(8), 0, dp(4), 0);
         }
         row.addView(name);
-        row.setContentDescription(label);
+        row.setContentDescription(system ? HarmonyAction.TITLE : label);
         row.setActivated(checked);
         return row;
     }

@@ -42,9 +42,26 @@ try:
         first = [n for n in grid if bounds(n)[1]==bounds(grid[0])[1]]
         assert len(first)==4, len(first)
         assert len({bounds(n[-1])[1] for n in first})==1
-        footer = next(n for n in nodes if n.get('text')=='System browser')
-        assert bounds(footer)[3]-bounds(footer)[1]>=96
-        assert bounds(footer)[1]-bounds(grid)[3]==8
+        for title in ('System browser','System share','Copy URL'):
+            footer = next(n for n in nodes if n.get('text')==title)
+            x,y,r,b = bounds(footer)
+            assert min(b-y,r-x)>=96
+        harmony = next((n for n in nodes if n.get('text')=='Open in HarmonyOS'),None)
+        if harmony is not None:
+            x,y,r,b = bounds(harmony)
+            assert min(b-y,r-x)>=96 and bounds(footer)[1]-b==8
+        assert bounds(harmony if harmony is not None else footer)[1]-bounds(grid)[3]==8
+    if harmony is not None:
+        tap('Options')
+        tap('Standard mode')
+        tap('Open in HarmonyOS',True)
+        tap('Show as grid icon')
+        grid = next(n for n in screen().iter('node') if n.get('class')=='android.widget.GridView')
+        assert grid[-1].get('content-desc')=='Open in HarmonyOS'
+        assert len(grid[-1]) and bounds(grid[-1][-1])[1]==bounds(grid[-2][-1])[1]
+        tap('Open in HarmonyOS')
+        buttons = {n.get('text','').lower() for n in screen().iter('node')}
+        assert {'cancel','continue'} <= buttons
     print('Four columns, aligned labels, compact mode and accessible footer passed')
 finally:
     for i in (1,2):

@@ -11,6 +11,7 @@ import java.util.*;
 /** A separate manual action. The preference key is never sent to PackageManager. */
 final class HarmonyAction {
     static final String TITLE = "Open in HarmonyOS";
+    static final int BLUE = 0xff184b9d;
     static final String TARGET = "_ows8.Harmony";
     static final int INDEX = 3;
     private static final int BELOW = 0, ABOVE = 1, PREFER = 2, HIDDEN = 3, GRID = 4;
@@ -129,7 +130,7 @@ final class HarmonyAction {
                     configure(c, group, refresh);
                     return true;
                 });
-        c.touch(button, 0xff184b9d);
+        c.touch(button, BLUE);
         button.setTextColor(Color.WHITE);
         int size = c.dp(26);
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -148,23 +149,6 @@ final class HarmonyAction {
         button.setCompoundDrawablesWithIntrinsicBounds(
                 new BitmapDrawable(c.getResources(), bitmap), null, null, null);
         button.setPadding(c.dp(16), c.dp(5), c.dp(42), c.dp(5));
-    }
-
-    TextView tile(Surface c, int height, boolean compact) {
-        android.graphics.drawable.Drawable icon = button.getCompoundDrawables()[0];
-        TextView tile = c.text("HarmonyOS", 12, Color.WHITE, true);
-        c.touch(tile, 0xff184b9d);
-        tile.setGravity(android.view.Gravity.CENTER);
-        tile.setCompoundDrawables(null, icon, null, null);
-        tile.setCompoundDrawablePadding(c.dp(4));
-        int space = height - icon.getBounds().height() - c.dp(4) - tile.getLineHeight();
-        int pad = Math.max(0, space / 2);
-        tile.setPadding(c.dp(2), pad, c.dp(2), pad);
-        tile.setContentDescription(TITLE);
-        tile.setMaxLines(compact ? 1 : 2);
-        tile.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tile.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1, height));
-        return tile;
     }
 
     void prompt() {
