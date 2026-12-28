@@ -2,9 +2,15 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `org.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
-**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test3 screenshots showed the HarmonyOS share panel and a browser displaying example.com. Direct native app discovery, individual native targeting and native file access remain unverified. Test4 requires device testing. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
+**Testing status:** The owner reported successful ADM downloads and VLC playback on HarmonyOS 7 with test1 after opening VLC directly. Test3 screenshots showed the HarmonyOS share panel and a browser displaying example.com. Test4 diagnostics identified three Android entry points. Test5 used stand-in recipients on Android 15. Direct native app discovery, individual native targeting and native file access remain unverified. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
-## HarmonyOS experiments in test4
+## HarmonyOS experiments in test5
+
+Enable system tools, tap **Try a public video → HarmonyOS integration**, then compare **FeatureFramework · Browser**, **SearchApps**, **Open as URL** and **Open as video**. The first two send an untyped web link to a specific Android activity. The URL action opens the system picker without a MIME type, while video uses a detected video type or `video/*`. All preserve the complete original link. **System share** uses the system share panel.
+
+For real requests, use **Options → System tools → HarmonyOS integration**. Try **HUAWEI Docs** with a harmless local PDF. The selector grants read access only. A handler that accepts local files may be absent for HTTPS PDF links. **Advanced diagnostics** compares synthetic typed and untyped HTTPS video requests, RTSP, HTTPS PDF and local content types. It sends nothing to handlers.
+
+Direct actions appear only when the expected exported Android component matches the request. Open With Style checks again after confirmation. It does not authenticate the publisher or retry with a different app. Use public samples until you trust the destination. The menu is independent of normal app rules and hidden apps.
 
 System tools start disabled. If you enabled them in test3, the selector now shows quick actions. Use **Selector actions** to hide any or all buttons. Each action stops the countdown and asks before sending or copying real data.
 
@@ -76,6 +82,7 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 bash tests/resolve.sh
 python3 tests/test3.py  # start with experiments off and no saved shortcuts
 python3 tests/test4.py  # clears selector settings on the disposable emulator
+python3 tests/test5.py  # clears settings; expects no Huawei handlers
 python3 tests/smoke.py
 ```
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-test5
+
+- Added **HarmonyOS integration** to public samples and the opt-in System tools menu. FeatureFramework, SearchApps and HUAWEI Docs appear when their Android activities match. Each direct action requires confirmation.
+- Added separate URL and video modes, system sharing and synthetic handler comparisons for HTTPS, RTSP and local content. Normal forwarding and permissions are unchanged.
+
 ## 2.0.0-test4
 
 - Added configurable system opening, sharing and URL copying to the selector when system tools are enabled. Existing opt-in settings carry over. Each action pauses automatic opening and requires confirmation.

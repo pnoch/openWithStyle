@@ -43,19 +43,24 @@ final class SystemTools {
         SystemTools tools =
                 new SystemTools(
                         activity,
-                        new Routing(sample.toString(), null, null, null, 7),
+                        new Routing(sample.toString(), mime, null, null, 7),
                         Collections.emptySet(),
                         sample);
         new AlertDialog.Builder(activity)
                 .setTitle(sample.toString())
                 .setItems(
-                        new String[] {"Open with system", "Share with system"},
-                        (d, i) ->
+                        new String[] {
+                            "Open with system", "Share with system", "HarmonyOS integration"
+                        },
+                        (d, i) -> {
+                            if (i == 2) tools.integration();
+                            else
                                 tools.choose(
                                         i == 1
                                                 ? tools.request(true)
                                                 : new Intent(Intent.ACTION_VIEW)
-                                                        .setDataAndType(sample, mime)))
+                                                        .setDataAndType(sample, mime));
+                        })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
@@ -107,6 +112,7 @@ final class SystemTools {
         Map<String, Runnable> options = new LinkedHashMap<>();
         options.put("Open with system", () -> handoff(false));
         options.put("Share with system", () -> handoff(true));
+        options.put("HarmonyOS integration", this::integration);
         if (!file) {
             options.put("Copy original URL", this::confirmCopy);
             for (Map.Entry<String, String> e : ExperimentsActivity.shortcuts(activity).entrySet()) {
@@ -119,12 +125,118 @@ final class SystemTools {
         options.put(
                 "Configure tools",
                 () -> activity.startActivity(new Intent(activity, ExperimentsActivity.class)));
+        menu("System tools · Experimental", options);
+    }
+
+    private void menu(String title, Map<String, Runnable> options) {
         String[] labels = options.keySet().toArray(new String[0]);
         new AlertDialog.Builder(activity)
-                .setTitle("System tools · Experimental")
+                .setTitle(title)
                 .setItems(labels, (d, i) -> options.get(labels[i]).run())
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void integration() {
+        Map<String, Runnable> options = new LinkedHashMap<>();
+        if (!file) {
+            Intent link = new Intent(Intent.ACTION_VIEW, uri);
+            if (uri.getScheme().matches("https?")) {
+                offer(
+                        options,
+                        "FeatureFramework · Browser",
+                        "com.huawei.featurelayer.featureframework",
+                        "com.huawei.browser.LauncherActivity",
+                        link);
+                offer(
+                        options,
+                        "SearchApps",
+                        "com.zhuoyi.browser",
+                        "com.ddu.browser.oversea.IntentReceiverActivity",
+                        link);
+            }
+            options.put("Open as URL", () -> chooseLink(link, "without a MIME type"));
+            String video = item.mime.startsWith("video/") ? item.mime : "video/*";
+            options.put(
+                    "Open as video",
+                    () ->
+                            chooseLink(
+                                    new Intent(Intent.ACTION_VIEW).setDataAndType(uri, video),
+                                    "as " + video));
+        }
+        if ("application/pdf".equals(item.mime)) {
+            Intent pdf = file ? request(false) : new Intent(Intent.ACTION_VIEW);
+            offer(
+                    options,
+                    "HUAWEI Docs",
+                    "com.huawei.docs",
+                    "cn.wps.moffice.documentmanager.PreStartActivity2",
+                    pdf.setDataAndType(uri, "application/pdf"));
+        }
+        options.put("System share", () -> handoff(true));
+        options.put("Advanced diagnostics", () -> ExperimentsActivity.advanced(activity));
+        menu("HarmonyOS integration · Experimental", options);
+    }
+
+    private void chooseLink(Intent out, String mode) {
+        confirm(
+                "Send the full link, including any tokens, "
+                        + mode
+                        + "? This bypasses app filters. A single matching app may open"
+                        + " immediately.",
+                "Continue",
+                () -> choose(out));
+    }
+
+    private void offer(
+            Map<String, Runnable> options, String label, String pkg, String name, Intent request) {
+        Intent scoped = new Intent(request).setPackage(pkg);
+        if (!matches(scoped, name)) return;
+        String data = file ? "read access to this PDF" : "the full link, including any tokens";
+        options.put(
+                label,
+                () ->
+                        confirm(
+                                "Give "
+                                        + pkg
+                                        + " "
+                                        + data
+                                        + "? This bypasses app filters. The app's identity and"
+                                        + " native support are unverified.",
+                                "Continue",
+                                () -> {
+                                    if (matches(scoped, name)) {
+                                        try {
+                                            activity.startActivity(
+                                                    new Intent(scoped)
+                                                            .setClassName(pkg, name)
+                                                            .putExtra(Resolver.MARKER, true));
+                                            return;
+                                        } catch (RuntimeException unavailable) {
+                                            // Never fall back to a different recipient after
+                                            // confirmation.
+                                        }
+                                    }
+                                    activity.notice("Handler unavailable. Try the system picker.");
+                                }));
+    }
+
+    private boolean matches(Intent scoped, String name) {
+        try {
+            for (ResolveInfo match :
+                    activity.getPackageManager()
+                            .queryIntentActivities(scoped, PackageManager.MATCH_DEFAULT_ONLY)) {
+                ActivityInfo ai = match.activityInfo;
+                if (ai != null
+                        && ai.enabled
+                        && ai.exported
+                        && scoped.getPackage().equals(ai.packageName)
+                        && name.equals(ai.name)) return true;
+            }
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+        return false;
     }
 
     private void handoff(boolean share) {

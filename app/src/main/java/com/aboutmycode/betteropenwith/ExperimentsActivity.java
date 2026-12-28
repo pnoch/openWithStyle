@@ -93,8 +93,8 @@ public final class ExperimentsActivity extends Surface {
         body.addView(
                 text(
                         "Use the action row or Options → System tools. Samples are web links. The"
-                            + " picker can show apps outside your rules, including hidden apps."
-                            + " Sharing or copying a link includes private parameters.",
+                                + " picker can show apps outside your rules, including hidden apps."
+                                + " Sharing or copying a link includes private parameters.",
                         14,
                         muted,
                         false));
@@ -220,13 +220,54 @@ public final class ExperimentsActivity extends Surface {
                 activity,
                 "PDF file",
                 new Intent(Intent.ACTION_VIEW).setType("application/pdf"));
+        showReport(activity, "Compatibility diagnostics", report);
+    }
+
+    static void advanced(Surface activity) {
+        StringBuilder report =
+                new StringBuilder(
+                        "Synthetic Android requests only. No links opened. Results do not establish"
+                            + " native support.\n");
+        Uri clip = Uri.parse("https://example.invalid/sample.mp4");
+        probe(report, activity, "HTTPS MP4 without type", new Intent(Intent.ACTION_VIEW, clip));
+        probe(
+                report,
+                activity,
+                "HTTPS MP4 with type",
+                new Intent(Intent.ACTION_VIEW).setDataAndType(clip, "video/mp4"));
+        probe(
+                report,
+                activity,
+                "RTSP",
+                new Intent(Intent.ACTION_VIEW, Uri.parse("rtsp://example.invalid/live")));
+        probe(
+                report,
+                activity,
+                "HTTPS PDF",
+                new Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(
+                                Uri.parse("https://example.invalid/sample.pdf"),
+                                "application/pdf"));
+        for (String type :
+                new String[] {"application/pdf", "video/mp4", "image/jpeg", "audio/mpeg"}) {
+            probe(
+                    report,
+                    activity,
+                    "Content · " + type,
+                    new Intent(Intent.ACTION_VIEW)
+                            .setDataAndType(Uri.parse("content://example.invalid/sample"), type));
+        }
+        showReport(activity, "Advanced diagnostics", report);
+    }
+
+    private static void showReport(Surface activity, String title, StringBuilder report) {
         ScrollView scroll = new ScrollView(activity);
         TextView view = activity.text(report.toString(), 14, activity.ink, false);
         view.setTextIsSelectable(true);
         scroll.addView(view);
         scroll.setPadding(activity.dp(12), 0, activity.dp(12), 0);
         new AlertDialog.Builder(activity)
-                .setTitle("Compatibility diagnostics")
+                .setTitle(title)
                 .setView(scroll)
                 .setPositiveButton("Close", null)
                 .show();

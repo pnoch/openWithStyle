@@ -22,6 +22,9 @@ public class Player extends Activity {
                     && (i.getFlags() & 1) == 1) v.setText("Grant delivered");
         }
         if (!i.hasExtra("fixture")) {
+            if (Intent.ACTION_VIEW.equals(i.getAction())
+                    && Sender.URL.equals(i.getDataString())
+                    && i.getType() == null) v.setText("Untyped URL delivered");
             if (Intent.ACTION_SEND.equals(i.getAction())
                     && Sender.URL.equals(i.getStringExtra(Intent.EXTRA_TEXT)))
                 v.setText("Share delivered");
