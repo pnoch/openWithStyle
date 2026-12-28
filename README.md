@@ -6,6 +6,14 @@ A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by G
 
 With test7 on the same phone, **Huawei Open With** opened a web link directly in a browser, played the MP4 and opened the JPEG and PDF. The owner did not report a native application picker. The MP3 result above covers Preview only. Test8 reuses the wrapped Android VIEW request. Its dedicated button was tested with stand-in recipients on Android 15 and awaits device verification.
 
+## When a link skips the selector (test9)
+
+Open **Web links** in the launcher. The MP4 check asks Android where a plain link, a browser link and a typed video would go. It uses a synthetic address with a port and nested path. It never opens the address. These results describe Android's routing for the samples. A sender may use different flags or choose an app directly.
+
+1. In the same Android environment as the sending app, use **Request browser role** (Android 10+) or **Open default apps**. Choosing Open With Style affects ordinary web links across that environment, including non-video sites. Use Default apps to switch back. HarmonyOS compatibility environments may limit access to these controls.
+2. In Telegram, choose the system default browser if available. Check for saved defaults in the app that currently opens. On an Android 15 emulator both selectors matched MP4 links, but the browser-style request went to whichever one held the browser role.
+3. If the sender bypasses Android's default browser, share a single HTTP or HTTPS URL as plain text to **Open With Style**. The selector waits for a tap even with automatic opening configured. It builds a fresh VIEW request, keeping the URL including its query and fragment, and drops sender extras and grants. Shared captions, multiple URLs and file streams are unsupported.
+
 ## Open in HarmonyOS in test8
 
 Enable **HarmonyOS experiments → Enable system tools**. The blue **Open in HarmonyOS** button appears below the apps when the Huawei chooser matches. Huawei decides which app receives the request and may open it immediately. The separate **Huawei Preview** entry still uses its own handler.
@@ -115,6 +123,7 @@ python3 tests/test5.py  # clears settings; expects no Huawei handlers
 python3 tests/test6.py  # clears settings; checks read-only access to all four samples
 python3 tests/test7.py  # clears settings; checks diagnostics and missing handlers
 python3 tests/test8.py  # clears settings; checks visibility controls and normal forwarding
+python3 tests/test9.py  # also install upstream 1.4.16 first; clears settings and temporarily changes the browser role
 python3 tests/smoke.py
 ```
 

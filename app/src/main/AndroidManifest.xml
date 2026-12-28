@@ -46,12 +46,21 @@
             android:exported="false" android:grantUriPermissions="true" />
         <activity android:name=".QuickRuleActivity" android:exported="false" android:excludeFromRecents="true" />
         <activity android:name=".ExperimentsActivity" android:exported="false" android:excludeFromRecents="true" />
+        <activity android:name=".WebLinksActivity" android:exported="false" />
         <activity
             android:name=".FileHandlerActivity"
             android:excludeFromRecents="true"
             android:label="Open With Style"
             android:theme="@android:style/Theme.Holo.Dialog" />
 
+        <activity-alias android:exported="true" android:name=".SharedLinkActivity" android:targetActivity=".FileHandlerActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <meta-data android:name="id" android:value="7" />
+        </activity-alias>
         <activity-alias android:exported="true"
             android:name="com.aboutmycode.openwith.app.PdfFileHandlerActivity"
             android:targetActivity=".FileHandlerActivity">

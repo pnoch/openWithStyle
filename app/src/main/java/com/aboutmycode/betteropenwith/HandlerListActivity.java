@@ -132,9 +132,10 @@ public class HandlerListActivity extends Surface {
 
     private void home() {
         screen(0, "Open With Style");
-        hint(
-                "Hold an app to customize it. Use Options → Edit apps to drag or hide several at"
-                        + " once.");
+        row(
+                "Web links",
+                "Check defaults",
+                () -> startActivity(new android.content.Intent(this, WebLinksActivity.class)));
         row("Routing rules", choices.rules.size() + " saved", this::rules);
         String[] themes = {"System", "Light", "Dark"};
         int mode = choices.prefs.getInt("theme", 0);

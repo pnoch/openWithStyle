@@ -28,7 +28,7 @@ tap('Copy original URL')
 tap('COPY')
 assert 'Open with' in shown()
 start()
-tap('HarmonyOS experiments')
+tap('Tools')  # Android's clipboard overlay covers the left side of this row.
 tap('Add shortcut')
 tap('Link prefix')
 shell('input','keyevent','PASTE')

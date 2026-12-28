@@ -47,6 +47,19 @@ public class FileHandlerActivity extends Surface {
                 finish();
                 return;
             }
+            if (getComponentName()
+                    .getClassName()
+                    .equals("com.aboutmycode.betteropenwith.SharedLinkActivity")) {
+                Intent view = WebLinksActivity.sharedLink(getIntent());
+                if (view == null) {
+                    notice("Share a single HTTP or HTTPS link without other text");
+                    finish();
+                    return;
+                }
+                // Never copy sender extras or grants, or auto-launch shared text.
+                setIntent(view);
+                suspended = true;
+            }
             int id =
                     getPackageManager()
                             .getActivityInfo(getComponentName(), PackageManager.GET_META_DATA)

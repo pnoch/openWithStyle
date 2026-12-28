@@ -13,6 +13,16 @@ public class Sender extends Activity {
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
+        if (getIntent().getBooleanExtra("share", false)) {
+            startActivity(
+                    new Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .setPackage("org.openwithstyle.selector")
+                            .putExtra(Intent.EXTRA_TEXT, URL)
+                            .putExtra("fixture", 42));
+            finish();
+            return;
+        }
         boolean pdf = getIntent().getBooleanExtra("pdf", false);
         Uri uri = Uri.parse(pdf ? PDF : URL);
         Intent request =

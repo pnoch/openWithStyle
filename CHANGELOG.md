@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test9
+
+- Added **Web links** to check Android's default browser and compare three sample MP4 routes without opening a URL. The screen offers the system browser role prompt and a shortcut to settings.
+- Added a manual Share destination for a single plain-text HTTP or HTTPS link. Shared links wait for a choice and retain signed parameters.
+- Compared both selectors on Android 15. The sending app and HarmonyOS environment still need device verification.
+
 ## 2.0.0-test8
 
 - Added **Open in HarmonyOS** directly to the selector for matching Huawei chooser requests. Hold the button to pin, hide or prefer it per content type. **Selector actions** controls global visibility.
