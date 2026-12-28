@@ -98,7 +98,7 @@ public final class ExperimentsActivity extends Surface {
         body.addView(
                 text(
                         "System tools can bypass app filters. Sharing or copying includes private"
-                            + " parameters.",
+                                + " parameters.",
                         14,
                         muted,
                         false));
@@ -125,6 +125,7 @@ public final class ExperimentsActivity extends Surface {
                         SystemTools.ACTIONS,
                         checked,
                         (d, i, on) -> prefs.edit().putBoolean("action:" + i, on).apply())
+                .setNeutralButton("By type", (d, i) -> HarmonyAction.types(this))
                 .setPositiveButton("Done", null)
                 .show();
     }

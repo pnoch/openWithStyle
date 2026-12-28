@@ -65,13 +65,16 @@ final class SystemTools {
                 .show();
     }
 
-    static final String[] ACTIONS = {"System browser / open", "System share", "Copy URL"};
+    static final String[] ACTIONS = {
+        "System browser / open", "System share", "Copy URL", HarmonyAction.TITLE
+    };
 
     LinearLayout actions(Runnable stopTimer) {
         LinearLayout row = activity.box(true, 0);
         SharedPreferences prefs = activity.getSharedPreferences("experiments", 0);
         boolean web = uri.getScheme().matches("https?");
         for (int i = 0; i < ACTIONS.length; i++) {
+            if (i == HarmonyAction.INDEX) continue;
             if (!prefs.getBoolean("action:" + i, true) || (file && i == 2)) continue;
             if (row.getChildCount() > 0) row.addView(new Space(activity), activity.dp(6), 1);
             String label = i == 0 ? (web ? "System browser" : "System open") : ACTIONS[i];
@@ -137,15 +140,27 @@ final class SystemTools {
                 .show();
     }
 
-    private void integration() {
-        Map<String, Runnable> options = new LinkedHashMap<>();
-        Intent view = request(false).putExtra(Resolver.MARKER, true);
+    private Intent wrappedView(Intent view) {
         Intent chooser =
                 Intent.createChooser(view, "Choose an app").setPackage(HuaweiEntry.FRAMEWORK);
         if (file) {
             chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (Build.VERSION.SDK_INT >= 16) chooser.setClipData(view.getClipData());
         }
+        return chooser;
+    }
+
+    DirectHandoff harmonyAction(Choices choices) {
+        Intent chooser = wrappedView(request(false).putExtra(Resolver.MARKER, true));
+        if (!HuaweiChecks.matches(activity, chooser, HuaweiChecks.CHOOSER)) return null;
+        return new DirectHandoff(
+                activity, chooser, HuaweiChecks.CHOOSER, HarmonyAction.TITLE, file, choices);
+    }
+
+    private void integration() {
+        Map<String, Runnable> options = new LinkedHashMap<>();
+        Intent view = request(false).putExtra(Resolver.MARKER, true);
+        Intent chooser = wrappedView(view);
         offer(
                 options,
                 HuaweiChecks.OPEN_LABEL,

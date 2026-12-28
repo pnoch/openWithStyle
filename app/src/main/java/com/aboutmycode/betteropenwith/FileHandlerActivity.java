@@ -159,10 +159,13 @@ public class FileHandlerActivity extends Surface {
         String target = rule == null ? choices.target() : rule.optString("apps");
         List<String> allowed = Arrays.asList(target.split(","));
         visible.clear();
-        boolean tools = SystemTools.enabled(this, getIntent());
+        SystemTools tools =
+                SystemTools.enabled(this, getIntent())
+                        ? new SystemTools(this, item, resolver.targets.keySet())
+                        : null;
         entries =
-                tools && getSharedPreferences("experiments", 0).getBoolean("entries", false)
-                        ? new SystemTools(this, item, resolver.targets.keySet()).entries(choices)
+                tools != null && getSharedPreferences("experiments", 0).getBoolean("entries", false)
+                        ? tools.entries(choices)
                         : Collections.emptyMap();
         Set<String> split = new HashSet<>();
         for (String key : entries.keySet()) {
@@ -227,11 +230,13 @@ public class FileHandlerActivity extends Surface {
             preview.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             sheet.addView(preview);
         }
-        LinearLayout actions =
-                !editing && tools
-                        ? new SystemTools(this, item, resolver.targets.keySet())
-                                .actions(this::stopTimer)
+        LinearLayout actions = !editing && tools != null ? tools.actions(this::stopTimer) : null;
+        HarmonyAction harmony =
+                !editing && tools != null && action != 2
+                        ? HarmonyAction.create(
+                                this, tools, choices, item.group, this::stopTimer, this::render)
                         : null;
+        if (harmony != null && harmony.above) spaced(sheet, harmony.button);
         boolean showActions = actions != null && actions.getChildCount() > 0;
         if (visible.isEmpty()) {
             spaced(
@@ -316,13 +321,17 @@ public class FileHandlerActivity extends Surface {
             int rows = (visible.size() + cols - 1) / cols;
             int display = getResources().getDisplayMetrics().heightPixels;
             int cap = display * (32 + choices.setting("height") * 16) / 100;
-            int budget = Math.min(cap, display - dp(showActions ? 322 : 250));
+            int budget =
+                    Math.min(
+                            cap,
+                            display - dp((showActions ? 322 : 250) + (harmony == null ? 0 : 56)));
             int stride = cellHeight + dp(6);
             int wholeRows = Math.max(1, (budget + dp(6)) / stride);
             int height = Math.min(rows, wholeRows) * stride - dp(6);
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             sheet.addView(apps, -1, height);
         }
+        if (harmony != null && !harmony.above) spaced(sheet, harmony.button);
         if (showActions) spaced(sheet, actions);
         if (editing) {
             LinearLayout bar = box(true, 0);
@@ -333,12 +342,21 @@ public class FileHandlerActivity extends Surface {
             grow(bar, button("Hide selected", v -> batch("hidden:", true)));
             spaced(sheet, bar);
         }
+        boolean preferHarmony =
+                rule == null && harmony != null && HarmonyAction.TARGET.equals(target);
         if (action == 1
                 && !suspended
                 && !entries.containsKey(target)
-                && Choices.auto(target, visible)) {
+                && (preferHarmony || Choices.auto(target, visible))) {
+            Runnable launch =
+                    () -> {
+                        if (preferHarmony) {
+                            stopTimer();
+                            harmony.prompt();
+                        } else open(target);
+                    };
             int seconds = choices.prefs.getInt(choices.prefix + "delay", 3);
-            if (seconds == 0) {
+            if (seconds == 0 && !preferHarmony) {
                 open(target);
                 return;
             }
@@ -355,14 +373,16 @@ public class FileHandlerActivity extends Surface {
                     new CountDownTimer(seconds * 1000L, 250) {
                         public void onTick(long ms) {
                             cancel.setText(
-                                    resolver.targets.get(target).label
+                                    (preferHarmony
+                                                    ? "Confirm HarmonyOS"
+                                                    : resolver.targets.get(target).label)
                                             + " in "
                                             + ((ms + 999) / 1000)
                                             + "s  ·  Cancel");
                         }
 
                         public void onFinish() {
-                            if (!suspended) open(target);
+                            if (!suspended) launch.run();
                         }
                     }.start();
         }

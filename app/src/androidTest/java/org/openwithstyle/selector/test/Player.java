@@ -20,6 +20,24 @@ public class Player extends Activity {
                     && !inner.hasExtra("fixture")) {
                 v.setText("Chooser URL delivered");
             }
+            if (inner != null
+                    && Intent.ACTION_VIEW.equals(inner.getAction())
+                    && inner.getData() != null
+                    && inner.getClipData() != null
+                    && i.getClipData() != null
+                    && inner.getData().equals(i.getClipData().getItemAt(0).getUri())
+                    && inner.getData().equals(inner.getClipData().getItemAt(0).getUri())
+                    && (inner.getFlags() & 3) == 1
+                    && (i.getFlags() & 3) == 1
+                    && "org.openwithstyle.selector.samples"
+                            .equals(inner.getData().getAuthority())) {
+                try (java.io.InputStream in =
+                        getContentResolver().openInputStream(inner.getData())) {
+                    if (in.read() >= 0) v.setText("Chooser read " + inner.getType());
+                } catch (java.io.IOException ignored) {
+                    v.setText("Chooser read failed");
+                }
+            }
         }
         if (i.getData() != null
                 && "org.openwithstyle.selector.samples".equals(i.getData().getAuthority())

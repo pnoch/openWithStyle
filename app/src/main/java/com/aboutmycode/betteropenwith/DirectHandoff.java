@@ -58,11 +58,20 @@ final class DirectHandoff {
     }
 
     void show() {
-        String type = request.getType();
+        show(true);
+    }
+
+    void show(boolean manual) {
+        boolean wrapped =
+                HuaweiChecks.CHOOSER.equals(name)
+                        && Intent.ACTION_CHOOSER.equals(request.getAction());
+        Intent payload = wrapped ? request.getParcelableExtra(Intent.EXTRA_INTENT) : request;
+        String type = payload.getType();
         boolean eligible =
-                choices != null
+                manual
+                        && choices != null
                         && file
-                        && Intent.ACTION_VIEW.equals(request.getAction())
+                        && Intent.ACTION_VIEW.equals(payload.getAction())
                         && type != null
                         && type.matches("[a-z0-9.+_-]{1,48}/[a-z0-9.+_-]{1,100}");
         String id = eligible ? identity() : null;
@@ -78,9 +87,10 @@ final class DirectHandoff {
                         ? "Allow read-only access to this file?"
                         : "Send the full link, including any access tokens?";
         if (choices == null) message += " This bypasses app filters.";
+        if (wrapped) message += " Huawei chooses the receiving app and may open it immediately.";
         if (HuaweiEntry.MUSIC.activity.equals(name)
                 || HuaweiEntry.DOCS.activity.equals(name)
-                || HuaweiChecks.CHOOSER.equals(name)
+                || (HuaweiChecks.CHOOSER.equals(name) && choices == null)
                 || HuaweiChecks.SHARE.equals(name)) message += " Experimental destination.";
         content.addView(owner.text(message, 16, owner.ink, false));
         CheckBox remember = new CheckBox(owner);
@@ -147,7 +157,7 @@ final class DirectHandoff {
                         title + (started ? " · launch accepted" : " · launch failed"))
                 .apply();
         if (!started) owner.notice("Handler unavailable. Try the system picker.");
-        else if (choices != null) choices.used(label);
+        else if (choices != null && !HuaweiChecks.CHOOSER.equals(name)) choices.used(label);
         return started;
     }
 }

@@ -4,11 +4,22 @@ A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by G
 
 **Device results:** On one HarmonyOS 7 device, the owner reported ADM downloads and VLC playback with test1 after opening VLC directly. Test3 opened the system share panel and a browser. With test6, Huawei Preview played the bundled MP3 and MP4 and displayed the PDF. Huawei Music opened but failed to play the MP3. HUAWEI Docs reported a regional restriction. These results do not establish general native app discovery. See the [upstream audit](docs/upstream-audit.md) and [changelog](CHANGELOG.md).
 
-## HarmonyOS experiments in test7
+With test7 on the same phone, **Huawei Open With** opened a web link directly in a browser, played the MP4 and opened the JPEG and PDF. The owner did not report a native application picker. The MP3 result above covers Preview only. Test8 reuses the wrapped Android VIEW request. Its dedicated button was tested with stand-in recipients on Android 15 and awaits device verification.
+
+## Open in HarmonyOS in test8
+
+Enable **HarmonyOS experiments → Enable system tools**. The blue **Open in HarmonyOS** button appears below the apps when the Huawei chooser matches. Huawei decides which app receives the request and may open it immediately. The separate **Huawei Preview** entry still uses its own handler.
+
+- **Selector actions** toggles the button globally. Tap **By type**, choose a content type and select a position, preference or **Hide for this type**. Holding the blue button opens the same settings for the current type. The global switch takes priority.
+- **Pin above apps** moves the button above the grid. **Prefer (confirm first)** also replaces the type's opening preference. When no rule matches, the app asks for confirmation after the configured delay, including when set to Immediate. Cancel to choose another app. Select **Options → Always ask** to stop the prompt and leave the button pinned.
+- App allowlists suppress the button because the final recipient is unknown. Hiding FeatureFramework also hides it. If the handler is unavailable, normal app selection remains available. Bundled samples never start a countdown.
+- On Android 9+, eligible manual file taps can remember consent per file type for the Huawei chooser. This trusts Huawei to select the receiving app. The preference never skips confirmation for links or countdown prompts. Placement and consent stay on the device. The opening preference is included in settings backups.
+
+### Handler checks
 
 Open **HarmonyOS experiments → Enable system tools → Huawei entries → Handler checks**. The report tests standard Android requests against the chooser, share and preview activities. It compares HTTP, HTTPS, RTSP and 14 local MIME types without opening files or links. It cannot enumerate every supported scheme. The last direct launch result records a fixed destination label and whether Android accepted the request. Check the receiving app to confirm playback or display.
 
-Try **Try a public link → HarmonyOS integration** or **Local samples → PDF → Options → System tools → HarmonyOS integration**. **Huawei Open With** appears for a matching Android chooser or view request. **Huawei Share** requires a matching send request. Both always ask for confirmation. If absent, use **System open** or **System share**. Tests used stand-in recipients on Android 15. The two new actions need Huawei device testing.
+Use **Try a public link → HarmonyOS integration** or **Local samples → PDF → Options → System tools → HarmonyOS integration**. **Huawei Open With** appears for a matching Android chooser or view request. **Huawei Share** requires a matching send request. Both menu actions always ask for confirmation. If absent, use **System open** or **System share**. The dedicated Huawei Share activity did not match the tested requests on the owner's device.
 
 ### Individual selector entries
 
@@ -103,6 +114,7 @@ python3 tests/test4.py  # clears selector settings on the disposable emulator
 python3 tests/test5.py  # clears settings; expects no Huawei handlers
 python3 tests/test6.py  # clears settings; checks read-only access to all four samples
 python3 tests/test7.py  # clears settings; checks diagnostics and missing handlers
+python3 tests/test8.py  # clears settings; checks visibility controls and normal forwarding
 python3 tests/smoke.py
 ```
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test8
+
+- Added **Open in HarmonyOS** directly to the selector for matching Huawei chooser requests. Hold the button to pin, hide or prefer it per content type. **Selector actions** controls global visibility.
+- Added optional remembered consent for manual file taps. Links and preferred countdown prompts always require confirmation. App allowlists suppress the button. Huawei Preview remains separate.
+- Documented test7 device results for web links, JPEG, PDF and MP4. The test8 button was verified with Android emulator stand-ins.
+
 ## 2.0.0-test7
 
 - Added Handler checks for Huawei Open With, Huawei Share and Preview. The integration menu offers chooser and sharing actions only for matching standard Android requests. A local status records whether Android accepted the last direct launch.

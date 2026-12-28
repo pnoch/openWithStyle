@@ -230,6 +230,7 @@ public class HandlerListActivity extends Surface {
     }
 
     private String label(String pkg) {
+        if (HarmonyAction.TARGET.equals(pkg)) return HarmonyAction.TITLE + " · Confirm";
         try {
             return getPackageManager()
                     .getApplicationInfo(pkg, 0)
