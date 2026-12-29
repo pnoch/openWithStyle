@@ -52,7 +52,15 @@ final class Routing {
         authority = host + (parsed.getPort() < 0 ? "" : ":" + parsed.getPort());
         String path = parsed.getPath() == null ? "" : parsed.getPath();
         String name = displayName == null ? path.substring(path.lastIndexOf('/') + 1) : displayName;
-        ext = name.contains(".") ? lower(name.substring(name.lastIndexOf('.') + 1)) : "";
+        // A tag names a release page, even if it resembles a downloadable file.
+        boolean releasePage =
+                scope != 0
+                        && host.equals("github.com")
+                        && path.matches("/[^/]+/[^/]+/releases/tag/.+");
+        ext =
+                !releasePage && name.contains(".")
+                        ? lower(name.substring(name.lastIndexOf('.') + 1))
+                        : "";
         String supplied = lower(type).split(";", 2)[0].trim();
         boolean download =
                 (scheme.equals("http") || scheme.equals("https"))
@@ -73,7 +81,7 @@ final class Routing {
                         + (parsed.getRawPath() == null ? "" : parsed.getRawPath());
         preview = network ? authority + path : name;
         filename = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
-        group = download ? "Downloads" : classify(alias, scheme);
+        group = releasePage ? "Links" : download ? "Downloads" : classify(alias, scheme);
     }
 
     private static boolean local(String host) {

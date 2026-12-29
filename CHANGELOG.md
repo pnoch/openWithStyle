@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test18
+
+- Handle GitHub `/releases/tag/` pages across repositories using **Links** preferences. Direct APK downloads still use **Downloads**.
+- **Web links → Link handlers → GitHub release pages** is enabled by default. Use **Compare GitHub release handlers** to check Android's candidates without opening a page.
+- Install over test12 through test17 with the same preview key. The 33 existing intent filters remain unchanged. Android 15 emulator checks passed. Telegram routing on Huawei needs device confirmation.
+
 ## 2.0.0-test17
 
 - Register 19 HTTP(S) download extensions, including multi-dot GitHub release APK paths on Android 12+. Keep the 32 existing filters and add one download filter.

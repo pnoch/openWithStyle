@@ -2,6 +2,14 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test18: GitHub release pages
+
+Install [test18](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test18) over test12 through test17. **Web links → Link handlers → GitHub release pages** is on by default. It registers HTTP and HTTPS pages at `github.com/<owner>/<repo>/releases/tag/<tag>` for any repository. The switch works independently of **General web links** and **Download links**. Turning it off removes just this registration. Other handlers can still receive the link.
+
+For example, the [test17 release page](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test17) uses **Links** preferences. Version dots and file-like tag names do not trigger extension rules. Choose a browser or another compatible app to view the page. Direct APK assets under `/releases/download/` still use **Downloads**. Repository homepages, release lists and `/releases/latest` keep their existing handling.
+
+Android 15 emulator checks confirmed the dedicated path match and exact forwarding, including query parameters and fragments. Verified app links, Telegram's internal browser and device defaults may bypass the selector. If this happens, share just the URL to Open With Style. **Web links → Compare GitHub release handlers → Copy** reports Android's candidates for the fixed test17 page without opening it. Huawei device confirmation is pending.
+
 ## Test17: direct download links
 
 Install [test17](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test17) over test12 through test16. **Web links → Link handlers → Download links** is on by default. Tap a GitHub release APK link in Telegram and choose a compatible app, such as ADM or a browser. The chosen app handles the download. Open With Style does not fetch, verify or install the file.
@@ -196,6 +204,7 @@ python3 tests/test11.py # replaces emulator clipboard and checks the complete pa
 python3 tests/smoke.py
 python3 tests/test14.py # clears settings; checks link modes, temporary default, search and rules
 python3 tests/test17.py # resets registrations and checks download paths, delivery, isolation and APK report
+python3 tests/test18.py # resets registrations and checks release pages, switch isolation, forwarding and report
 # Run these two tests on a disposable emulator at 920x1600 and 320 dpi with default font scale.
 python3 tests/test15.py # clears settings, installs two temporary handlers and removes them
 python3 tests/test16.py # clears settings and exercises themes, accents, preview, names and pinned delivery

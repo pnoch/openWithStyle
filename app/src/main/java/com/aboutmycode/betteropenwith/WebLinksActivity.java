@@ -99,7 +99,13 @@ public final class WebLinksActivity extends Surface {
                 body,
                 button(
                         "Compare handlers",
-                        v -> check.compare(plain, web(sample.toString()), false)));
+                        v ->
+                                check.compare(
+                                        plain,
+                                        web(sample.toString()),
+                                        "MP4",
+                                        "Video type",
+                                        "video/mp4")));
         Uri apk =
                 Uri.parse(
                         "https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test16/OpenWithStyle-2.0.0-test16.apk");
@@ -111,7 +117,22 @@ public final class WebLinksActivity extends Surface {
                                 check.compare(
                                         new Intent(Intent.ACTION_VIEW, apk),
                                         web(apk.toString()),
-                                        true)));
+                                        "APK",
+                                        "APK type",
+                                        Routing.infer("apk"))));
+        Uri release =
+                Uri.parse("https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test17");
+        spaced(
+                body,
+                button(
+                        "Compare GitHub release handlers",
+                        v ->
+                                check.compare(
+                                        new Intent(Intent.ACTION_VIEW, release),
+                                        web(release.toString()),
+                                        "GitHub release",
+                                        "HTML type",
+                                        "text/html")));
         spaced(body, text("If links still skip the selector", 18, ink, true));
         body.addView(
                 text(

@@ -6,6 +6,25 @@ import org.junit.Test;
 
 public class RoutingTest {
     @Test
+    public void githubTagsArePagesEvenWhenTheTagLooksLikeAFile() {
+        String base = "https://github.com/pnoch/openWithStyle/releases/";
+        for (String tag :
+                new String[] {"v2.0.0-test17", "v1.2.apk", "beta/demo.mp4", "x.zip?x=1#assets"}) {
+            Routing page = new Routing(base + "tag/" + tag, null, null, null, 7);
+            assertEquals(tag, "Links", page.group);
+            assertEquals(tag, "", page.ext);
+            assertEquals(tag, "", page.mime);
+        }
+        assertEquals(
+                "Downloads",
+                new Routing(base + "download/v1.0/file.apk", null, null, null, 7).group);
+        assertEquals(
+                "Downloads",
+                new Routing("https://example.org/a/b/releases/tag/file.apk", null, null, null, 7)
+                        .group);
+    }
+
+    @Test
     public void downloadsHaveTheirOwnPreferencesOnlyForWebPaths() {
         for (String ext :
                 "apk xapk apkm apks zip rar 7z tar gz pdf docx xlsx pptx iso img exe msi dmg torrent"
@@ -145,7 +164,7 @@ public class RoutingTest {
         // Download URLs use the Downloads group. Local documents keep their own preferences.
         assertEquals("Word", new Routing("file:///file.docx", null, null, null, 22).group);
         assertEquals("Excel", new Routing("file:///file.xlsx", null, null, null, 22).group);
-        assertEquals("Presentations",new Routing("file:///file.pptx", null, null, null, 22).group);
+        assertEquals("Presentations", new Routing("file:///file.pptx", null, null, null, 22).group);
         assertEquals("APK", new Routing("file:///a.apk", null, null, null, 22).group);
         assertEquals(
                 "Video", new Routing("https://example.org/file.webm", null, null, null, 7).group);

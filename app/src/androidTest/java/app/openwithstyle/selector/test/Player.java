@@ -71,6 +71,10 @@ public class Player extends Activity {
         if (!i.hasExtra("fixture")) {
             if (Intent.ACTION_VIEW.equals(i.getAction())
                     && i.getType() == null
+                    && "https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test17?x=%2F&x=a+b#assets"
+                            .equals(i.getDataString())) v.setText("Exact page delivered");
+            if (Intent.ACTION_VIEW.equals(i.getAction())
+                    && i.getType() == null
                     && "https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test16/OpenWithStyle-2.0.0-test16.apk?x=%2F&x=a+b#part"
                             .equals(i.getDataString())) v.setText("Exact download delivered");
             if (Intent.ACTION_VIEW.equals(i.getAction())

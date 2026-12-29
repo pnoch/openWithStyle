@@ -11,13 +11,18 @@ import java.util.List;
 /** The package manager owns registration state. Only a requested receipt is saved locally. */
 final class LinkCheck {
     private static final String[] NAMES = {
-        "General web links", "Video extensions", "Typed video links", "Download links"
+        "General web links",
+        "Video extensions",
+        "Typed video links",
+        "Download links",
+        "GitHub release pages"
     };
     private static final String[] COMPONENTS = {
         SiteHandlerActivity.class.getName(),
         "com.aboutmycode.openwith.app.VideoFileHandlerActivity",
         "com.aboutmycode.openwith.app.VideoStreamHandlerActivity",
-        "com.aboutmycode.betteropenwith.DownloadLinkActivity"
+        "com.aboutmycode.betteropenwith.DownloadLinkActivity",
+        "com.aboutmycode.betteropenwith.GitHubReleaseActivity"
     };
     private static final long WINDOW = 300000L;
     private final Surface owner;
@@ -151,8 +156,8 @@ final class LinkCheck {
         body.addView(
                 owner.text(
                         "Video links only turns off general browsing and enables both video"
-                            + " entries. Download links keeps its own setting. Local files and"
-                            + " Share stay available.",
+                            + " entries. Download and GitHub switches stay unchanged. Local files"
+                            + " and Share stay available.",
                         14,
                         owner.ink,
                         false));
@@ -167,7 +172,7 @@ final class LinkCheck {
             // Enable both media handlers before turning off general browsing.
             for (int i = COMPONENTS.length - 1; i >= 0; i--) {
                 if (index >= 0 && i != index) continue;
-                if (index < 0 && !on && i == 3) continue;
+                if (index < 0 && !on && i > 2) continue;
                 boolean wanted = on || (index < 0 && i != 0);
                 if (enabled(i) == wanted) continue;
                 pm.setComponentEnabledSetting(
@@ -184,8 +189,7 @@ final class LinkCheck {
         refresh.run();
     }
 
-    void compare(Intent plain, Intent browser, boolean download) {
-        String format = download ? "APK" : "MP4";
+    void compare(Intent plain, Intent browser, String format, String typeLabel, String mime) {
         StringBuilder report =
                 new StringBuilder(
                         "Android query order for a synthetic "
@@ -219,10 +223,8 @@ final class LinkCheck {
         list(report, "Browser link", browser, PackageManager.MATCH_DEFAULT_ONLY);
         list(
                 report,
-                download ? "APK type" : "Video type",
-                new Intent(plain)
-                        .setDataAndType(
-                                plain.getData(), download ? Routing.infer("apk") : "video/mp4"),
+                typeLabel,
+                new Intent(plain).setDataAndType(plain.getData(), mime),
                 PackageManager.MATCH_DEFAULT_ONLY);
         if (Build.VERSION.SDK_INT >= 23)
             list(report, "Plain link · MATCH_ALL", plain, PackageManager.MATCH_ALL);
