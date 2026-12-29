@@ -438,6 +438,63 @@
                 android:value="21" />
         </activity-alias>
 
+        <activity-alias android:exported="true" android:name=".DownloadLinkActivity" android:targetActivity=".FileHandlerActivity">
+            <intent-filter tools:targetApi="31">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="*" />
+                <!-- Keep legacy globs in this same filter: older platforms ignore pathSuffix.
+                     Simple globs stop at the first dot, including dots in directory names. -->
+                <data android:pathPattern=".*\\.apk" />
+                <data android:pathPattern=".*\\..*\\.apk" />
+                <data android:pathPattern=".*\\..*\\..*\\.apk" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.apk" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.apk" />
+                <data android:pathPattern=".*\\.xapk" />
+                <data android:pathPattern=".*\\.apkm" />
+                <data android:pathPattern=".*\\.apks" />
+                <data android:pathPattern=".*\\.zip" />
+                <data android:pathPattern=".*\\.rar" />
+                <data android:pathPattern=".*\\.7z" />
+                <data android:pathPattern=".*\\.tar" />
+                <data android:pathPattern=".*\\.gz" />
+                <data android:pathPattern=".*\\..*\\.gz" />
+                <data android:pathPattern=".*\\.pdf" />
+                <data android:pathPattern=".*\\.docx" />
+                <data android:pathPattern=".*\\.xlsx" />
+                <data android:pathPattern=".*\\.pptx" />
+                <data android:pathPattern=".*\\.iso" />
+                <data android:pathPattern=".*\\.img" />
+                <data android:pathPattern=".*\\.exe" />
+                <data android:pathPattern=".*\\.msi" />
+                <data android:pathPattern=".*\\.dmg" />
+                <data android:pathPattern=".*\\.torrent" />
+                <!-- Android 12+ matches the final suffix regardless of earlier dots. -->
+                <data android:pathSuffix=".apk" />
+                <data android:pathSuffix=".xapk" />
+                <data android:pathSuffix=".apkm" />
+                <data android:pathSuffix=".apks" />
+                <data android:pathSuffix=".zip" />
+                <data android:pathSuffix=".rar" />
+                <data android:pathSuffix=".7z" />
+                <data android:pathSuffix=".tar" />
+                <data android:pathSuffix=".gz" />
+                <data android:pathSuffix=".pdf" />
+                <data android:pathSuffix=".docx" />
+                <data android:pathSuffix=".xlsx" />
+                <data android:pathSuffix=".pptx" />
+                <data android:pathSuffix=".iso" />
+                <data android:pathSuffix=".img" />
+                <data android:pathSuffix=".exe" />
+                <data android:pathSuffix=".msi" />
+                <data android:pathSuffix=".dmg" />
+                <data android:pathSuffix=".torrent" />
+            </intent-filter>
+            <meta-data android:name="id" android:value="7" />
+        </activity-alias>
         <activity-alias android:exported="true" android:name=".StreamActivity" android:targetActivity=".FileHandlerActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

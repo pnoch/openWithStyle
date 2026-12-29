@@ -70,6 +70,10 @@ public class Player extends Activity {
         }
         if (!i.hasExtra("fixture")) {
             if (Intent.ACTION_VIEW.equals(i.getAction())
+                    && i.getType() == null
+                    && "https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test16/OpenWithStyle-2.0.0-test16.apk?x=%2F&x=a+b#part"
+                            .equals(i.getDataString())) v.setText("Exact download delivered");
+            if (Intent.ACTION_VIEW.equals(i.getAction())
                     && Sender.URL.equals(i.getDataString())
                     && i.getType() == null) v.setText("Untyped URL delivered");
             if (Intent.ACTION_SEND.equals(i.getAction())

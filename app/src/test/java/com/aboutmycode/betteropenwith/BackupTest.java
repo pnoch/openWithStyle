@@ -19,6 +19,7 @@ public class BackupTest {
         input.put("Video/clearTiles", true);
         input.put("Video/iconFavorites", true);
         input.put("Video/slim", true);
+        input.put("Downloads/target", "example.downloader");
         input.put("Video/grid", false);
         input.put("Video/compact", true);
         input.put("Video/favoritesRow", true);

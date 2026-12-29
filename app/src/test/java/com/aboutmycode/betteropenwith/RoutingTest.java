@@ -6,6 +6,34 @@ import org.junit.Test;
 
 public class RoutingTest {
     @Test
+    public void downloadsHaveTheirOwnPreferencesOnlyForWebPaths() {
+        for (String ext :
+                "apk xapk apkm apks zip rar 7z tar gz pdf docx xlsx pptx iso img exe msi dmg torrent"
+                        .split(" ")) {
+            String path = "/releases/v2.0.0/file.name.2.0." + ext + "?a=.mp4#x";
+            Routing download = new Routing("https://example.org" + path, null, null, null, 7);
+            assertEquals(ext, "Downloads", download.group);
+            assertFalse(ext, download.mime.isEmpty());
+            assertNotEquals("Downloads", new Routing("file://" + path, null, null, null, 22).group);
+        }
+        assertEquals(
+                "Links",
+                new Routing("https://example.org/a.apk/view?url=.apk", null, null, null, 7).group);
+        assertEquals(
+                "Downloads",
+                new Routing(
+                                "http://example.org/App.APK",
+                                "application/octet-stream",
+                                null,
+                                null,
+                                22)
+                        .group);
+        assertEquals(
+                "Video",
+                new Routing("http://example.org/archive.zip/video.mp4", null, null, null, 4).group);
+    }
+
+    @Test
     public void offlineNetworkScope() {
         for (String host :
                 new String[] {
@@ -114,13 +142,10 @@ public class RoutingTest {
 
     @Test
     public void archiveAndDocumentVariants() {
-        assertEquals(
-                "Word", new Routing("https://example.org/file.docx", null, null, null, 7).group);
-        assertEquals(
-                "Excel", new Routing("https://example.org/file.xlsx", null, null, null, 7).group);
-        assertEquals(
-                "Presentations",
-                new Routing("https://example.org/file.pptx", null, null, null, 7).group);
+        // Download URLs use the Downloads group. Local documents keep their own preferences.
+        assertEquals("Word", new Routing("file:///file.docx", null, null, null, 22).group);
+        assertEquals("Excel", new Routing("file:///file.xlsx", null, null, null, 22).group);
+        assertEquals("Presentations",new Routing("file:///file.pptx", null, null, null, 22).group);
         assertEquals("APK", new Routing("file:///a.apk", null, null, null, 22).group);
         assertEquals(
                 "Video", new Routing("https://example.org/file.webm", null, null, null, 7).group);

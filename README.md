@@ -2,6 +2,17 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test17: direct download links
+
+Install [test17](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test17) over test12 through test16. **Web links → Link handlers → Download links** is on by default. Tap a GitHub release APK link in Telegram and choose a compatible app, such as ADM or a browser. The chosen app handles the download. Open With Style does not fetch, verify or install the file.
+
+- Supported HTTP(S) path endings: `apk`, `xapk`, `apkm`, `apks`, `zip`, `rar`, `7z`, `tar`, `gz`, `pdf`, `docx`, `xlsx`, `pptx`, `iso`, `img`, `exe`, `msi`, `dmg`, `torrent`. Android registration uses lowercase suffixes. Android 12+ supports multi-dot paths. On older versions the fallback covers single-dot paths, APK paths with up to five dots and two-dot gzip paths. Redirects, filenames in query strings and server headers are not inspected.
+- **Content type → Downloads** has separate favorites, hidden apps, layout and defaults. Supported web paths use this group even when received via a general, typed, PDF or Share entry. Local files keep their original categories. Existing matching rules take priority. Leave **Opening → Always ask** to choose each time. The original URL, query and fragment are forwarded intact.
+- The switch controls only the new untyped download registration. General web, PDF, MIME and Share handlers remain independent. **Video links only** leaves the download switch unchanged. **Restore defaults** enables all four switches. Registration switches are device settings outside the JSON backup.
+- If Telegram still offers ADM directly, leave **Always allow** unchecked. Use **Web links → Check next link**, tap the APK link again, then check the receipt. **Compare APK handlers → Copy** reports Android's query order for a fixed public GitHub release URL without opening it. The report contains no incoming URL. Telegram, verified links and system defaults can bypass the selector. As a fallback, share the URL alone to Open With Style.
+
+On Android 15 AOSP the test16 release path matched the new download handler ahead of the general web entry in a package-scoped query. Telegram interception on Huawei still needs device confirmation.
+
 ## Test16: customize the selector
 
 Install [test16](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test16) over test12 through test15. Your existing theme and layout stay selected.
@@ -180,10 +191,11 @@ python3 tests/test6.py  # clears settings; checks read-only access to all four s
 python3 tests/test7.py  # clears settings; checks diagnostics and missing handlers
 python3 tests/test8.py  # clears settings; checks visibility controls and normal forwarding
 python3 tests/test9.py  # also install upstream 1.4.16 first; clears settings and temporarily changes the browser role
-python3 tests/test10.py # clears settings, switches link handlers, restores all three and checks a synthetic receipt
+python3 tests/test10.py # clears settings, switches link handlers, restores defaults and checks a synthetic receipt
 python3 tests/test11.py # replaces emulator clipboard and checks the complete pasted report
 python3 tests/smoke.py
 python3 tests/test14.py # clears settings; checks link modes, temporary default, search and rules
+python3 tests/test17.py # resets registrations and checks download paths, delivery, isolation and APK report
 # Run these two tests on a disposable emulator at 920x1600 and 320 dpi with default font scale.
 python3 tests/test15.py # clears settings, installs two temporary handlers and removes them
 python3 tests/test16.py # clears settings and exercises themes, accents, preview, names and pinned delivery

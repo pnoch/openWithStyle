@@ -11,12 +11,13 @@ import java.util.List;
 /** The package manager owns registration state. Only a requested receipt is saved locally. */
 final class LinkCheck {
     private static final String[] NAMES = {
-        "General web links", "Video extensions", "Typed video links"
+        "General web links", "Video extensions", "Typed video links", "Download links"
     };
     private static final String[] COMPONENTS = {
         SiteHandlerActivity.class.getName(),
         "com.aboutmycode.openwith.app.VideoFileHandlerActivity",
-        "com.aboutmycode.openwith.app.VideoStreamHandlerActivity"
+        "com.aboutmycode.openwith.app.VideoStreamHandlerActivity",
+        "com.aboutmycode.betteropenwith.DownloadLinkActivity"
     };
     private static final long WINDOW = 300000L;
     private final Surface owner;
@@ -150,7 +151,8 @@ final class LinkCheck {
         body.addView(
                 owner.text(
                         "Video links only turns off general browsing and enables both video"
-                                + " entries. Local files, Share and other formats stay available.",
+                            + " entries. Download links keeps its own setting. Local files and"
+                            + " Share stay available.",
                         14,
                         owner.ink,
                         false));
@@ -165,6 +167,7 @@ final class LinkCheck {
             // Enable both media handlers before turning off general browsing.
             for (int i = COMPONENTS.length - 1; i >= 0; i--) {
                 if (index >= 0 && i != index) continue;
+                if (index < 0 && !on && i == 3) continue;
                 boolean wanted = on || (index < 0 && i != 0);
                 if (enabled(i) == wanted) continue;
                 pm.setComponentEnabledSetting(
@@ -181,10 +184,13 @@ final class LinkCheck {
         refresh.run();
     }
 
-    void compare(Intent plain, Intent browser) {
+    void compare(Intent plain, Intent browser, boolean download) {
+        String format = download ? "APK" : "MP4";
         StringBuilder report =
                 new StringBuilder(
-                        "Android query order for a synthetic MP4. Launch rules and the sender's"
+                        "Android query order for a synthetic "
+                                + format
+                                + ". Launch rules and the sender's"
                                 + " visible apps may differ. No link opened.\n");
         if (Build.VERSION.SDK_INT >= 30) {
             Intent telegram =
@@ -213,21 +219,23 @@ final class LinkCheck {
         list(report, "Browser link", browser, PackageManager.MATCH_DEFAULT_ONLY);
         list(
                 report,
-                "Video type",
-                new Intent(plain).setDataAndType(plain.getData(), "video/mp4"),
+                download ? "APK type" : "Video type",
+                new Intent(plain)
+                        .setDataAndType(
+                                plain.getData(), download ? Routing.infer("apk") : "video/mp4"),
                 PackageManager.MATCH_DEFAULT_ONLY);
         if (Build.VERSION.SDK_INT >= 23)
             list(report, "Plain link · MATCH_ALL", plain, PackageManager.MATCH_ALL);
         String text = report.toString();
         AlertDialog dialog =
                 new AlertDialog.Builder(owner)
-                        .setTitle("MP4 handlers")
+                        .setTitle(format + " handlers")
                         .setMessage(text)
                         .setNeutralButton("Copy", null)
                         .setPositiveButton("Close", null)
                         .show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
-                .setOnClickListener(v -> SystemTools.copyText(owner, "MP4 handlers", text));
+                .setOnClickListener(v -> SystemTools.copyText(owner, format + " handlers", text));
     }
 
     private void list(StringBuilder report, String title, Intent request, int flags) {

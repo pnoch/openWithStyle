@@ -33,7 +33,8 @@ final class Routing {
         "XML",
         "Archives",
         "Other",
-        "APK"
+        "APK",
+        "Downloads"
     };
 
     Routing(String uri, String type, String displayName, String caller, int alias) {
@@ -53,7 +54,12 @@ final class Routing {
         String name = displayName == null ? path.substring(path.lastIndexOf('/') + 1) : displayName;
         ext = name.contains(".") ? lower(name.substring(name.lastIndexOf('.') + 1)) : "";
         String supplied = lower(type).split(";", 2)[0].trim();
-        String inferred = infer(ext);
+        boolean download =
+                (scheme.equals("http") || scheme.equals("https"))
+                        && !host.isEmpty()
+                        && ext.matches(
+                                "apk|xapk|apkm|apks|zip|rar|7z|tar|gz|pdf|docx|xlsx|pptx|iso|img|exe|msi|dmg|torrent");
+        String inferred = download ? downloadType(ext) : infer(ext);
         mime =
                 supplied.isEmpty()
                                 || supplied.equals("application/octet-stream")
@@ -67,7 +73,7 @@ final class Routing {
                         + (parsed.getRawPath() == null ? "" : parsed.getRawPath());
         preview = network ? authority + path : name;
         filename = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
-        group = classify(alias, scheme);
+        group = download ? "Downloads" : classify(alias, scheme);
     }
 
     private static boolean local(String host) {
@@ -99,6 +105,29 @@ final class Routing {
 
     static String lower(String value) {
         return value == null ? "" : value.toLowerCase(Locale.US);
+    }
+
+    private static String downloadType(String ext) {
+        switch (ext) {
+            case "apkm":
+            case "apks":
+            case "xapk":
+                return "application/zip";
+            case "iso":
+                return "application/x-iso9660-image";
+            case "img":
+                return "application/octet-stream";
+            case "exe":
+                return "application/vnd.microsoft.portable-executable";
+            case "msi":
+                return "application/x-msi";
+            case "dmg":
+                return "application/x-apple-diskimage";
+            case "torrent":
+                return "application/x-bittorrent";
+            default:
+                return infer(ext);
+        }
     }
 
     static String infer(String ext) {

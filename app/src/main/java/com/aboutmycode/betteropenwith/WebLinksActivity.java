@@ -95,7 +95,23 @@ public final class WebLinksActivity extends Surface {
                         15,
                         ink,
                         false));
-        spaced(body, button("Compare handlers", v -> check.compare(plain, web(sample.toString()))));
+        spaced(
+                body,
+                button(
+                        "Compare handlers",
+                        v -> check.compare(plain, web(sample.toString()), false)));
+        Uri apk =
+                Uri.parse(
+                        "https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test16/OpenWithStyle-2.0.0-test16.apk");
+        spaced(
+                body,
+                button(
+                        "Compare APK handlers",
+                        v ->
+                                check.compare(
+                                        new Intent(Intent.ACTION_VIEW, apk),
+                                        web(apk.toString()),
+                                        true)));
         spaced(body, text("If links still skip the selector", 18, ink, true));
         body.addView(
                 text(

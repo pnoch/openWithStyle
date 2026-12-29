@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test17
+
+- Register 19 HTTP(S) download extensions, including multi-dot GitHub release APK paths on Android 12+. Keep the 32 existing filters and add one download filter.
+- Use **Content type → Downloads** for independent preferences. **Web links → Link handlers → Download links** is enabled by default. The selected app handles the download.
+- Add **Web links → Compare APK handlers** and a download receipt in **Check next link**. Android 15 emulator checks passed. Telegram routing on Huawei needs device confirmation.
+- Install over test12 through test16 with the same preview signing key. No additional permissions.
+
 ## 2.0.0-test16
 
 - Add AMOLED black and HarmonyOS-inspired themes, accent presets and custom hex colors.
