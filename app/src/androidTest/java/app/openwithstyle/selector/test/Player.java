@@ -18,6 +18,29 @@ public class Player extends Activity {
         }
         TextView v = new TextView(this);
         v.setText("Invalid request");
+        if (i.getData() != null
+                && "app.openwithstyle.selector.stream".equals(i.getData().getAuthority())) {
+            try (android.os.ParcelFileDescriptor fd =
+                            getContentResolver().openFileDescriptor(i.getData(), "r");
+                    java.io.FileInputStream in =
+                            new java.io.FileInputStream(fd.getFileDescriptor());
+                    android.database.Cursor cursor =
+                            getContentResolver().query(i.getData(), null, null, null, null)) {
+                if (!cursor.moveToFirst()
+                        || cursor.getLong(cursor.getColumnIndexOrThrow("_size")) != 2510000
+                        || !"video/mp4".equals(i.getType())
+                        || (i.getFlags() & 3) != 1
+                        || i.getDataString().contains("signature")
+                        || i.getData().getQuery() != null) throw new java.io.IOException();
+                for (int offset : new int[] {0, 2509999, 1025}) {
+                    in.getChannel().position(offset);
+                    if (in.read() != offset % 251) throw new java.io.IOException();
+                }
+                v.setText("Seekable stream verified");
+            } catch (Exception failure) {
+                v.setText(failure.getClass().getSimpleName());
+            }
+        }
         if (Intent.ACTION_CHOOSER.equals(i.getAction())) {
             Intent inner = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (inner != null

@@ -32,6 +32,7 @@ public class FileHandlerActivity extends Surface {
     private boolean quickInOptions;
     private boolean ignoreSite;
     private boolean expanded;
+    android.app.Dialog pendingStream;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -112,6 +113,10 @@ public class FileHandlerActivity extends Surface {
     @Override
     protected void onPause() {
         resumed = false;
+        if (pendingStream != null) {
+            pendingStream.cancel();
+            pendingStream = null;
+        }
         stopTimer();
         super.onPause();
     }

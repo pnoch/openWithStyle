@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test22
+
+- The optional **streaming APK** adds **Apps → Stream to Huawei Preview** for direct MP4, WebM and MKV links on Android 8+. It requires Internet permission, a matching local Preview handler and a server supporting byte ranges. Confirm the server before streaming. HTTP is unencrypted. Redirects are blocked.
+- Preview receives a temporary read-only content URI. The original URL stays out of the URI and the app writes no video file. The session lasts up to four hours, ends on process death and is replaced by the next stream.
+- The standard APK still requests zero permissions. Both builds retain the application ID, signing certificate and 34 intent filters. They replace each other in place.
+- Tested random access with a simulated Preview on Android 15. Playback on HarmonyOS needs device confirmation.
+
 ## 2.0.0-test21
 
 - Tap **Apps** beside **Open in HarmonyOS** with matching Huawei entries enabled, or use **Options → HarmonyOS apps**. The blue button keeps its existing behavior.

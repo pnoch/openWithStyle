@@ -1,5 +1,5 @@
 """Disposable AOSP emulator only. Simulate local-only, typed and untyped Preview."""
-import os, subprocess, tempfile, zipfile
+import os, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 from smoke import pkg, shell, shown, start, send, tap
 
@@ -26,7 +26,7 @@ def install(mode):
         <intent-filter><action android:name="android.intent.action.CHOOSER"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity-alias>
         <activity-alias android:name="com.huawei.HwPreviewCustomSchemeEntryActivity" android:targetActivity="{player}" android:exported="true">
         <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/>
-        <data android:scheme="content" android:mimeType="application/pdf"/></intent-filter>{extra}</activity-alias></application></manifest>''')
+        <data android:scheme="content" android:mimeType="application/pdf"/><data android:scheme="content" android:mimeType="video/mp4"/></intent-filter>{extra}</activity-alias></application></manifest>''')
         subprocess.run([tools/'aapt','package','-M',manifest,'-I',sdk/'platforms/android-31/android.jar','-F',apk],check=True)
         with zipfile.ZipFile('app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk') as src, zipfile.ZipFile(apk,'a') as dst:
             dst.writestr('classes.dex',src.read('classes.dex'))
@@ -42,6 +42,10 @@ tap('Show matching Huawei entries')
 tap('DONE')
 try:
     install('local')
+    if '--stream' in sys.argv:
+        from stream_check import check
+        check()
+        sys.exit(0)
     send()
     assert 'Huawei Preview' not in shown()
     tap('Options')

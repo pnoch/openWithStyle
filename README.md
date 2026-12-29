@@ -2,6 +2,18 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test22: stream to Huawei Preview
+
+[Test22](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test22) has two APKs. Install **OpenWithStyle-2.0.0-test22-streaming.apk** for this experiment. The standard **OpenWithStyle-2.0.0-test22.apk** requests zero permissions and excludes the streaming implementation. Both use the same package, version code and preview key. Install either over test12 through test21. They replace each other and share settings. Install the standard test22 APK again to remove Internet access.
+
+1. On Android 8 or newer, enable **HarmonyOS integration → Enable system tools** and **Huawei entries → Show matching Huawei entries**.
+2. Open a trusted direct MP4 link and tap **Apps** beside the blue button, or **Options → HarmonyOS apps**. Tap **Stream to Huawei Preview**. The option requires a matching local Preview handler. Hidden apps and app allowlists still apply.
+3. Check the server and port, then tap **Stream**. Prefer HTTPS. HTTP is supported for private servers and exposes tokens and video to network observers. Only confirm a server you recognize. The app checks a single byte and opens Preview if the server returns a valid range. Cancelling the dialog before confirmation sends nothing. Cancelling an in-progress check prevents launch but the request may already have reached the server.
+
+The streaming build requests `android.permission.INTERNET` and permits HTTP. The bridge contacts the selected server only after confirmation. Each request uses the original path and query, including signed parameters. URL fragments stay on the device. Preview receives an opaque `content://` URI with temporary read access to the video. The app keeps the source URL in memory and caches up to 512 KiB per open descriptor, with four descriptors maximum. It creates no video file. Preview may read or copy the entire video. Repeated seeks can use extra data. A new stream replaces the previous one. The session expires after four hours or ends when the process stops. Force-stop Open With Style to end it immediately.
+
+Supported inputs are direct MP4, WebM and MKV files with a known video type, byte-range support (`206 Partial Content` with a total size), and no redirects. Playlists, login pages, embedded credentials and servers requiring app-specific cookies or headers are unsupported. Expired links, network failures and Android process termination can interrupt playback. The Android 15 emulator test uses a simulated Preview reading and seeking through a local HTTP server. Real Huawei playback and support for Android proxy file descriptors in the compatibility environment remain unverified.
+
 ## Test21: choose a Huawei app
 
 Install [test21](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test21) over test12 through test20. In **HarmonyOS integration**, enable system tools. Under **Huawei entries**, turn on **Show matching Huawei entries**.
@@ -163,7 +175,7 @@ System tools start disabled. If you enabled them in test3, the selector now show
 3. For an actual HTTP(S), RTSP(S), RTMP or `content://` VIEW request use **Options → System tools**. These manual actions bypass the selector's hidden-app and rule filters. Opening sends the original URI and supplied type. Sharing sends plain text for URLs or a read-only stream for content. No arbitrary incoming extras are copied. File access may not cross environments. On Android API 24+ the chooser is asked to exclude both selector packages. The return marker guards against recursion.
 4. **Copy original URL** includes all parameters. The app marks the clipboard sensitive on API 24+ but other software may still read it. Use only with trusted recipients. For **Add shortcut**, use the target app's documented custom scheme, e.g. `player://open?url={url}`. The example is illustrative. One percent-encoded URL replaces `{url}` in a path or query. A prefix ending in `/` or `=` can omit the placeholder. Any app can register a scheme. Confirm the destination before sending sensitive links. Shortcuts and opt-in are local and excluded from settings backups.
 
-The app requests no new permissions. An Android package visibility query for text sharing supports diagnostics. Android and the receiving app may process URLs, previews or files outside the selector. Normal direct forwarding remains independent of these tools.
+The standard APK requests no permissions. An Android package visibility query for text sharing supports diagnostics. Android and the receiving app may process URLs, previews or files outside the selector. Normal direct forwarding remains independent of these tools.
 
 ## Use
 
@@ -193,7 +205,7 @@ Install the preview APK and open **Open With Style** to configure it. When anoth
 
 Forwarding clones the incoming Intent, clears package/component/selector restrictions, addresses the selected activity, and keeps the original URI, extras, ClipData and grants. Only supplemental matches may change the MIME type. A security failure retries within the same package. A marker rejects returned intents and a short cooldown suppresses immediate repeated automatic launches. Apps that build fresh intents and discard extras can still return to the chooser.
 
-**Requested permissions: none.** No Internet, storage, installed-app inventory permission, usage access, root or background service. Manifest `queries` allow discovery of relevant handlers under Android package visibility rules. The app picker reads OS-visible apps locally. Content access relies on a sender-provided URI grant. The legacy `file://` workaround cannot grant file access. No analytics, crash sender or app logging. Cloud backup and preference transfer are disabled. Android itself and recipient apps control their own logging and network access.
+**Requested permissions: none for standard, Internet only for streaming.** Neither build requires storage, installed-app inventory permission, usage access, root or a background service. Manifest `queries` allow discovery of relevant handlers under Android package visibility rules. The app picker reads OS-visible apps locally. Content access relies on a sender-provided URI grant. The legacy `file://` workaround cannot grant file access. No analytics, crash sender or app logging. Cloud backup and preference transfer are disabled. Android itself and recipient apps control their own logging and network access.
 
 ## Build and verify
 
@@ -202,8 +214,9 @@ Use Linux, JDK 17 and the Android SDK with accepted licenses. Set `JAVA_HOME` to
 ```sh
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
 sdkmanager 'platforms;android-31' 'build-tools;30.0.3' 'build-tools;35.0.0' 'platform-tools'
-bash gradlew --no-daemon clean :app:testDebugUnitTest :app:lintDebug :app:assemblePreview :app:assembleDebugAndroidTest
+bash gradlew --no-daemon clean :app:test :app:lintDebug :app:lintStreaming :app:assemblePreview :app:assembleStreaming :app:assembleDebugAndroidTest
 apk=app/build/outputs/apk/preview/app-preview.apk
+# For the optional network build, use apk=app/build/outputs/apk/streaming/app-streaming.apk
 apksigner verify --verbose "$apk"
 aapt dump permissions "$apk"
 sha256sum "$apk"
@@ -236,6 +249,10 @@ python3 tests/test18.py # resets registrations and checks release pages, switch 
 python3 tests/test19.py # clears settings and checks quick access, website precedence, hiding and allowlists
 python3 tests/test20.py # 1080x2400 at 320 dpi, clears settings and checks selector controls, clipboard and rule warnings
 python3 tests/test21.py # same size, fresh AOSP only; clears settings, installs and removes a simulated Huawei framework
+# For test22, use the streaming APK on a fresh AOSP emulator. The test uses 10.0.2.2 to reach a loopback HTTP server on the host.
+adb install -r app/build/outputs/apk/streaming/app-streaming.apk
+python3 tests/test21.py --stream
+adb install -r app/build/outputs/apk/preview/app-preview.apk
 # Run these two tests on a disposable emulator at 920x1600 and 320 dpi with default font scale.
 python3 tests/test15.py # clears settings, installs two temporary handlers and removes them
 python3 tests/test16.py # clears settings and exercises themes, accents, preview, names and pinned delivery

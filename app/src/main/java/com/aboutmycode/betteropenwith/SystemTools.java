@@ -245,7 +245,17 @@ final class SystemTools {
                 options.put(entry.title, match.getValue());
         }
         String title = "HarmonyOS apps";
-        if (videoLink() && !matches.containsKey(HuaweiEntry.PREVIEW.key))
+        Runnable stream = null;
+        if (videoLink()
+                && activity instanceof FileHandlerActivity
+                && !choices.flag("hidden:" + HuaweiEntry.PREVIEW.key)
+                && !choices.flag("hidden:" + HuaweiEntry.FRAMEWORK)) {
+            stream = StreamBridge.action((FileHandlerActivity) activity, uri, item.mime);
+            if (stream != null) options.put("Stream to Huawei Preview", stream);
+        }
+        if (stream != null && !matches.containsKey(HuaweiEntry.PREVIEW.key))
+            title += "\nPreview needs a local URI";
+        else if (videoLink() && !matches.containsKey(HuaweiEntry.PREVIEW.key))
             title += "\nPreview unavailable for this link";
         else if (options.isEmpty()) title += "\nNo matching apps visible";
         options.put("Handler checks", () -> HuaweiChecks.show(activity));
