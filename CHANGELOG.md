@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test19
+
+- Hold an Android app and choose **Quick access** to save a website preference, assign a browser or download shortcut, or organize apps into named groups.
+- Website preferences apply to the exact scheme, host, explicit port and content type. Existing rules take priority. Shortcuts and groups respect hidden apps and allowlists.
+- Install over test12 through test18. All 34 intent filters and the preview signing key are unchanged. Android 15 emulator checks passed. Huawei device validation is pending.
+
 ## 2.0.0-test18
 
 - Handle GitHub `/releases/tag/` pages across repositories using **Links** preferences. Direct APK downloads still use **Downloads**.

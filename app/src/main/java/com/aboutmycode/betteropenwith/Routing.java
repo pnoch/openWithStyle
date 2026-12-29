@@ -8,7 +8,7 @@ import java.util.Locale;
 final class Routing {
     static final String[] SCOPES = {"Any network or file", "LAN", "Internet"};
     final int scope;
-    final String host, authority, patternInput, ext, mime, group, preview, caller, filename;
+    final String host, authority, origin, patternInput, ext, mime, group, preview, caller, filename;
     static final String[] TYPES = {
         "Other",
         "PDF",
@@ -50,6 +50,14 @@ final class Routing {
         host = lower(parsed.getHost());
         scope = !scheme.matches("https?") || host.isEmpty() ? 0 : local(host) ? 1 : 2;
         authority = host + (parsed.getPort() < 0 ? "" : ":" + parsed.getPort());
+        // Do not derive automatic destinations from credentials or ambiguous authorities.
+        origin =
+                scope != 0
+                                && parsed.getRawUserInfo() == null
+                                && parsed.getPort() <= 65535
+                                && authority.equalsIgnoreCase(parsed.getRawAuthority())
+                        ? scheme + "://" + authority
+                        : "";
         String path = parsed.getPath() == null ? "" : parsed.getPath();
         String name = displayName == null ? path.substring(path.lastIndexOf('/') + 1) : displayName;
         // A tag names a release page, even if it resembles a downloadable file.

@@ -26,8 +26,9 @@ final class SettingsBackup {
         new AlertDialog.Builder(activity)
                 .setTitle("Settings backup")
                 .setMessage(
-                        "Save an unencrypted JSON file locally. It includes private rule hosts, app"
-                                + " names and usage counts. Only import files you trust.")
+                        "Save an unencrypted JSON file locally. It includes saved websites, rules,"
+                            + " shortcuts, groups, app names and usage counts. Only import files"
+                            + " you trust.")
                 .setPositiveButton("Export", (d, i) -> pick(EXPORT))
                 .setNeutralButton("Import", (d, i) -> pick(IMPORT))
                 .setNegativeButton("Cancel", null)
@@ -105,8 +106,8 @@ final class SettingsBackup {
         new AlertDialog.Builder(activity)
                 .setTitle("Replace current settings?")
                 .setMessage(
-                        "This replaces all rules and preferences. Imported rules may automatically"
-                                + " open links in other apps.")
+                        "This replaces all rules and preferences. Imported website preferences and"
+                                + " rules may automatically open links in other apps.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(
                         "Replace",

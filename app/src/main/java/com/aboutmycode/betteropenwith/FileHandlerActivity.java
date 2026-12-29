@@ -28,12 +28,16 @@ public class FileHandlerActivity extends Surface {
     private final Set<String> selected = new HashSet<>();
     private boolean editing, bypass, compact;
     private SelectorStyle style;
+    private QuickAccess quick;
+    private boolean quickInOptions;
+    private boolean ignoreSite;
 
     @Override
     protected void onCreate(Bundle state) {
         theme(true);
         super.onCreate(state);
         bypass = state != null && state.getBoolean("bypass");
+        ignoreSite = state != null && state.getBoolean("ignoreSite");
         suspended =
                 state != null
                         || lastLaunch > 0 && SystemClock.elapsedRealtime() - lastLaunch < 2500;
@@ -181,7 +185,14 @@ public class FileHandlerActivity extends Surface {
         if (SampleProvider.isSample(getIntent().getData())) suspended = true;
         JSONObject rule = bypass ? null : choices.match(item);
         int action = rule == null ? 1 : rule.optInt("action");
-        String target = rule == null ? choices.effectiveTarget() : rule.optString("apps");
+        String website =
+                rule == null && !bypass && !ignoreSite && resolver.webLink()
+                        ? choices.website(item)
+                        : "";
+        String target =
+                rule != null
+                        ? rule.optString("apps")
+                        : !website.isEmpty() ? website : choices.effectiveTarget();
         List<String> allowed = Arrays.asList(target.split(","));
         visible.clear();
         SystemTools tools =
@@ -219,6 +230,21 @@ public class FileHandlerActivity extends Surface {
                     return label(a).compareToIgnoreCase(label(b));
                 });
         boolean grid = choices.grid();
+        Map<String, String> eligible = new LinkedHashMap<>();
+        for (String pkg : visible)
+            if (!entries.containsKey(pkg) && resolver.targets.containsKey(pkg))
+                eligible.put(pkg, label(pkg));
+        quick =
+                new QuickAccess(
+                        this,
+                        choices,
+                        item,
+                        resolver.webLink(),
+                        eligible,
+                        picked -> open(picked.iterator().next()),
+                        this::stopTimer,
+                        this::render);
+        quickInOptions = false;
         style = new SelectorStyle(this, choices, editing);
         compact = style.compact;
         int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(20), dp(560));
@@ -247,7 +273,11 @@ public class FileHandlerActivity extends Surface {
                                 : item.group
                                         + (bypass
                                                 ? "  ·  Rule ignored once"
-                                                : rule == null ? "" : "  ·  Rule applied")
+                                                : rule != null
+                                                        ? "  ·  Rule applied"
+                                                        : !website.isEmpty()
+                                                                ? "  ·  Website preference"
+                                                                : "")
                                         + "  ·  "
                                         + visible.size()
                                         + (visible.size() == 1 ? " app" : " apps"),
@@ -309,6 +339,12 @@ public class FileHandlerActivity extends Surface {
                                     (showActions ? 322 : 250)
                                             + (harmony == null || harmonyTile ? 0 : 56));
             int stripHeight = style.stripHeight;
+            View shortcuts = editing ? null : quick.bar();
+            quickInOptions = shortcuts != null && room < cellHeight + dp(56);
+            if (shortcuts != null && !quickInOptions) {
+                sheet.addView(shortcuts, -1, dp(52));
+                room -= dp(52);
+            }
             int pinned = 0;
             if (!editing
                     && choices.flag("favoritesRow")
@@ -410,8 +446,11 @@ public class FileHandlerActivity extends Surface {
                         if (preferHarmony) {
                             stopTimer();
                             harmony.prompt();
-                        } else if (rule != null || target.equals(choices.effectiveTarget()))
-                            open(target);
+                        } else if (rule != null
+                                || target.equals(
+                                        website.isEmpty()
+                                                ? choices.effectiveTarget()
+                                                : choices.website(item))) open(target);
                         else stopTimer();
                     };
             int seconds = choices.prefs.getInt(choices.prefix + "delay", 3);
@@ -534,6 +573,7 @@ public class FileHandlerActivity extends Surface {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("bypass", bypass);
+        state.putBoolean("ignoreSite", ignoreSite);
         super.onSaveInstanceState(state);
     }
 
@@ -625,6 +665,7 @@ public class FileHandlerActivity extends Surface {
         actions.add("Hide for " + item.group);
         HuaweiEntry entry = HuaweiEntry.find(pkg);
         actions.add(entry == null ? "Auto-open for " + item.group : "Change name or icon");
+        if (entry == null) actions.add("Quick access");
         if (index > 0) actions.add("Move earlier");
         if (index + 1 < visible.size()) actions.add("Move later");
         if (entry == null) {
@@ -651,7 +692,8 @@ public class FileHandlerActivity extends Surface {
                                         .edit()
                                         .putString(choices.prefix + "target", pkg)
                                         .apply();
-                            } else if (actions.get(i).equals("Rename app")) rename(pkg);
+                            } else if (actions.get(i).equals("Quick access")) quick.configure(pkg);
+                            else if (actions.get(i).equals("Rename app")) rename(pkg);
                             else if (actions.get(i).equals("Opening mode"))
                                 new AlertDialog.Builder(this)
                                         .setTitle(label(pkg) + " · " + item.group + " links")
@@ -753,6 +795,7 @@ public class FileHandlerActivity extends Surface {
         stopTimer();
         Map<String, Runnable> actions = new LinkedHashMap<>();
         actions.put("Edit apps", () -> editing = true);
+        if (quickInOptions) actions.put("Quick access", quick::show);
         if (!visible.isEmpty()) actions.put("Search apps", this::searchApps);
         actions.put(compact ? "Standard mode" : "Compact mode", () -> choices.toggle("compact"));
         if (SystemTools.enabled(this, getIntent()))
@@ -762,6 +805,8 @@ public class FileHandlerActivity extends Surface {
         actions.put("Create rule", () -> quickRule(""));
         if (!bypass && choices.match(item) != null)
             actions.put("Ignore rule once", () -> bypass = true);
+        else if (!bypass && !ignoreSite && !choices.website(item).isEmpty())
+            actions.put("Ignore website once", () -> ignoreSite = true);
         actions.put("Hidden apps", () -> hiddenApps(choices, this::render));
         actions.put(
                 "Always ask",

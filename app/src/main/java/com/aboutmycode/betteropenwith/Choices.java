@@ -31,6 +31,7 @@ final class Choices {
     final String prefix;
     final List<String> order = new ArrayList<>();
     final List<JSONObject> rules = new ArrayList<>();
+    static final String BROWSER = "shortcut:browser", DOWNLOAD = "shortcut:download";
 
     Choices(Context context, String group) {
         prefs = context.getSharedPreferences("selector", Context.MODE_PRIVATE);
@@ -126,6 +127,24 @@ final class Choices {
     String effectiveTarget() {
         String pkg = temporaryTarget();
         return pkg.isEmpty() ? target() : pkg;
+    }
+
+    String website(Routing item) {
+        return item.origin.isEmpty()
+                ? ""
+                : prefs.getString(item.group + "/site:" + item.origin, "");
+    }
+
+    Map<String, String> named(String start) {
+        Map<String, String> result = new TreeMap<>();
+        for (Map.Entry<String, ?> e : prefs.getAll().entrySet())
+            if (e.getKey().startsWith(start))
+                result.put(e.getKey().substring(start.length()), (String) e.getValue());
+        return result;
+    }
+
+    static boolean validGroup(String name) {
+        return validName(name) && name.equals(name.trim()) && !name.contains("/");
     }
 
     int mode(String pkg) {

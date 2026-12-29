@@ -2,6 +2,16 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test19: quick access
+
+Install [test19](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test19) over test12 through test18. The new features are off until you configure them. Hold an Android app in the selector and choose **Quick access**.
+
+- **Use for this website** saves an automatic choice for the current content type, scheme, exact host and explicit port. For example, a browser saved for GitHub **Links** does not take over GitHub **Downloads**. The preference stores no path, query or fragment. URLs with embedded credentials are ineligible. Routing rules win, followed by website preferences, temporary defaults and then normal defaults. Hidden or unavailable targets leave the selector open. The normal countdown and shared-link safeguards still apply. Cancel a countdown and choose **Options → Ignore website once** to bypass the preference for one request.
+- **Download shortcut** and **Browser shortcut** each pin a single Android app for HTTP(S) links. For example, assign ADM to Download and Firefox to Browse. These shortcuts use the same URL, grants and opening mode as tapping the app itself. The receiving app decides what to do. Open With Style never downloads the file itself.
+- **App groups** lets an app belong to Players, Browsers, Downloaders or groups you name. Tap a group above the grid to choose a member. Scroll the row sideways for more choices. On short screens open **Options → Quick access**. Groups and shortcuts apply across types and show only compatible, visible Android apps allowed by the active rule.
+
+In launcher settings, **Quick access** manages both shortcuts, group membership and the selected content type's website preferences. The offline rule tester also reports a matching website preference when no rule wins. JSON backups include these choices and website addresses. Keep backups private.
+
 ## Test18: GitHub release pages
 
 Install [test18](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test18) over test12 through test17. **Web links → Link handlers → GitHub release pages** is on by default. It registers HTTP and HTTPS pages at `github.com/<owner>/<repo>/releases/tag/<tag>` for any repository. The switch works independently of **General web links** and **Download links**. Turning it off removes just this registration. Other handlers can still receive the link.
@@ -205,6 +215,7 @@ python3 tests/smoke.py
 python3 tests/test14.py # clears settings; checks link modes, temporary default, search and rules
 python3 tests/test17.py # resets registrations and checks download paths, delivery, isolation and APK report
 python3 tests/test18.py # resets registrations and checks release pages, switch isolation, forwarding and report
+python3 tests/test19.py # clears settings and checks quick access, website precedence, hiding and allowlists
 # Run these two tests on a disposable emulator at 920x1600 and 320 dpi with default font scale.
 python3 tests/test15.py # clears settings, installs two temporary handlers and removes them
 python3 tests/test16.py # clears settings and exercises themes, accents, preview, names and pinned delivery

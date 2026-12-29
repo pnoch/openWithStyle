@@ -28,6 +28,12 @@ final class Backup {
                 JSONArray rules = settings.getJSONArray(key);
                 for (int i = 0; i < rules.length(); i++) validateRule(rules.getJSONObject(i));
                 value = rules.toString();
+            } else if (key.equals(Choices.BROWSER) || key.equals(Choices.DOWNLOAD)) {
+                require(value instanceof String);
+                packages((String) value, true);
+            } else if (key.startsWith("group:")) {
+                require(Choices.validGroup(key.substring(6)) && value instanceof String);
+                packages((String) value, false);
             } else if (key.equals("theme")) range(value, 4);
             else if (key.equals("accent"))
                 require(value instanceof String && ((String) value).matches("[0-9a-fA-F]{6}"));
@@ -41,7 +47,17 @@ final class Backup {
                 if (field.matches("grid|compact|favoritesRow|iconFavorites|clearTiles|slim")
                         || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
-                else if (field.matches("(count|time):[a-zA-Z0-9_.]+")) {
+                else if (field.startsWith("site:")) {
+                    String origin = field.substring(5);
+                    require(
+                            value instanceof String
+                                    && !origin.isEmpty()
+                                    && origin.length() <= 512
+                                    && origin.equals(
+                                            new Routing(origin, null, null, null, 7).origin));
+                    packages((String) value, true);
+                    require(!HarmonyAction.TARGET.equals(value));
+                } else if (field.matches("(count|time):[a-zA-Z0-9_.]+")) {
                     require(
                             (value instanceof Integer || value instanceof Long)
                                     && ((Number) value).longValue() >= 0);

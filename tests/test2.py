@@ -87,8 +87,12 @@ elif sys.argv[1] == 'theme':
     print('Live theme changes passed')
 elif sys.argv[1] == 'backup':
     # Run after check, in a fresh read-only emulator with no previous export.
-    start()
-    tap('Settings backup')
+    def open_backup():
+        start()
+        if 'Settings backup' not in shown():
+            shell('input','swipe','420','1250','420','380','320')
+        tap('Settings backup')
+    open_backup()
     tap('EXPORT')
     tap('SAVE')
     assert 'Content preferences' in shown()
@@ -96,8 +100,7 @@ elif sys.argv[1] == 'backup':
     assert len(data['rules']) == 1 and 'signature=' not in str(data)
     assert data['Video/compact'] and data['Video/favoritesRow'] and data['Video/sort']==4
     assert 'Success' in shell('pm','clear',pkg)
-    start()
-    tap('Settings backup')
+    open_backup()
     tap('IMPORT')
     tap('OpenWithStyle.json')
     tap('REPLACE')

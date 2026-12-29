@@ -36,6 +36,7 @@ public class HandlerListActivity extends Surface {
         else if (state != null && state.getInt("page") == 1) rules();
         else if (state != null && state.getInt("page") == 3) appearance();
         else if (state != null && state.getInt("page") == 4) stylePage();
+        else if (state != null && state.getInt("page") == 5) quickAccess();
         else home();
     }
 
@@ -51,7 +52,7 @@ public class HandlerListActivity extends Surface {
         if (this instanceof QuickRuleActivity) finish();
         else if (page == 2) rules();
         else if (page == 4) appearance();
-        else if (page == 1 || page == 3) home();
+        else if (page == 1 || page == 3 || page == 5) home();
         else super.onBackPressed();
     }
 
@@ -145,7 +146,7 @@ public class HandlerListActivity extends Surface {
         layoutToggle("Icon-only favorites", "iconFavorites");
         hint(
                 "Accent color applies to all types. Icon-only favorites turns on the favorites row."
-                    + " Sample apps are for preview only.");
+                        + " Sample apps are for preview only.");
     }
 
     private void accentPicker() {
@@ -247,6 +248,7 @@ public class HandlerListActivity extends Surface {
                             .show();
                 });
         row("Layout and preview", choices.grid() ? "Grid" : "List", this::appearance);
+        row("Quick access", "Sites and apps", this::quickAccess);
         if (!choices.temporaryTarget().isEmpty())
             row(
                     "Clear temporary default",
@@ -326,6 +328,86 @@ public class HandlerListActivity extends Surface {
                                         .setMessage(getString(R.string.license))
                                         .setPositiveButton("Close", null)
                                         .show()));
+    }
+
+    private void quickAccess() {
+        screen(5, "Quick access");
+        hint(
+                "Hold an app in the selector and choose Quick access to save it for a website or"
+                        + " add it to a group. Only visible, compatible apps appear.");
+        spaced(body, text("Web shortcuts · all types", 18, accent, true));
+        shortcut("Download shortcut", Choices.DOWNLOAD);
+        shortcut("Browser shortcut", Choices.BROWSER);
+        spaced(body, text("App groups · all types", 18, accent, true));
+        Map<String, String> groups = choices.named("group:");
+        if (groups.isEmpty()) hint("No groups yet");
+        for (Map.Entry<String, String> entry : groups.entrySet()) {
+            String name = entry.getKey(), members = entry.getValue();
+            row(
+                    name,
+                    Integer.toString(members.split(",").length),
+                    () -> {
+                        new AlertDialog.Builder(this)
+                                .setTitle(name)
+                                .setItems(
+                                        new String[] {"Edit members", "Delete group"},
+                                        (dialog, i) -> {
+                                            if (i == 0)
+                                                apps(
+                                                        members,
+                                                        true,
+                                                        value ->
+                                                                saveAccess("group:" + name, value));
+                                            else removeAccess("group:" + name, name);
+                                        })
+                                .show();
+                    });
+        }
+        spaced(body, text("Website preferences · " + group, 18, accent, true));
+        hint("Rules take priority. Tap a site to remove its automatic choice.");
+        String prefix = choices.prefix + "site:";
+        Map<String, String> sites = choices.named(prefix);
+        if (sites.isEmpty()) hint("No websites saved for " + group);
+        for (Map.Entry<String, String> site : sites.entrySet())
+            row(
+                    site.getKey(),
+                    label(site.getValue()),
+                    () ->
+                            removeAccess(
+                                    prefix + site.getKey(),
+                                    site.getKey() + "\n" + site.getValue()));
+    }
+
+    private void shortcut(String title, String key) {
+        String current = choices.prefs.getString(key, "");
+        row(
+                title,
+                current.isEmpty() ? "Off" : label(current),
+                () ->
+                        new AlertDialog.Builder(this)
+                                .setTitle(title)
+                                .setItems(
+                                        new String[] {"Choose app", "Off"},
+                                        (d, i) -> {
+                                            if (i == 0)
+                                                apps(current, false, pkg -> saveAccess(key, pkg));
+                                            else saveAccess(key, "");
+                                        })
+                                .show());
+    }
+
+    private void removeAccess(String key, String detail) {
+        new AlertDialog.Builder(this)
+                .setTitle("Remove from quick access?")
+                .setMessage(detail)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Remove", (d, i) -> saveAccess(key, ""))
+                .show();
+    }
+
+    private void saveAccess(String key, String value) {
+        choices.prefs.edit().putString(key, value.isEmpty() ? null : value).apply();
+        quickAccess();
     }
 
     private String label(String pkg) {
@@ -429,6 +511,9 @@ public class HandlerListActivity extends Surface {
                             }
                             JSONObject match = choices.match(sample);
                             String outcome = "No matching rule";
+                            String site = choices.website(sample);
+                            if (!site.isEmpty())
+                                outcome = "Website preference · " + label(site) + "\n" + site;
                             if (match != null)
                                 outcome =
                                         (choices.rules.indexOf(match) + 1)

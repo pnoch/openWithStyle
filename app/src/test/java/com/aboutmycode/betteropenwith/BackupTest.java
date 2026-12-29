@@ -21,6 +21,10 @@ public class BackupTest {
         input.put("Video/slim", true);
         input.put("Downloads/target", "example.downloader");
         input.put("Video/grid", false);
+        input.put("Video/site:https://example.org:8080", "example.player");
+        input.put("group:My players", "example.player,example.browser");
+        input.put("shortcut:browser", "example.browser");
+        input.put("shortcut:download", "example.downloader");
         input.put("Video/compact", true);
         input.put("Video/favoritesRow", true);
         input.put("Video/sort", 4);
@@ -37,6 +41,13 @@ public class BackupTest {
         for (String entry :
                 new String[] {
                     "\"theme\":5",
+                    "\"shortcut:browser\":\"a,b\"",
+                    "\"shortcut:other\":\"a\"",
+                    "\"group:\":\"a\"",
+                    "\"group:Players\":\"a,\"",
+                    "\"Video/site:https://example.org/token\":\"a\"",
+                    "\"Video/site:https://user@example.org\":\"a\"",
+                    "\"Video/site:file://example.org\":\"a\"",
                     "\"accent\":\"BAD\"",
                     "\"Video/name:example.app\":42",
                     "\"Video/spacing\":3",

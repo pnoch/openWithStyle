@@ -6,6 +6,19 @@ import org.junit.Test;
 
 public class RoutingTest {
     @Test
+    public void websiteDefaultsUseOnlyExactWebOrigins() {
+        assertEquals(
+                "https://example.org:8040",
+                new Routing("https://EXAMPLE.org:8040/x/y.mp4?k=a#b", null, null, null, 7).origin);
+        assertEquals(
+                "http://example.org",
+                new Routing("http://example.org/x", null, null, null, 7).origin);
+        assertEquals("", new Routing("content://example.org/x", null, null, null, 7).origin);
+        assertEquals(
+                "", new Routing("http://user:secret@example.org/x", null, null, null, 7).origin);
+    }
+
+    @Test
     public void githubTagsArePagesEvenWhenTheTagLooksLikeAFile() {
         String base = "https://github.com/pnoch/openWithStyle/releases/";
         for (String tag :
