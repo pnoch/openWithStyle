@@ -27,6 +27,8 @@ public class BackupTest {
         input.put("shortcut:download", "example.downloader");
         input.put("Video/compact", true);
         input.put("Video/favoritesRow", true);
+        input.put("Video/recentRow", true);
+        input.put("Video/expandable", true);
         input.put("Video/sort", 4);
         input.put("Video/mode:example.app", 3);
         input.put("Video/count:example.app", 2L);

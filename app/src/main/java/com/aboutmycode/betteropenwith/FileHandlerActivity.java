@@ -31,6 +31,7 @@ public class FileHandlerActivity extends Surface {
     private QuickAccess quick;
     private boolean quickInOptions;
     private boolean ignoreSite;
+    private boolean expanded;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -252,7 +253,8 @@ public class FileHandlerActivity extends Surface {
         LinearLayout sheet = box(false, inset);
         sheet.setBackgroundDrawable(fill(paper, harmonyStyle ? 32 : 26));
         LinearLayout header = box(true, 0);
-        grow(header, text(editing ? "Edit apps" : "Open with", style.slim ? 17 : 21, ink, true));
+        TextView title = text(editing ? "Edit apps" : "Open with", style.slim ? 17 : 21, ink, true);
+        grow(header, title);
         header.addView(
                 button(
                         grid ? "List" : "Grid",
@@ -352,11 +354,28 @@ public class FileHandlerActivity extends Surface {
                 while (pinned < visible.size() && choices.flag("fav:" + visible.get(pinned)))
                     pinned++;
                 if (pinned > 0) {
-                    sheet.addView(favorites(pinned, stripHeight, available), -1, stripHeight + gap);
+                    sheet.addView(
+                            appStrip(
+                                    "Favorites",
+                                    visible.subList(0, pinned),
+                                    stripHeight,
+                                    available),
+                            -1,
+                            stripHeight + gap);
                     room -= stripHeight + gap;
                 }
             }
             final int offset = pinned;
+            if (!editing && choices.flag("recentRow") && room >= stripHeight + cellHeight + gap) {
+                List<String> recent = choices.recent(visible.subList(offset, visible.size()));
+                if (!recent.isEmpty()) {
+                    sheet.addView(
+                            appStrip("Recent apps", recent, stripHeight, available),
+                            -1,
+                            stripHeight + gap);
+                    room -= stripHeight + gap;
+                }
+            }
             final int count = visible.size() - offset + (harmonyTile ? 1 : 0);
             cols = Math.max(1, Math.min(cols, count));
             apps.setNumColumns(cols);
@@ -418,6 +437,10 @@ public class FileHandlerActivity extends Surface {
             int budget = Math.min(cap, room);
             int stride = cellHeight + gap;
             int wholeRows = Math.max(1, (budget + gap) / stride);
+            if (!editing && choices.flag("expandable") && rows > 1 && room + gap >= 2 * stride) {
+                wholeRows = expanded ? (room + gap) / stride : 1;
+                expansionControl(title);
+            }
             int height = Math.min(rows, wholeRows) * stride - gap;
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             if (rows > 0) sheet.addView(apps, -1, height);
@@ -515,9 +538,51 @@ public class FileHandlerActivity extends Surface {
         return false;
     }
 
-    private View favorites(int count, int height, int available) {
+    // Swipes call performClick; keyboard and accessibility clicks use the same listener.
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void expansionControl(TextView title) {
+        title.setText(expanded ? "Collapse" : "Expand");
+        title.setTextColor(accent);
+        title.setMinHeight(dp(48));
+        title.setFocusable(true);
+        title.setOnClickListener(
+                v -> {
+                    stopTimer();
+                    expanded = !expanded;
+                    render();
+                });
+        title.setOnTouchListener(
+                new View.OnTouchListener() {
+                    float start;
+
+                    public boolean onTouch(View v, MotionEvent e) {
+                        switch (e.getActionMasked()) {
+                            case MotionEvent.ACTION_DOWN:
+                                stopTimer();
+                                start = e.getRawY();
+                                v.setPressed(true);
+                                break;
+                            case MotionEvent.ACTION_UP:
+                                v.setPressed(false);
+                                float dy = e.getRawY() - start;
+                                if ((Math.abs(dy) < dp(12)
+                                                && e.getX() >= 0
+                                                && e.getX() < v.getWidth())
+                                        || (expanded ? dy > dp(36) : dy < -dp(36)))
+                                    v.performClick();
+                                break;
+                            case MotionEvent.ACTION_CANCEL:
+                                v.setPressed(false);
+                                break;
+                        }
+                        return true;
+                    }
+                });
+    }
+
+    private View appStrip(String name, List<String> keys, int height, int available) {
         HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setContentDescription("Favorites");
+        scroll.setContentDescription(name);
         LinearLayout strip = box(true, 0);
         scroll.addView(strip);
         int slot =
@@ -528,9 +593,9 @@ public class FileHandlerActivity extends Surface {
                                         / (style.iconsOnly
                                                 ? style.stripHeight + style.gap
                                                 : dp(88)));
-        for (int i = 0; i < count; i++) {
-            int index = i;
-            String key = visible.get(i);
+        for (int i = 0; i < keys.size(); i++) {
+            String key = keys.get(i);
+            int index = visible.indexOf(key);
             View favorite = cell(key, true, true);
             favorite.setFocusable(true);
             favorite.setOnTouchListener(this::pauseOnTouch);

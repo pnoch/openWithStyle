@@ -44,7 +44,8 @@ final class Backup {
                         slash > 0
                                 && Arrays.asList(Routing.TYPES).contains(key.substring(0, slash)));
                 String field = key.substring(slash + 1);
-                if (field.matches("grid|compact|favoritesRow|iconFavorites|clearTiles|slim")
+                if (field.matches(
+                                "grid|compact|favoritesRow|recentRow|expandable|iconFavorites|clearTiles|slim")
                         || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
                 else if (field.startsWith("site:")) {

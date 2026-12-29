@@ -61,6 +61,7 @@ public final class ExperimentsActivity extends Surface {
                         "Try a public link",
                         v -> SystemTools.demo(this, "https://example.com/", null)));
         demo.addView(first);
+        spaced(demo, button("Button order", v -> orderButtons()));
         LinearLayout samples = box(true, 0);
         grow(
                 samples,
@@ -133,6 +134,27 @@ public final class ExperimentsActivity extends Surface {
             spaced(body, button(entry.getKey(), v -> edit(entry.getKey(), entry.getValue())));
         spaced(body, button("Add shortcut", v -> edit("", "")));
         spaced(body, button("Done", v -> finish()));
+    }
+
+    private void orderButtons() {
+        java.util.List<Integer> order = SystemTools.buttonOrder(prefs);
+        String[] names = new String[order.size()];
+        for (int i = 0; i < names.length; i++) names[i] = SystemTools.ACTIONS[order.get(i)];
+        new AlertDialog.Builder(this)
+                .setTitle("Move a button to the front")
+                .setItems(
+                        names,
+                        (d, i) -> {
+                            order.add(0, order.remove(i));
+                            prefs.edit()
+                                    .putString(
+                                            "buttonOrder", android.text.TextUtils.join("", order))
+                                    .apply();
+                            orderButtons();
+                        })
+                .setNeutralButton("Reset", (d, i) -> prefs.edit().remove("buttonOrder").apply())
+                .setPositiveButton("Done", null)
+                .show();
     }
 
     private void configureActions() {

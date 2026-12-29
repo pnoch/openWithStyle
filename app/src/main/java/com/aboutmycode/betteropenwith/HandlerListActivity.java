@@ -1,6 +1,9 @@
 package com.aboutmycode.betteropenwith;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -129,6 +132,8 @@ public class HandlerListActivity extends Surface {
         layoutToggle("Compact mode", "compact");
         layoutToggle("Favorites row", "favoritesRow");
         row("Selector style", "Live preview", this::stylePage);
+        layoutToggle("Expandable selector", "expandable");
+        layoutToggle("Recent apps row", "recentRow");
         hint(
                 "Columns adapt to fit narrow windows. Host and path can reveal private server"
                         + " details.");
@@ -219,6 +224,30 @@ public class HandlerListActivity extends Surface {
         row(label, labels[index], () -> pick(label, labels, index, choices.prefix + key));
     }
 
+    private void openCopiedLink() {
+        try {
+            ClipboardManager manager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            ClipData clip = manager.getPrimaryClip();
+            if (clip != null && clip.getItemCount() == 1) {
+                CharSequence text = clip.getItemAt(0).getText();
+                Intent send =
+                        new Intent(Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, text == null ? "" : text.toString());
+                if (WebLinksActivity.sharedLink(send) != null) {
+                    startActivity(
+                            send.setClassName(
+                                    this, "com.aboutmycode.betteropenwith.SharedLinkActivity"));
+                    return;
+                }
+            }
+        } catch (RuntimeException unavailable) {
+            notice("Cannot open the clipboard right now");
+            return;
+        }
+        notice("Copy a single HTTP or HTTPS link first");
+    }
+
     private void home() {
         screen(0, getTitle().toString());
         row(
@@ -226,6 +255,7 @@ public class HandlerListActivity extends Surface {
                 "Check defaults",
                 () -> startActivity(new android.content.Intent(this, WebLinksActivity.class)));
         row("Routing rules", choices.rules.size() + " saved", this::rules);
+        row("Open copied link", "Choose app", this::openCopiedLink);
         String[] themes = Choices.THEMES;
         int mode = choices.prefs.getInt("theme", 0);
         row("Theme", themes[mode], () -> pick("Theme", themes, mode, "theme"));
@@ -473,10 +503,14 @@ public class HandlerListActivity extends Surface {
         for (int i = 0; i < choices.rules.size(); i++) {
             int index = i;
             JSONObject r = choices.rules.get(i);
-            row(
-                    (i + 1) + ". " + r.optString("name"),
-                    Choices.ACTION[r.optInt("action")],
-                    () -> editor(index));
+            String detail = Choices.ACTION[r.optInt("action")];
+            for (int j = 0; j < i; j++) {
+                if (Choices.covers(choices.rules.get(j), r)) {
+                    detail = "Covered by rule " + (j + 1);
+                    break;
+                }
+            }
+            row((i + 1) + ". " + r.optString("name"), detail, () -> editor(index));
         }
     }
 

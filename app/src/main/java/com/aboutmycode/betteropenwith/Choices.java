@@ -91,6 +91,37 @@ final class Choices {
         edit.apply();
     }
 
+    // Only warn when every match of later is also a match of earlier.
+    static boolean covers(JSONObject earlier, JSONObject later) {
+        int scope = earlier.optInt("scope");
+        if (scope != 0 && scope != later.optInt("scope")) return false;
+        String source = earlier.optString("source");
+        if (!source.isEmpty()) {
+            if (!source.equals(later.optString("source"))) return false;
+            if (later.optBoolean("fallback")
+                    && (!earlier.optBoolean("fallback")
+                            || earlier.optString("host").isEmpty()
+                                    && earlier.optString("pattern").isEmpty()
+                                    && earlier.optString("ext").isEmpty()
+                                    && earlier.optString("mime").isEmpty())) return false;
+        }
+        String host = earlier.optString("host"), other = later.optString("host");
+        if (!host.isEmpty()
+                && !host.equalsIgnoreCase(other)
+                && !(other.regionMatches(true, 0, host + ":", 0, host.length() + 1)
+                        && other.substring(host.length() + 1).matches("[0-9]+")
+                        && (!host.contains(":") || host.endsWith("]")))) return false;
+        String ext = earlier.optString("ext"), pattern = earlier.optString("pattern");
+        if (!ext.isEmpty() && !ext.equalsIgnoreCase(later.optString("ext"))) return false;
+        if (!pattern.isEmpty()
+                && !pattern.equals("*")
+                && !pattern.equals(later.optString("pattern"))) return false;
+        String mime = earlier.optString("mime"), type = later.optString("mime");
+        return mime.isEmpty()
+                || mime.equalsIgnoreCase(type)
+                || mime.endsWith("/*") && type.regionMatches(true, 0, mime, 0, mime.length() - 1);
+    }
+
     JSONObject match(Routing item) {
         for (JSONObject r : rules) {
             int scope = r.optInt("scope");
@@ -177,6 +208,18 @@ final class Choices {
             if (all ? k.contains("/hidden:") : k.startsWith(prefix + "hidden:")) edit.remove(k);
         }
         edit.apply();
+    }
+
+    List<String> recent(List<String> eligible) {
+        List<String> result = new ArrayList<>();
+        String key = prefix + "time:";
+        for (String pkg : eligible) if (prefs.getLong(key + pkg, 0) > 0) result.add(pkg);
+        Collections.sort(
+                result,
+                (a, b) ->
+                        Long.valueOf(prefs.getLong(key + b, 0))
+                                .compareTo(prefs.getLong(key + a, 0)));
+        return result.subList(0, Math.min(5, result.size()));
     }
 
     void used(String pkg) {

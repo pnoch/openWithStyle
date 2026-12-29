@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0-test20
+
+- Enable **Expandable selector** and **Recent apps row** per content type under **Layout and preview**. Tap or swipe the Expand or Collapse label.
+- Reorder the three system buttons under **HarmonyOS integration → Button order**.
+- Tap **Open copied link** to choose an app for a single HTTP(S) text link. Clipboard access requires a tap. Automatic opening stays paused.
+- **Routing rules** warns when an earlier rule covers a later one. Partial overlaps can go undetected.
+- Install over test12 through test19. Huawei device confirmation is pending.
+
 ## 2.0.0-test19
 
 - Hold an Android app and choose **Quick access** to save a website preference, assign a browser or download shortcut, or organize apps into named groups.

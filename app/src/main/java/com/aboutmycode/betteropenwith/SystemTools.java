@@ -69,12 +69,22 @@ final class SystemTools {
         "System browser / open", "System share", "Copy URL", HarmonyAction.TITLE
     };
 
+    static List<Integer> buttonOrder(SharedPreferences prefs) {
+        List<Integer> order = new ArrayList<>();
+        String saved = prefs.getString("buttonOrder", "");
+        for (char c : (saved + "012").toCharArray()) {
+            int index = c - '0';
+            if (index >= 0 && index < HarmonyAction.INDEX && !order.contains(index))
+                order.add(index);
+        }
+        return order;
+    }
+
     LinearLayout actions(Runnable stopTimer) {
         LinearLayout row = activity.box(true, 0);
         SharedPreferences prefs = activity.getSharedPreferences("experiments", 0);
         boolean web = uri.getScheme().matches("https?");
-        for (int i = 0; i < ACTIONS.length; i++) {
-            if (i == HarmonyAction.INDEX) continue;
+        for (int i : buttonOrder(prefs)) {
             if (!prefs.getBoolean("action:" + i, true) || (file && i == 2)) continue;
             if (row.getChildCount() > 0) row.addView(new Space(activity), activity.dp(6), 1);
             String label = i == 0 ? (web ? "System browser" : "System open") : ACTIONS[i];
