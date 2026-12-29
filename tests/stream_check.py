@@ -13,6 +13,25 @@ def check():
         def log_message(self, *args): pass
         def do_GET(self):
             requests.append(self.path)
+            if self.path.startswith('/resume'):
+                first = not self.headers.get('Range')
+                if not first:
+                    assert self.headers['Range'] == f'bytes=500000-{len(body)-1}'
+                    assert self.headers['If-Range'] == '"v1"'
+                self.send_response(200 if first else 206)
+                tag = 'W/"v1"' if 'weak' in self.path else '"v1"'
+                if not first:
+                    if 'changed' in self.path: tag = '"v2"'
+                    offset = 499999 if 'wrong' in self.path else 500000
+                    self.send_header('Content-Range',f'bytes {offset}-{len(body)-1}/{len(body)}')
+                self.send_header('ETag',tag)
+                self.send_header('Content-Type','video/mp4')
+                self.send_header('Content-Length',str(len(body) if first else len(body)-500000))
+                self.end_headers()
+                if first: self.wfile.write(body[:500000])
+                elif 'changed' not in self.path and 'wrong' not in self.path:
+                    self.wfile.write(body[500000:600000] if 'cut' in self.path else body[500000:])
+                return
             if self.path.startswith('/download'):
                 assert self.headers.get('Range') is None
                 self.send_response(200)
@@ -63,6 +82,17 @@ def check():
             assert '10.0.2.2' in view and 'signature=' not in view
         path = '/movie.mp4?x=%2F%3D&x=a+b&signature=fake%26'
         download = path.replace('movie','download')
+        for mode in ['ok','weak','changed','wrong','cut']:
+            link = path.replace('movie','resume-'+mode)
+            requests.clear()
+            launch(link,True)
+            tap('DOWNLOAD')
+            if mode == 'ok': expect('Regular file verified')
+            else:
+                expect('Cannot download')
+                tap('OK')
+            assert requests == [link]*(1 if mode=='weak' else 2), requests
+        requests.clear()
         def direct(ext, alias):
             url = f'http://10.0.2.2:{server.server_port}/download.{ext}?signature=test%26'
             shell('am','start','-W','-f','0x10008000','-a','android.intent.action.VIEW',
@@ -95,6 +125,17 @@ def check():
         tap('DOWNLOAD')
         expect('Regular file verified')
         assert requests == [download]
+        launch(download,True)
+        tap('OPEN CACHED')
+        expect('Regular file verified')
+        assert requests == [download]
+        launch(download+'2',True)
+        assert 'OPEN CACHED' not in shown()
+        tap('CANCEL')
+        launch(download,True)
+        tap('DOWNLOAD AGAIN')
+        expect('Regular file verified')
+        assert requests == [download,download]
         start()
         tap('HarmonyOS integration')
         tap('Stream diagnostics')
@@ -103,6 +144,9 @@ def check():
         tap('Stream diagnostics')
         assert 'File removed' in shown()
         tap('CLOSE')
+        launch(download,True)
+        assert 'OPEN CACHED' not in shown()
+        tap('CANCEL')
         launch('/download-big.mp4',True)
         tap('DOWNLOAD')
         expect('Cannot download')

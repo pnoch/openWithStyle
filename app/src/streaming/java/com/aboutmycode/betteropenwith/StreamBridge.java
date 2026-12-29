@@ -68,6 +68,10 @@ final class StreamBridge {
                         .appendPath(UUID.randomUUID().toString())
                         .appendPath(source.filename)
                         .build();
+        return request(source, local);
+    }
+
+    private static Intent request(VideoSource source, Uri local) {
         Intent request =
                 new Intent(Intent.ACTION_VIEW)
                         .setDataAndType(local, source.mime)
@@ -84,10 +88,14 @@ final class StreamBridge {
             return false;
         }
         StreamProvider.publish(owner, request.getData(), source);
+        return open(owner, source, request);
+    }
+
+    private static boolean open(Surface owner, VideoSource source, Intent request) {
         try {
             owner.startActivity(
                     new Intent(request)
-                            .setClassName(HuaweiEntry.FRAMEWORK, preview)
+                            .setClassName(HuaweiEntry.FRAMEWORK, HuaweiEntry.PREVIEW.activity)
                             .putExtra(Resolver.MARKER, true));
             source.report.launched = true;
             return true;
@@ -145,8 +153,36 @@ final class StreamBridge {
                         + warning
                         + "\n\n";
         if (download) {
-            new AlertDialog.Builder(owner)
-                    .setTitle("Download for Preview?")
+            VideoSource cached = StreamProvider.cachedSource(uri, mime);
+            AlertDialog.Builder dialog = new AlertDialog.Builder(owner);
+            if (cached != null) {
+                message =
+                        "Open the saved copy offline? It may be out of date. The original cleanup"
+                            + " timer still applies.\n\n"
+                            + "Download again: "
+                                + message;
+                dialog.setNeutralButton(
+                        "Open cached",
+                        (d, i) -> {
+                            if (cached != StreamProvider.cachedSource(uri, mime)) {
+                                owner.notice("Cached file unavailable");
+                                return;
+                            }
+                            Intent local = request(cached, StreamProvider.cachedUri(cached));
+                            if (!HuaweiChecks.matches(owner, local, HuaweiEntry.PREVIEW.activity)) {
+                                owner.notice("Cached file or Preview unavailable");
+                                return;
+                            }
+                            StreamReport.latest = cached.report;
+                            cached.report.reused = true;
+                            cached.report.launched =
+                                    cached.report.queried =
+                                            cached.report.requested = cached.report.opened = false;
+                            cached.report.failure = null;
+                            if (!open(owner, cached, local)) owner.notice("Preview unavailable");
+                        });
+            }
+            dialog.setTitle("Download for Preview?")
                     .setMessage(
                             message
                                     + "Download the whole file (up to 4 GiB) to"
@@ -157,7 +193,7 @@ final class StreamBridge {
                                     + ", on replacement or at next startup.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton(
-                            "Download",
+                            cached == null ? "Download" : "Download again",
                             (d, i) -> {
                                 source.report.download = true;
                                 prepare(owner, source, request);

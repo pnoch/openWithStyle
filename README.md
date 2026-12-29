@@ -2,6 +2,14 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test26: reopen a Preview download offline
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test26/OpenWithStyle-2.0.0-test26-streaming.apk) over test25. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test26/OpenWithStyle-2.0.0-test26.apk) still requests zero permissions and excludes the network features.
+
+After a successful download, open the same link and tap **Huawei Preview → Open cached**. This opens the last private copy without contacting the server or extending its cleanup timer. It can be stale or remain readable after the server link expires. Choose **Download again** to request a fresh copy. The link must match exactly, including signed parameters and fragment, with the same MIME type. The app keeps the link in memory only. Deletion, replacement, expiry, missing or truncated files and process restarts prevent reuse.
+
+Keep the selector open during downloads. If a read fails after some data arrives and the server supplied a strong ETag, the app tries once to fetch the remainder from the same URL using Range and If-Range. It requires a 206 response with the same ETag and the exact remaining range and total size. A changed response or another interruption discards the partial file. Cancellation and app restart do not resume downloads.
+
 ## Test25: choose Huawei Preview in the selector
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test25/OpenWithStyle-2.0.0-test25-streaming.apk) over test12 through test24. It requests Internet access. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test25/OpenWithStyle-2.0.0-test25.apk) requests zero permissions and omits both network actions. The two builds share settings and replace each other.

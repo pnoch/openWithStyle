@@ -8,7 +8,7 @@ final class StreamReport {
     private final String kind;
     volatile boolean launched, queried, requested, opened;
     volatile String failure;
-    volatile boolean download, removed;
+    volatile boolean download, removed, reused;
     final AtomicLong ranges = new AtomicLong();
     final AtomicLong reads = new AtomicLong();
     final AtomicLong bytes = new AtomicLong();
@@ -28,7 +28,10 @@ final class StreamReport {
                 + "\nDescriptor opened: "
                 + (opened ? "yes" : "no")
                 + (download
-                        ? "\nBytes downloaded: " + bytes
+                        ? (reused
+                                        ? "\nCached copy · No network\nFile bytes: "
+                                        : "\nBytes downloaded: ")
+                                + bytes
                         : "\nRead calls: "
                                 + reads
                                 + "\nBytes returned: "

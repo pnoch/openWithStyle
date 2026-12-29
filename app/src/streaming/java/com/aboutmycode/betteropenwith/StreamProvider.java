@@ -108,6 +108,18 @@ public final class StreamProvider extends ContentProvider {
         return video != null && video.cached != null;
     }
 
+    static synchronized VideoSource cachedSource(Uri link, String mime) {
+        return hasDownload()
+                        && SystemClock.elapsedRealtime() < expires
+                        && video.matchesCopy(link.toString(), mime)
+                ? video
+                : null;
+    }
+
+    static synchronized Uri cachedUri(VideoSource source) {
+        return source == video ? current : null;
+    }
+
     static synchronized void deleteDownload(Context context) {
         if (hasDownload()) clear(context, current);
     }

@@ -8,6 +8,7 @@ import java.util.regex.*;
 final class VideoSource {
     private static final Pattern RANGE = Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)");
     private final URL url;
+    private final String originalLink;
     final String mime;
     final String filename;
     private String etag;
@@ -16,6 +17,15 @@ final class VideoSource {
     private int buffered;
     final StreamReport report;
     File cached;
+
+    boolean matchesCopy(String link, String type) {
+        return cached != null
+                && link.equals(originalLink)
+                && mime.equals(type)
+                && length > 0
+                && cached.isFile()
+                && cached.length() == length;
+    }
 
     void discard() {
         if (cached == null) return;
@@ -46,25 +56,59 @@ final class VideoSource {
                 throw new IOException();
             }
             progress.update(0, length);
-            byte[] buffer = new byte[65536];
             cached =
                     File.createTempFile(
                             "preview-", filename.substring(filename.lastIndexOf('.')), folder);
-            try (InputStream input = connection.getInputStream();
-                    OutputStream output = new FileOutputStream(cached)) {
-                long done = 0;
-                while (done < length) {
-                    int count = input.read(buffer, 0, (int) Math.min(length - done, buffer.length));
-                    if (count < 0) throw new EOFException();
-                    output.write(buffer, 0, count);
-                    done += count;
-                    report.bytes.set(done);
+            String tag = connection.getHeaderField("ETag");
+            try (OutputStream output = new FileOutputStream(cached)) {
+                if (!copy(connection, output, progress, 0)) {
+                    long done = report.bytes.get();
+                    if (done == 0 || tag == null || !tag.matches("\"[!#-~]*\""))
+                        throw new EOFException();
+                    connection.disconnect();
                     progress.update(done, length);
+                    connection = connect();
+                    connection.setRequestProperty("Range", "bytes=" + done + "-" + (length - 1));
+                    connection.setRequestProperty("If-Range", tag);
+                    validate(connection, 206);
+                    String expected = "bytes " + done + "-" + (length - 1) + "/" + length;
+                    String remaining = connection.getHeaderField("Content-Length");
+                    if (!tag.equals(connection.getHeaderField("ETag"))
+                            || !expected.equals(connection.getHeaderField("Content-Range"))
+                            || remaining != null
+                                    && !Long.toString(length - done).equals(remaining)) {
+                        report.failure = "Cannot verify the remaining file";
+                        throw new IOException();
+                    }
+                    if (!copy(connection, output, progress, done)) throw new EOFException();
                 }
             }
             if (cached.length() != length) throw new IOException();
         } finally {
             connection.disconnect();
+        }
+    }
+
+    // Only retry network reads. Disk errors and cancellation must propagate immediately.
+    private boolean copy(
+            HttpURLConnection connection, OutputStream output, Progress progress, long done)
+            throws IOException {
+        byte[] buffer = new byte[65536];
+        try (InputStream input = connection.getInputStream()) {
+            while (done < length) {
+                int count;
+                try {
+                    count = input.read(buffer, 0, (int) Math.min(length - done, buffer.length));
+                } catch (IOException interrupted) {
+                    return false;
+                }
+                if (count <= 0) return false;
+                output.write(buffer, 0, count);
+                done += count;
+                report.bytes.set(done);
+                progress.update(done, length);
+            }
+            return true;
         }
     }
 
@@ -100,6 +144,7 @@ final class VideoSource {
     }
 
     VideoSource(InputStream sample) throws IOException {
+        originalLink = null;
         url = null;
         mime = "video/mp4";
         filename = "video.mp4";
@@ -121,6 +166,7 @@ final class VideoSource {
                 || parsed.getPort() > 65535
                 || link.length() > 32768) throw new IOException();
         url = parsed.toURL();
+        originalLink = link;
         report = new StreamReport("Online video");
         if (!url.getAuthority().equals(parsed.getRawAuthority())) throw new IOException();
         this.mime = mime;

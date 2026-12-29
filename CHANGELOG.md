@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test26
+
+- In the streaming APK, choose **Open cached** for the same link and MIME type or **Download again** for a fresh copy. Reopening keeps the original expiry time.
+- Retry an interrupted foreground download once when the server can verify the remaining bytes with a strong ETag and an exact byte range.
+- Verified on an Android 15 emulator with a simulated Preview handler. Both APKs retain their permissions and all 34 intent filters.
+
 ## 2.0.0-test25
 
 - Tap **Huawei Preview** directly in the main selector for a confirmed temporary download in the streaming build. This uses the regular file handoff that played a video on the owner's HarmonyOS 7 phone with test24. The separate streaming option remains experimental.
