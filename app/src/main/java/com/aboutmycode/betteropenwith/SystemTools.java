@@ -225,14 +225,53 @@ final class SystemTools {
 
     private void offer(
             Map<String, Runnable> options, String label, String pkg, String name, Intent request) {
-        offer(options, label, pkg, name, request, null);
+        offer(options, label, pkg, name, request, null, false);
     }
 
     Map<String, Runnable> entries(Choices choices) {
+        return entries(choices, true);
+    }
+
+    private boolean videoLink() {
+        return uri.getScheme().matches("https?") && item.group.equals("Video");
+    }
+
+    void harmonyApps(Choices choices) {
+        Map<String, Runnable> options = new LinkedHashMap<>();
+        Map<String, Runnable> matches = entries(choices, false);
+        for (Map.Entry<String, Runnable> match : matches.entrySet()) {
+            HuaweiEntry entry = HuaweiEntry.find(match.getKey());
+            if (!choices.flag("hidden:" + entry.key) && !choices.flag("hidden:" + entry.pkg()))
+                options.put(entry.title, match.getValue());
+        }
+        String title = "HarmonyOS apps";
+        if (videoLink() && !matches.containsKey(HuaweiEntry.PREVIEW.key))
+            title += "\nPreview unavailable for this link";
+        else if (options.isEmpty()) title += "\nNo matching apps visible";
+        options.put("Handler checks", () -> HuaweiChecks.show(activity));
+        menu(title, options);
+    }
+
+    private Map<String, Runnable> entries(Choices choices, boolean selectorTap) {
         Map<String, Runnable> result = new LinkedHashMap<>();
         for (HuaweiEntry entry : HuaweiEntry.values()) {
             Intent out;
-            if (entry == HuaweiEntry.BROWSER && uri.getScheme().matches("https?")) {
+            if (entry == HuaweiEntry.PREVIEW && videoLink()) {
+                // Choose a single matching request before consent. Never retry after launch.
+                if (item.mime.startsWith("video/") && !item.mime.contains("*")) {
+                    Intent typed = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, item.mime);
+                    offer(
+                            result,
+                            entry.key,
+                            entry.pkg(),
+                            entry.activity,
+                            typed,
+                            choices,
+                            selectorTap);
+                    if (result.containsKey(entry.key)) continue;
+                }
+                out = new Intent(Intent.ACTION_VIEW, uri);
+            } else if (entry == HuaweiEntry.BROWSER && uri.getScheme().matches("https?")) {
                 out = new Intent(Intent.ACTION_VIEW, uri);
             } else if (entry == HuaweiEntry.DOCS && "application/pdf".equals(item.mime)) {
                 out =
@@ -242,7 +281,7 @@ final class SystemTools {
                 out = request(false);
                 if (!item.mime.isEmpty()) out.setDataAndType(uri, item.mime);
             } else continue;
-            offer(result, entry.key, entry.pkg(), entry.activity, out, choices);
+            offer(result, entry.key, entry.pkg(), entry.activity, out, choices, selectorTap);
         }
         return result;
     }
@@ -253,11 +292,13 @@ final class SystemTools {
             String pkg,
             String name,
             Intent request,
-            Choices choices) {
+            Choices choices,
+            boolean selectorTap) {
         Intent scoped = new Intent(request).setPackage(pkg);
-        if (HuaweiChecks.matches(activity, scoped, name))
-            options.put(
-                    label, new DirectHandoff(activity, scoped, name, label, file, choices)::show);
+        if (HuaweiChecks.matches(activity, scoped, name)) {
+            DirectHandoff handoff = new DirectHandoff(activity, scoped, name, label, file, choices);
+            options.put(label, () -> handoff.show(selectorTap));
+        }
     }
 
     private void handoff(boolean share) {

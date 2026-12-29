@@ -307,8 +307,28 @@ public class FileHandlerActivity extends Surface {
                                 this, tools, choices, item.group, this::stopTimer, this::render)
                         : null;
         if (harmony != null && style.slim) harmony.button.setTextSize(12);
-        if (harmony != null && harmony.above) spaced(sheet, harmony.button);
         boolean harmonyTile = harmony != null && harmony.gridIcon && grid && !visible.isEmpty();
+        View harmonyBar = null;
+        if (harmony != null && !harmonyTile) {
+            harmonyBar = harmony.button;
+            if (getSharedPreferences("experiments", 0).getBoolean("entries", false)) {
+                LinearLayout bar = box(true, 0);
+                harmony.button.setPadding(dp(8), dp(5), dp(8), dp(5));
+                grow(bar, harmony.button);
+                bar.addView(new Space(this), dp(6), 1);
+                TextView apps =
+                        button(
+                                "Apps",
+                                v -> {
+                                    stopTimer();
+                                    tools.harmonyApps(choices);
+                                });
+                apps.setContentDescription("HarmonyOS apps");
+                bar.addView(apps, dp(76), -2);
+                harmonyBar = bar;
+            }
+            if (harmony.above) spaced(sheet, harmonyBar);
+        }
         boolean showActions = actions != null && actions.getChildCount() > 0;
         if (visible.isEmpty()) {
             spaced(
@@ -445,7 +465,7 @@ public class FileHandlerActivity extends Surface {
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
             if (rows > 0) sheet.addView(apps, -1, height);
         }
-        if (harmony != null && !harmony.above && !harmonyTile) footer(sheet, harmony.button);
+        if (harmonyBar != null && !harmony.above) footer(sheet, harmonyBar);
         if (showActions) footer(sheet, actions);
         if (showActions || harmony != null && !harmony.above && !harmonyTile)
             sheet.setPadding(dp(inset), dp(inset), dp(inset), dp(8));
@@ -863,10 +883,13 @@ public class FileHandlerActivity extends Surface {
         if (quickInOptions) actions.put("Quick access", quick::show);
         if (!visible.isEmpty()) actions.put("Search apps", this::searchApps);
         actions.put(compact ? "Standard mode" : "Compact mode", () -> choices.toggle("compact"));
-        if (SystemTools.enabled(this, getIntent()))
-            actions.put(
-                    "System tools",
-                    () -> new SystemTools(this, item, resolver.targets.keySet()).show());
+        if (SystemTools.enabled(this, getIntent())) {
+            SystemTools tools = new SystemTools(this, item, resolver.targets.keySet());
+            JSONObject rule = bypass ? null : choices.match(item);
+            if (rule == null || rule.optInt("action") != 2)
+                actions.put("HarmonyOS apps", () -> tools.harmonyApps(choices));
+            actions.put("System tools", tools::show);
+        }
         actions.put("Create rule", () -> quickRule(""));
         if (!bypass && choices.match(item) != null)
             actions.put("Ignore rule once", () -> bypass = true);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test21
+
+- Tap **Apps** beside **Open in HarmonyOS** with matching Huawei entries enabled, or use **Options → HarmonyOS apps**. The blue button keeps its existing behavior.
+- Offer **Huawei Preview** for HTTP(S) video links when its exact activity matches a typed or plain URL request. Links always require confirmation. Hidden entries stay hidden and app allowlists suppress the new menu.
+- Add typed and plain HTTP and HTTPS MP4 probes to **Handler checks**. Direct online playback needs Huawei device confirmation. Android 15 emulator tests used simulated handlers.
+- Install over test12 through test20. The preview signing key, all 34 filters and zero requested permissions remain unchanged.
+
 ## 2.0.0-test20
 
 - Enable **Expandable selector** and **Recent apps row** per content type under **Layout and preview**. Tap or swipe the Expand or Collapse label.

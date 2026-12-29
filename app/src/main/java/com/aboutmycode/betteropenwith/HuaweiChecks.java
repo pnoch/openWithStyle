@@ -73,6 +73,13 @@ final class HuaweiChecks {
                     scheme,
                     new Intent(
                             Intent.ACTION_VIEW, Uri.parse(scheme + "://example.invalid/sample")));
+        for (String scheme : new String[] {"https", "http"}) {
+            Uri mp4 = Uri.parse(scheme + "://example.invalid/sample.mp4");
+            views.put(scheme + " · .mp4 URL", new Intent(Intent.ACTION_VIEW, mp4));
+            views.put(
+                    scheme + " · video/mp4",
+                    new Intent(Intent.ACTION_VIEW).setDataAndType(mp4, "video/mp4"));
+        }
         for (String type :
                 new String[] {
                     "application/pdf",

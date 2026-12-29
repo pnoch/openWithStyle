@@ -87,6 +87,8 @@ final class DirectHandoff {
                         ? "Allow read-only access to this file?"
                         : "Send the full link, including any access tokens?";
         if (choices == null) message += " This bypasses app filters.";
+        if (!file && HuaweiEntry.PREVIEW.activity.equals(name))
+            message += " Preview accepts this request, but playback is unverified.";
         if (wrapped) message += " Huawei chooses the receiving app and may open it immediately.";
         if (HuaweiEntry.MUSIC.activity.equals(name)
                 || HuaweiEntry.DOCS.activity.equals(name)

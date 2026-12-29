@@ -2,9 +2,17 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test21: choose a Huawei app
+
+Install [test21](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test21) over test12 through test20. In **HarmonyOS integration**, enable system tools. Under **Huawei entries**, turn on **Show matching Huawei entries**.
+
+1. Open a video link. Tap **Apps** beside **Open in HarmonyOS**, or select **Options → HarmonyOS apps**. The blue button still lets Huawei choose. The menu lists known, visible Huawei activities that Android reports for this request. It cannot list every native app. An active app allowlist hides the menu.
+2. Choose **Huawei Preview** if available and confirm. For HTTP(S) video links, the selector checks the exact Preview activity with a concrete video MIME type when known, then checks the plain URL if needed. It sends one request with the complete URL only after confirmation. Playback on Huawei hardware remains unverified.
+3. If the menu says **Preview unavailable for this link**, tap **Handler checks** and look under **Huawei Preview**. The report uses synthetic links. To check local playback separately, try **HarmonyOS integration → Local samples → Video**. If Preview only handles local content, download the video first and open the saved file.
+
 ## Test20: selector controls and copied links
 
-Install [test20](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test20) over test12 through test19. The default selector layout stays the same.
+The default selector layout stays the same.
 
 - Select a content type and open **Layout and preview**. Turn on **Expandable selector** to start with one row. Swipe up or down on **Expand** or **Collapse**, or tap the label. The app list still scrolls normally. The control appears when at least two rows are needed and fit.
 - **Recent apps row** shows up to five eligible apps using existing per-type usage times. It skips apps in the favorites strip and leaves the full list available. Short windows can omit the strip. Both layout switches are included in settings backups.
@@ -227,6 +235,7 @@ python3 tests/test17.py # resets registrations and checks download paths, delive
 python3 tests/test18.py # resets registrations and checks release pages, switch isolation, forwarding and report
 python3 tests/test19.py # clears settings and checks quick access, website precedence, hiding and allowlists
 python3 tests/test20.py # 1080x2400 at 320 dpi, clears settings and checks selector controls, clipboard and rule warnings
+python3 tests/test21.py # same size, fresh AOSP only; clears settings, installs and removes a simulated Huawei framework
 # Run these two tests on a disposable emulator at 920x1600 and 320 dpi with default font scale.
 python3 tests/test15.py # clears settings, installs two temporary handlers and removes them
 python3 tests/test16.py # clears settings and exercises themes, accents, preview, names and pinned delivery
