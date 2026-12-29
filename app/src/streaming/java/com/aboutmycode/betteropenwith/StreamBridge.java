@@ -19,15 +19,21 @@ final class StreamBridge {
                         "Stream diagnostics",
                         v -> {
                             StreamReport last = StreamReport.latest;
-                            new AlertDialog.Builder(owner)
-                                    .setTitle("Stream diagnostics")
-                                    .setMessage(
-                                            last == null
-                                                    ? "No stream in this process yet."
-                                                    : last.summary())
-                                    .setNeutralButton("Test sample", (d, i) -> sample(owner))
-                                    .setPositiveButton("Close", null)
-                                    .show();
+                            AlertDialog.Builder report =
+                                    new AlertDialog.Builder(owner)
+                                            .setTitle("Stream diagnostics")
+                                            .setMessage(
+                                                    last == null
+                                                            ? "No stream in this process yet."
+                                                            : last.summary())
+                                            .setNeutralButton(
+                                                    "Test sample", (d, i) -> sample(owner))
+                                            .setPositiveButton("Close", null);
+                            if (StreamProvider.hasDownload())
+                                report.setNegativeButton(
+                                        "Delete file",
+                                        (d, i) -> StreamProvider.deleteDownload(owner));
+                            report.show();
                         }));
     }
 
@@ -36,7 +42,7 @@ final class StreamBridge {
                 .setTitle("Test the streaming bridge?")
                 .setMessage(
                         "Open the bundled MP4 in Huawei Preview through the same virtual file. No"
-                            + " network is used. This replaces the current stream and report.")
+                                + " network is used. This replaces the current stream and report.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(
                         "Open",
@@ -91,52 +97,113 @@ final class StreamBridge {
         }
     }
 
-    static Runnable action(FileHandlerActivity owner, Uri uri, String mime) {
-        if (Build.VERSION.SDK_INT < 26) return null;
+    static boolean addActions(
+            FileHandlerActivity owner,
+            Uri uri,
+            String mime,
+            java.util.Map<String, Runnable> options) {
+        if (Build.VERSION.SDK_INT < 26) return false;
         VideoSource source;
         try {
             source = new VideoSource(uri.toString(), mime);
         } catch (IOException | URISyntaxException | RuntimeException invalid) {
-            return null;
+            return false;
         }
         Intent request = request(source);
-        if (!HuaweiChecks.matches(owner, request, HuaweiEntry.PREVIEW.activity)) return null;
+        if (!HuaweiChecks.matches(owner, request, HuaweiEntry.PREVIEW.activity)) return false;
         String warning =
                 "http".equals(uri.getScheme())
                         ? "\n"
                               + "HTTP is unencrypted. Anyone on the network may read or change the"
                               + " video and link."
                         : "";
-        return () ->
-                new AlertDialog.Builder(owner)
-                        .setTitle("Stream to Huawei Preview?")
-                        .setMessage(
-                                "Connect to "
-                                        + source.origin()
-                                        + " using the full link, including tokens?"
-                                        + warning
-                                        + "\n\n"
-                                        + "Preview gets temporary read access to the video. This"
-                                        + " uses data and replaces any previous stream. Playback is"
-                                        + " experimental.")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Stream", (d, i) -> prepare(owner, source, request))
-                        .show();
+        String message =
+                "Connect to "
+                        + source.origin()
+                        + " using the full link, including tokens?"
+                        + warning
+                        + "\n\n";
+        options.put(
+                "Download for Preview",
+                () ->
+                        new AlertDialog.Builder(owner)
+                                .setTitle("Download for Preview?")
+                                .setMessage(
+                                        message
+                                                + "Download the whole video (up to 4 GiB) to"
+                                                + " private cache and open it read-only in Huawei"
+                                                + " Preview. Keep this window open. This replaces"
+                                                + " the previous video. The copy is deleted after"
+                                                + " four hours, on replacement or at next startup.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton(
+                                        "Download",
+                                        (d, i) -> {
+                                            source.report.download = true;
+                                            prepare(owner, source, request);
+                                        })
+                                .show());
+        options.put(
+                "Stream to Huawei Preview",
+                () ->
+                        new AlertDialog.Builder(owner)
+                                .setTitle("Stream to Huawei Preview?")
+                                .setMessage(
+                                        message
+                                                + "Preview gets temporary read access to the video."
+                                                + " This uses data and replaces any previous"
+                                                + " stream. Playback is experimental.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton(
+                                        "Stream", (d, i) -> prepare(owner, source, request))
+                                .show());
+        return true;
     }
 
     private static void prepare(FileHandlerActivity owner, VideoSource source, Intent request) {
         StreamReport.latest = source.report;
+        boolean download = source.report.download;
         ProgressDialog progress = new ProgressDialog(owner);
-        progress.setMessage("Checking video range support…");
-        AsyncTask<Void, Void, Boolean> task =
-                new AsyncTask<Void, Void, Boolean>() {
+        if (download) {
+            progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+            progress.setMax(100);
+            progress.setMessage("Downloading for Huawei Preview…");
+            progress.setButton(
+                    ProgressDialog.BUTTON_NEGATIVE, "Cancel", (d, i) -> progress.cancel());
+        } else progress.setMessage("Checking video range support…");
+        AsyncTask<Void, Integer, Boolean> task =
+                new AsyncTask<Void, Integer, Boolean>() {
+                    private int previous = -1;
+
+                    protected void onProgressUpdate(Integer... percent) {
+                        if (progress.isShowing()) progress.setProgress(percent[0]);
+                    }
+
+                    protected void onCancelled(Boolean ready) {
+                        source.discard();
+                    }
+
                     protected Boolean doInBackground(Void... unused) {
                         try {
-                            source.probe();
+                            if (download) {
+                                source.download(
+                                        owner.getCacheDir(),
+                                        (done, total) -> {
+                                            if (isCancelled())
+                                                throw new java.io.InterruptedIOException();
+                                            int percent = (int) (100 * done / total);
+                                            if (previous != percent)
+                                                publishProgress(previous = percent);
+                                        });
+                            } else source.probe();
                             return true;
                         } catch (IOException | RuntimeException unavailable) {
+                            source.discard();
                             if (source.report.failure == null)
-                                source.report.failure = "Initial video range unavailable";
+                                source.report.failure =
+                                        download
+                                                ? "Download interrupted or incomplete"
+                                                : "Initial video range unavailable";
                             return false;
                         }
                     }
@@ -144,16 +211,25 @@ final class StreamBridge {
                     protected void onPostExecute(Boolean ready) {
                         if (owner.isFinishing()
                                 || owner.pendingStream != progress
-                                || !progress.isShowing()) return;
+                                || !progress.isShowing()) {
+                            source.discard();
+                            return;
+                        }
                         owner.pendingStream = null;
                         progress.dismiss();
                         if (ready && launch(owner, source, request)) return;
+                        source.discard();
                         new AlertDialog.Builder(owner)
-                                .setTitle("Cannot stream")
+                                .setTitle(download ? "Cannot download" : "Cannot stream")
                                 .setMessage(
-                                        "Use a direct video link with byte ranges and no redirects."
-                                            + " Check your connection and Preview availability, or"
-                                            + " open a saved file.")
+                                        download
+                                                ? source.report.failure
+                                                        + ". Use a direct video link without"
+                                                        + " redirects and check available space."
+                                                : "Use a direct video link with byte ranges and no"
+                                                      + " redirects. Check your connection and"
+                                                      + " Preview availability, or open a saved"
+                                                      + " file.")
                                 .setPositiveButton("OK", null)
                                 .show();
                     }

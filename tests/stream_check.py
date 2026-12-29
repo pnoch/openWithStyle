@@ -13,6 +13,22 @@ def check():
         def log_message(self, *args): pass
         def do_GET(self):
             requests.append(self.path)
+            if self.path.startswith('/download'):
+                assert self.headers.get('Range') is None
+                self.send_response(200)
+                self.send_header('Content-Type','video/mp4')
+                self.send_header('Content-Length',str(5 << 30 if self.path.startswith('/download-big') else len(body)))
+                self.end_headers()
+                if self.path.startswith('/download-big'):
+                    return
+                elif self.path.startswith('/download-cut'):
+                    self.wfile.write(body[:500])
+                elif self.path.startswith('/download-slow'):
+                    self.wfile.write(body[:500])
+                    time.sleep(8)
+                else:
+                    self.wfile.write(body)
+                return
             if self.path.startswith('/slow'):
                 time.sleep(3)
             if self.path.startswith('/whole'):
@@ -36,15 +52,46 @@ def check():
             self.wfile.write(body[a:b+1])
     with http.server.ThreadingHTTPServer(('127.0.0.1',0),Video) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
-        def launch(path):
+        def launch(path,download=False):
             url = f'http://10.0.2.2:{server.server_port}'+path+'#fragment'
             shell('am','start','-W','-f','0x10008000','-a','android.intent.action.VIEW',
                   '-n',pkg+'/com.aboutmycode.openwith.app.VideoFileHandlerActivity','-d',shlex.quote(url))
             tap('Apps')
-            tap('Stream to Huawei Preview')
+            tap('Download for Preview' if download else 'Stream to Huawei Preview')
             view = shown()
             assert '10.0.2.2' in view and 'signature=' not in view
         path = '/movie.mp4?x=%2F%3D&x=a+b&signature=fake%26'
+        download = path.replace('movie','download')
+        launch(download,True)
+        tap('CANCEL')
+        launch(download,True)
+        assert not requests
+        tap('DOWNLOAD')
+        expect('Regular file verified')
+        assert requests == [download]
+        start()
+        tap('HarmonyOS integration')
+        tap('Stream diagnostics')
+        assert 'Temporary file' in shown() and 'Descriptor opened: yes' in shown()
+        tap('DELETE FILE')
+        tap('Stream diagnostics')
+        assert 'File removed' in shown()
+        tap('CLOSE')
+        launch('/download-big.mp4',True)
+        tap('DOWNLOAD')
+        expect('Cannot download')
+        assert '4 GiB' in shown()
+        tap('OK')
+        launch('/download-cut.mp4',True)
+        tap('DOWNLOAD')
+        expect('Cannot download')
+        tap('OK')
+        launch('/download-slow.mp4',True)
+        tap('DOWNLOAD')
+        expect('Downloading')
+        tap('CANCEL')
+        expect('Open with')
+        requests.clear()
         launch(path)
         tap('CANCEL')
         launch(path)
@@ -85,4 +132,4 @@ def check():
         shell('input','keyevent','BACK')
         expect('Open with')
         server.shutdown()
-    print('Consent, signed path, read-only grant, metadata, capped and full ranges, offline sample, diagnostics, random access, invalid ranges, redirects and cancellation passed')
+    print('Regular file download, deletion, oversize and truncated rejection, consent, signed path, read-only grant, metadata, capped and full ranges, offline sample, diagnostics, random access, invalid ranges, redirects and cancellation passed')

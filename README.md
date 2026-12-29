@@ -2,9 +2,21 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test24: download a temporary file for Huawei Preview
+
+Install [**OpenWithStyle-2.0.0-test24-streaming.apk**](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test24/OpenWithStyle-2.0.0-test24-streaming.apk) over test12 through test23 for both download and streaming. This APK requests Internet access. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test24/OpenWithStyle-2.0.0-test24.apk) requests zero permissions and excludes both network features. Both APKs use the same package and signing certificate, replace each other and share settings.
+
+On a HarmonyOS 7 phone, Preview opened a test23 proxy descriptor but the bridge received zero read calls. **Download for Preview** uses a regular file descriptor like the working local sample. Playback with downloaded videos still needs Huawei device testing.
+
+1. On Android 8+, enable **HarmonyOS integration → Enable system tools** and **Huawei entries → Show matching Huawei entries**. Open a direct MP4, MKV or WebM link. A matching Huawei Preview file handler must be available and visible. An active app allowlist hides the menu.
+2. Tap **Apps → Download for Preview** or **Options → HarmonyOS apps → Download for Preview**. Verify the server and port, then tap **Download**. Prefer HTTPS. HTTP exposes the video and any access tokens to network observers. No network request occurs before confirmation.
+3. Keep the progress window open. Cancelling or leaving the selector stops the download. In-flight reads may take until the network timeout to finish. Only a completed download opens in Preview. Use a direct link with an HTTP 200 response and a known file size up to 4 GiB. No byte-range support is required. Redirects are blocked. The initial space check requires space for the video plus 128 MiB free.
+
+The copy lives in the app's private cache. **HarmonyOS integration → Stream diagnostics** shows bytes downloaded and whether a read-only descriptor opened. **Delete file** removes the current copy and revokes the grant. A replacement session also removes it. Access expires after four hours. Cleanup runs on a timer while the process is active and at the next process startup in either APK. The OS may evict cache files sooner. Preview can keep an already-open descriptor or copy the video. No storage permission is needed.
+
 ## Test23: diagnose Huawei Preview streaming
 
-[Test23](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test23) has two APKs. Install **OpenWithStyle-2.0.0-test23-streaming.apk** for this experiment. The standard **OpenWithStyle-2.0.0-test23.apk** requests zero permissions and excludes the streaming implementation. Both use the same package, version code and preview key. Install either over test12 through test22. They replace each other and share settings. Install the standard test23 APK again to remove Internet access.
+The original **Stream to Huawei Preview** action remains available in the streaming APK. It reads ranges on demand and does not save a video file.
 
 On one HarmonyOS 7 device, test22 opened Preview but Preview reported a failure. The cause is unknown. Test23 handles servers that return shorter ranges (at least 4 KiB unless the range reaches the end). The Android emulator reproduced that particular failure on test22 and passed on test23.
 
@@ -255,9 +267,13 @@ python3 tests/test18.py # resets registrations and checks release pages, switch 
 python3 tests/test19.py # clears settings and checks quick access, website precedence, hiding and allowlists
 python3 tests/test20.py # 1080x2400 at 320 dpi, clears settings and checks selector controls, clipboard and rule warnings
 python3 tests/test21.py # same size, fresh AOSP only; clears settings, installs and removes a simulated Huawei framework
-# For test22, use the streaming APK on a fresh AOSP emulator. The test uses 10.0.2.2 to reach a loopback HTTP server on the host.
+# Test temporary downloads and range streaming on a fresh AOSP emulator. The test uses 10.0.2.2 to reach a loopback HTTP server on the host.
 adb install -r app/build/outputs/apk/streaming/app-streaming.apk
 python3 tests/test21.py --stream
+# For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
+bash gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+python3 tests/cache_cleanup.py
 adb install -r app/build/outputs/apk/preview/app-preview.apk
 # Run these two tests on a disposable emulator at 920x1600 and 320 dpi with default font scale.
 python3 tests/test15.py # clears settings, installs two temporary handlers and removes them

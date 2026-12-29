@@ -8,6 +8,7 @@ final class StreamReport {
     private final String kind;
     volatile boolean launched, queried, requested, opened;
     volatile String failure;
+    volatile boolean download, removed;
     final AtomicLong ranges = new AtomicLong();
     final AtomicLong reads = new AtomicLong();
     final AtomicLong bytes = new AtomicLong();
@@ -17,7 +18,7 @@ final class StreamReport {
     }
 
     String summary() {
-        return kind
+        return (download ? "Temporary file" + (removed ? " · File removed" : "") : kind)
                 + "\nPreview launch accepted: "
                 + (launched ? "yes" : "no")
                 + "\nMetadata queried: "
@@ -26,12 +27,14 @@ final class StreamReport {
                 + (requested ? "yes" : "no")
                 + "\nDescriptor opened: "
                 + (opened ? "yes" : "no")
-                + "\nRead calls: "
-                + reads
-                + "\nBytes returned: "
-                + bytes
-                + "\nHTTP ranges received: "
-                + ranges
+                + (download
+                        ? "\nBytes downloaded: " + bytes
+                        : "\nRead calls: "
+                                + reads
+                                + "\nBytes returned: "
+                                + bytes
+                                + "\nHTTP ranges received: "
+                                + ranges)
                 + "\nError: "
                 + (failure == null ? "none recorded" : failure);
     }

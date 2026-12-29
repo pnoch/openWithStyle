@@ -32,8 +32,17 @@ public final class StreamProvider extends ContentProvider {
     static synchronized void clear(Context context, Uri uri) {
         if (!uri.equals(current)) return;
         current = null;
+        video.discard();
         video = null;
         context.revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    }
+
+    static synchronized boolean hasDownload() {
+        return video != null && video.cached != null;
+    }
+
+    static synchronized void deleteDownload(Context context) {
+        if (hasDownload()) clear(context, current);
     }
 
     private static synchronized VideoSource find(Uri uri) {
@@ -70,6 +79,18 @@ public final class StreamProvider extends ContentProvider {
         VideoSource source = find(uri);
         if (Build.VERSION.SDK_INT < 26 || source == null) throw new FileNotFoundException();
         source.report.requested = true;
+        if ("r".equals(mode) && source.cached != null) {
+            try {
+                ParcelFileDescriptor descriptor =
+                        ParcelFileDescriptor.open(
+                                source.cached, ParcelFileDescriptor.MODE_READ_ONLY);
+                source.report.opened = true;
+                return descriptor;
+            } catch (FileNotFoundException missing) {
+                source.report.failure = "Temporary file unavailable";
+                throw new FileNotFoundException();
+            }
+        }
         if (!"r".equals(mode) || !slots.tryAcquire()) {
             source.report.failure = "Access mode or reader limit";
             throw new FileNotFoundException();

@@ -45,7 +45,11 @@ public class Player extends Activity {
                     in.getChannel().position(offset);
                     if (in.read() != offset % 251) throw new java.io.IOException();
                 }
-                v.setText("Seekable stream verified");
+                String path = android.system.Os.readlink("/proc/self/fd/" + fd.getFd());
+                v.setText(
+                        path.contains("/cache/preview-video/")
+                                ? "Regular file verified"
+                                : "Seekable stream verified");
             } catch (Exception failure) {
                 v.setText(failure.getClass().getSimpleName());
             }

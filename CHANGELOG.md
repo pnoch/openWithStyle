@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test24
+
+- In the streaming APK, tap **Apps → Download for Preview** for a private temporary copy. Preview opens the finished download through a regular read-only descriptor. **Stream to Huawei Preview** remains available separately.
+- The download needs a direct URL with a known size up to 4 GiB. Keep the progress window open. Cancel to discard the partial copy. **Stream diagnostics → Delete file** removes the current download. Replacement, session expiry and startup also trigger cleanup.
+- Both builds update test23 in place. No permission or intent filter changes. Huawei playback of downloaded videos needs device confirmation.
+
 ## 2.0.0-test23
 
 - The streaming APK buffers up to 64 KiB before opening Preview and supports shorter HTTP ranges down to 4 KiB or the end of the file. A simulated receiver reproduced a 32 KiB server limit failure on test22 and passed on test23.
