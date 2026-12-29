@@ -1,6 +1,6 @@
 """Called by test21.py --stream with the local-only Preview stand-in installed."""
 import http.server, re, shlex, threading, time
-from smoke import pkg, shell, tap, shown
+from smoke import pkg, shell, tap, shown, start
 
 def check():
     requests = []
@@ -26,6 +26,8 @@ def check():
                 return
             a,b = map(int,re.fullmatch(r'bytes=(\d+)-(\d+)',self.headers['Range']).groups())
             b = min(b,len(body)-1)
+            if self.path.startswith('/movie.mp4'):
+                b = min(b,a+32767)
             self.send_response(206)
             self.send_header('Content-Type','video/mp4')
             self.send_header('Content-Length',str(b-a+1))
@@ -50,6 +52,26 @@ def check():
         tap('STREAM')
         expect('Seekable stream verified')
         assert len(requests) >= 3 and set(requests)=={path}, requests
+        def report():
+            start()
+            tap('HarmonyOS integration')
+            tap('Stream diagnostics')
+            view = shown()
+            assert '10.0.2.2' not in view and 'signature' not in view
+            assert 'Descriptor opened: yes' in view and 'Bytes returned: 0' not in view
+        report()
+        before = len(requests)
+        tap('TEST SAMPLE')
+        tap('OPEN')
+        expect('Offline bridge sample verified')
+        report()
+        assert 'Offline sample' in shown() and before == len(requests)
+        tap('CLOSE')
+        launch('/normal.mp4')
+        tap('STREAM')
+        expect('Seekable stream verified')
+        report()
+        tap('CLOSE')
         for invalid in ['/redirect.mp4','/bad.mp4','/whole.mp4']:
             requests.clear()
             launch(invalid)
@@ -63,4 +85,4 @@ def check():
         shell('input','keyevent','BACK')
         expect('Open with')
         server.shutdown()
-    print('Consent, signed path, read-only grant, metadata, random access, invalid ranges, redirects and cancellation passed')
+    print('Consent, signed path, read-only grant, metadata, capped and full ranges, offline sample, diagnostics, random access, invalid ranges, redirects and cancellation passed')

@@ -11,14 +11,49 @@ import java.net.URISyntaxException;
 import java.util.UUID;
 
 final class StreamBridge {
-    static Runnable action(FileHandlerActivity owner, Uri uri, String mime) {
-        if (Build.VERSION.SDK_INT < 26) return null;
-        VideoSource source;
-        try {
-            source = new VideoSource(uri.toString(), mime);
-        } catch (IOException | URISyntaxException | RuntimeException invalid) {
-            return null;
-        }
+    static void addDiagnostics(Surface owner, android.widget.LinearLayout layout) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        owner.spaced(
+                layout,
+                owner.button(
+                        "Stream diagnostics",
+                        v -> {
+                            StreamReport last = StreamReport.latest;
+                            new AlertDialog.Builder(owner)
+                                    .setTitle("Stream diagnostics")
+                                    .setMessage(
+                                            last == null
+                                                    ? "No stream in this process yet."
+                                                    : last.summary())
+                                    .setNeutralButton("Test sample", (d, i) -> sample(owner))
+                                    .setPositiveButton("Close", null)
+                                    .show();
+                        }));
+    }
+
+    private static void sample(Surface owner) {
+        new AlertDialog.Builder(owner)
+                .setTitle("Test the streaming bridge?")
+                .setMessage(
+                        "Open the bundled MP4 in Huawei Preview through the same virtual file. No"
+                            + " network is used. This replaces the current stream and report.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(
+                        "Open",
+                        (d, i) -> {
+                            try (java.io.InputStream in = owner.getAssets().open("sample.mp4")) {
+                                VideoSource source = new VideoSource(in);
+                                StreamReport.latest = source.report;
+                                if (!launch(owner, source, request(source)))
+                                    owner.notice("Preview unavailable");
+                            } catch (IOException unavailable) {
+                                owner.notice("Sample unavailable");
+                            }
+                        })
+                .show();
+    }
+
+    private static Intent request(VideoSource source) {
         Uri local =
                 new Uri.Builder()
                         .scheme("content")
@@ -28,10 +63,43 @@ final class StreamBridge {
                         .build();
         Intent request =
                 new Intent(Intent.ACTION_VIEW)
-                        .setDataAndType(local, mime)
+                        .setDataAndType(local, source.mime)
                         .setPackage(HuaweiEntry.FRAMEWORK)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        request.setClipData(ClipData.newRawUri("Video", local));
+        if (Build.VERSION.SDK_INT >= 16) request.setClipData(ClipData.newRawUri("Video", local));
+        return request;
+    }
+
+    private static boolean launch(Surface owner, VideoSource source, Intent request) {
+        String preview = HuaweiEntry.PREVIEW.activity;
+        if (!HuaweiChecks.matches(owner, request, preview)) {
+            source.report.failure = "Preview handler unavailable";
+            return false;
+        }
+        StreamProvider.publish(owner, request.getData(), source);
+        try {
+            owner.startActivity(
+                    new Intent(request)
+                            .setClassName(HuaweiEntry.FRAMEWORK, preview)
+                            .putExtra(Resolver.MARKER, true));
+            source.report.launched = true;
+            return true;
+        } catch (RuntimeException failure) {
+            StreamProvider.clear(owner, request.getData());
+            source.report.failure = "Launch rejected";
+            return false;
+        }
+    }
+
+    static Runnable action(FileHandlerActivity owner, Uri uri, String mime) {
+        if (Build.VERSION.SDK_INT < 26) return null;
+        VideoSource source;
+        try {
+            source = new VideoSource(uri.toString(), mime);
+        } catch (IOException | URISyntaxException | RuntimeException invalid) {
+            return null;
+        }
+        Intent request = request(source);
         if (!HuaweiChecks.matches(owner, request, HuaweiEntry.PREVIEW.activity)) return null;
         String warning =
                 "http".equals(uri.getScheme())
@@ -57,6 +125,7 @@ final class StreamBridge {
     }
 
     private static void prepare(FileHandlerActivity owner, VideoSource source, Intent request) {
+        StreamReport.latest = source.report;
         ProgressDialog progress = new ProgressDialog(owner);
         progress.setMessage("Checking video range support…");
         AsyncTask<Void, Void, Boolean> task =
@@ -66,6 +135,8 @@ final class StreamBridge {
                             source.probe();
                             return true;
                         } catch (IOException | RuntimeException unavailable) {
+                            if (source.report.failure == null)
+                                source.report.failure = "Initial video range unavailable";
                             return false;
                         }
                     }
@@ -76,19 +147,7 @@ final class StreamBridge {
                                 || !progress.isShowing()) return;
                         owner.pendingStream = null;
                         progress.dismiss();
-                        String preview = HuaweiEntry.PREVIEW.activity;
-                        if (ready && HuaweiChecks.matches(owner, request, preview)) {
-                            StreamProvider.publish(owner, request.getData(), source);
-                            try {
-                                owner.startActivity(
-                                        new Intent(request)
-                                                .setClassName(HuaweiEntry.FRAMEWORK, preview)
-                                                .putExtra(Resolver.MARKER, true));
-                                return;
-                            } catch (RuntimeException failure) {
-                                StreamProvider.clear(owner, request.getData());
-                            }
-                        }
+                        if (ready && launch(owner, source, request)) return;
                         new AlertDialog.Builder(owner)
                                 .setTitle("Cannot stream")
                                 .setMessage(
@@ -103,6 +162,7 @@ final class StreamBridge {
         progress.setOnCancelListener(
                 d -> {
                     if (owner.pendingStream == progress) owner.pendingStream = null;
+                    source.report.failure = "Cancelled";
                     task.cancel(true);
                 });
         progress.show();

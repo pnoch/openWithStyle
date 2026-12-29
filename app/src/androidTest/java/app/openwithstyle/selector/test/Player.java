@@ -27,12 +27,21 @@ public class Player extends Activity {
                     android.database.Cursor cursor =
                             getContentResolver().query(i.getData(), null, null, null, null)) {
                 if (!cursor.moveToFirst()
-                        || cursor.getLong(cursor.getColumnIndexOrThrow("_size")) != 2510000
                         || !"video/mp4".equals(i.getType())
                         || (i.getFlags() & 3) != 1
                         || i.getDataString().contains("signature")
                         || i.getData().getQuery() != null) throw new java.io.IOException();
-                for (int offset : new int[] {0, 2509999, 1025}) {
+                long length = cursor.getLong(cursor.getColumnIndexOrThrow("_size"));
+                if (length == 9800) {
+                    in.getChannel().position(4);
+                    if (new java.io.DataInputStream(in).readInt() != 0x66747970)
+                        throw new java.io.IOException();
+                    v.setText("Offline bridge sample verified");
+                    setContentView(v);
+                    return;
+                }
+                if (length != 2510000) throw new java.io.IOException();
+                for (int offset : new int[] {0, 2509999, 1025, 32768}) {
                     in.getChannel().position(offset);
                     if (in.read() != offset % 251) throw new java.io.IOException();
                 }

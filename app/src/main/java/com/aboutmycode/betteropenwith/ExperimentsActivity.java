@@ -88,6 +88,7 @@ public final class ExperimentsActivity extends Surface {
         local.addView(new Space(this), dp(6), 1);
         grow(local, button("Local samples", v -> SampleProvider.show(this)));
         spaced(demo, local);
+        StreamBridge.addDiagnostics(this, demo);
         demo.setVisibility(enable.isChecked() ? android.view.View.VISIBLE : android.view.View.GONE);
         enable.setOnCheckedChangeListener(
                 (b, on) -> {

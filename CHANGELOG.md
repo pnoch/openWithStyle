@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test23
+
+- The streaming APK buffers up to 64 KiB before opening Preview and supports shorter HTTP ranges down to 4 KiB or the end of the file. A simulated receiver reproduced a 32 KiB server limit failure on test22 and passed on test23.
+- **HarmonyOS integration → Stream diagnostics** shows the latest attempt without URLs. **Test sample → Open** uses the same proxy descriptor with the bundled MP4 and no network requests.
+- A Huawei user reported that Preview opened but failed on test22. The device-specific cause remains unknown. Both APKs update test22 in place with unchanged permissions.
+
 ## 2.0.0-test22
 
 - The optional **streaming APK** adds **Apps → Stream to Huawei Preview** for direct MP4, WebM and MKV links on Android 8+. It requires Internet permission, a matching local Preview handler and a server supporting byte ranges. Confirm the server before streaming. HTTP is unencrypted. Redirects are blocked.

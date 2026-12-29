@@ -12,6 +12,21 @@ final class VideoSource {
     final String filename;
     private String etag;
     long length;
+    private final byte[] prefix = new byte[65536];
+    private int buffered;
+    final StreamReport report;
+
+    VideoSource(InputStream sample) throws IOException {
+        url = null;
+        mime = "video/mp4";
+        filename = "video.mp4";
+        report = new StreamReport("Offline sample");
+        int n;
+        while (buffered < prefix.length
+                && (n = sample.read(prefix, buffered, prefix.length - buffered)) > 0) buffered += n;
+        if (buffered == 0 || sample.read() != -1) throw new IOException();
+        length = buffered;
+    }
 
     VideoSource(String link, String mime) throws IOException, URISyntaxException {
         URI parsed = new URI(link);
@@ -22,6 +37,7 @@ final class VideoSource {
                 || parsed.getPort() > 65535
                 || link.length() > 32768) throw new IOException();
         url = parsed.toURL();
+        report = new StreamReport("Online video");
         if (!url.getAuthority().equals(parsed.getRawAuthority())) throw new IOException();
         this.mime = mime;
         switch (mime) {
@@ -44,10 +60,16 @@ final class VideoSource {
     }
 
     void probe() throws IOException {
-        read(0, new byte[1], 1);
+        buffered = read(0, prefix, prefix.length);
     }
 
-    void read(long start, byte[] data, int count) throws IOException {
+    int read(long start, byte[] data, int count) throws IOException {
+        if (start < buffered) {
+            int n = Math.min(count, buffered - (int) start);
+            System.arraycopy(prefix, (int) start, data, 0, n);
+            return n;
+        }
+        if (url == null) throw new EOFException();
         long end = start + count - 1;
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         try {
@@ -58,7 +80,11 @@ final class VideoSource {
             connection.setRequestProperty("Accept-Encoding", "identity");
             connection.setRequestProperty("Range", "bytes=" + start + "-" + end);
             if (etag != null) connection.setRequestProperty("If-Range", etag);
-            if (connection.getResponseCode() != 206) throw new IOException();
+            int status = connection.getResponseCode();
+            if (status != 206) {
+                report.failure = "HTTP " + status + " (expected 206)";
+                throw new IOException();
+            }
             String encoding = connection.getContentEncoding();
             if (encoding != null && !"identity".equalsIgnoreCase(encoding)) throw new IOException();
             String type = connection.getContentType();
@@ -69,11 +95,15 @@ final class VideoSource {
                 throw new IOException();
             Matcher range =
                     RANGE.matcher(String.valueOf(connection.getHeaderField("Content-Range")));
-            if (!range.matches()
-                    || Long.parseLong(range.group(1)) != start
-                    || Long.parseLong(range.group(2)) != end) throw new IOException();
+            if (!range.matches() || Long.parseLong(range.group(1)) != start)
+                throw new IOException();
+            long last = Long.parseLong(range.group(2));
             long total = Long.parseLong(range.group(3));
-            if (total <= end || length != 0 && length != total) throw new IOException();
+            if (last < start || last > end || total <= last || length != 0 && length != total)
+                throw new IOException();
+            int received = (int) (last - start + 1);
+            // Bound request amplification if a server returns tiny ranges repeatedly.
+            if (received < Math.min(count, 4096) && last != total - 1) throw new IOException();
             String tag = connection.getHeaderField("ETag");
             if (etag != null && !etag.equals(tag)) throw new IOException();
             if (length == 0) {
@@ -81,8 +111,10 @@ final class VideoSource {
                 if (tag != null && tag.startsWith("\"") && tag.endsWith("\"")) etag = tag;
             }
             try (DataInputStream in = new DataInputStream(connection.getInputStream())) {
-                in.readFully(data, 0, count);
+                in.readFully(data, 0, received);
             }
+            report.ranges.incrementAndGet();
+            return received;
         } catch (NumberFormatException invalid) {
             throw new IOException();
         } finally {

@@ -2,13 +2,19 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
-## Test22: stream to Huawei Preview
+## Test23: diagnose Huawei Preview streaming
 
-[Test22](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test22) has two APKs. Install **OpenWithStyle-2.0.0-test22-streaming.apk** for this experiment. The standard **OpenWithStyle-2.0.0-test22.apk** requests zero permissions and excludes the streaming implementation. Both use the same package, version code and preview key. Install either over test12 through test21. They replace each other and share settings. Install the standard test22 APK again to remove Internet access.
+[Test23](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test23) has two APKs. Install **OpenWithStyle-2.0.0-test23-streaming.apk** for this experiment. The standard **OpenWithStyle-2.0.0-test23.apk** requests zero permissions and excludes the streaming implementation. Both use the same package, version code and preview key. Install either over test12 through test22. They replace each other and share settings. Install the standard test23 APK again to remove Internet access.
+
+On one HarmonyOS 7 device, test22 opened Preview but Preview reported a failure. The cause is unknown. Test23 handles servers that return shorter ranges (at least 4 KiB unless the range reaches the end). The Android emulator reproduced that particular failure on test22 and passed on test23.
+
+After attempting a stream, open **HarmonyOS integration → Stream diagnostics**. Capture the report before starting another test. It records only the latest attempt in memory, with launch status, file requests, read counts, bytes, range counts and a fixed error category or HTTP status. It contains no URL or server address. Reopen it to refresh. Process termination clears it.
+
+Use **Test sample → Open** in that report to pass the bundled MP4 through the same proxy file descriptor without a network request. This replaces the stream and report. Compare with **Local samples → Video → Huawei Preview**, which uses a regular file descriptor. A successful launch or byte count alone cannot establish playback.
 
 1. On Android 8 or newer, enable **HarmonyOS integration → Enable system tools** and **Huawei entries → Show matching Huawei entries**.
 2. Open a trusted direct MP4 link and tap **Apps** beside the blue button, or **Options → HarmonyOS apps**. Tap **Stream to Huawei Preview**. The option requires a matching local Preview handler. Hidden apps and app allowlists still apply.
-3. Check the server and port, then tap **Stream**. Prefer HTTPS. HTTP is supported for private servers and exposes tokens and video to network observers. Only confirm a server you recognize. The app checks a single byte and opens Preview if the server returns a valid range. Cancelling the dialog before confirmation sends nothing. Cancelling an in-progress check prevents launch but the request may already have reached the server.
+3. Check the server and port, then tap **Stream**. Prefer HTTPS. HTTP is supported for private servers and exposes tokens and video to network observers. Only confirm a server you recognize. The app buffers up to 64 KiB in memory and opens Preview if the server returns a valid range. Cancelling the dialog before confirmation sends nothing. Cancelling an in-progress check prevents launch but the request may already have reached the server.
 
 The streaming build requests `android.permission.INTERNET` and permits HTTP. The bridge contacts the selected server only after confirmation. Each request uses the original path and query, including signed parameters. URL fragments stay on the device. Preview receives an opaque `content://` URI with temporary read access to the video. The app keeps the source URL in memory and caches up to 512 KiB per open descriptor, with four descriptors maximum. It creates no video file. Preview may read or copy the entire video. Repeated seeks can use extra data. A new stream replaces the previous one. The session expires after four hours or ends when the process stops. Force-stop Open With Style to end it immediately.
 

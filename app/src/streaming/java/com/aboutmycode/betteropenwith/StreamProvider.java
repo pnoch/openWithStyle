@@ -53,6 +53,7 @@ public final class StreamProvider extends ContentProvider {
             Uri uri, String[] projection, String selection, String[] args, String sort) {
         VideoSource source = find(uri);
         if (source == null) return null;
+        source.report.queried = true;
         if (projection == null)
             projection = new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
         MatrixCursor result = new MatrixCursor(projection);
@@ -67,20 +68,26 @@ public final class StreamProvider extends ContentProvider {
 
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         VideoSource source = find(uri);
-        if (Build.VERSION.SDK_INT < 26
-                || source == null
-                || !"r".equals(mode)
-                || !slots.tryAcquire()) throw new FileNotFoundException();
+        if (Build.VERSION.SDK_INT < 26 || source == null) throw new FileNotFoundException();
+        source.report.requested = true;
+        if (!"r".equals(mode) || !slots.tryAcquire()) {
+            source.report.failure = "Access mode or reader limit";
+            throw new FileNotFoundException();
+        }
         HandlerThread worker = new HandlerThread("Video reads");
         try {
             worker.start();
             StorageManager storage =
                     (StorageManager) getContext().getSystemService(Context.STORAGE_SERVICE);
-            return storage.openProxyFileDescriptor(
-                    ParcelFileDescriptor.MODE_READ_ONLY,
-                    new Reader(uri, source, worker),
-                    new Handler(worker.getLooper()));
+            ParcelFileDescriptor descriptor =
+                    storage.openProxyFileDescriptor(
+                            ParcelFileDescriptor.MODE_READ_ONLY,
+                            new Reader(uri, source, worker),
+                            new Handler(worker.getLooper()));
+            source.report.opened = true;
+            return descriptor;
         } catch (IOException | RuntimeException unavailable) {
+            source.report.failure = "Proxy descriptor unavailable";
             worker.quit();
             slots.release();
             throw new FileNotFoundException();
@@ -107,6 +114,7 @@ public final class StreamProvider extends ContentProvider {
         }
 
         public int onRead(long offset, int size, byte[] data) throws ErrnoException {
+            source.report.reads.incrementAndGet();
             if (offset < 0 || find(uri) != source)
                 throw new ErrnoException("read", OsConstants.EIO);
             int copied = 0;
@@ -116,8 +124,7 @@ public final class StreamProvider extends ContentProvider {
                         start = offset;
                         valid = 0;
                         int n = (int) Math.min(block.length, source.length - start);
-                        source.read(start, block, n);
-                        valid = n;
+                        valid = source.read(start, block, n);
                     }
                     int pos = (int) (offset - start);
                     int n = Math.min(size - copied, valid - pos);
@@ -126,8 +133,11 @@ public final class StreamProvider extends ContentProvider {
                     copied += n;
                 }
                 if (find(uri) != source) throw new IOException();
+                source.report.bytes.addAndGet(copied);
                 return copied;
             } catch (IOException | RuntimeException failure) {
+                if (source.report.failure == null)
+                    source.report.failure = "Reading video data failed";
                 throw new ErrnoException("read", OsConstants.EIO);
             }
         }
