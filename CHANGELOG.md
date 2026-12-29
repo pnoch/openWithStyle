@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test25
+
+- Tap **Huawei Preview** directly in the main selector for a confirmed temporary download in the streaming build. This uses the regular file handoff that played a video on the owner's HarmonyOS 7 phone with test24. The separate streaming option remains experimental.
+- Support direct audio, image and PDF downloads when the device exposes a matching Preview handler. Downloads show speed and estimated remaining time.
+- Under **HarmonyOS integration → Preview cache**, inspect or delete the temporary file and set cleanup to 5 minutes, 15 minutes, 1 hour or 4 hours (default).
+- Both APKs update test24 with unchanged permission sets and all 34 intent filters. New paths tested on an Android 15 emulator with a simulated Huawei receiver.
+
 ## 2.0.0-test24
 
 - In the streaming APK, tap **Apps → Download for Preview** for a private temporary copy. Preview opens the finished download through a regular read-only descriptor. **Stream to Huawei Preview** remains available separately.

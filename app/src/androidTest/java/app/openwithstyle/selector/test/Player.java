@@ -27,11 +27,19 @@ public class Player extends Activity {
                     android.database.Cursor cursor =
                             getContentResolver().query(i.getData(), null, null, null, null)) {
                 if (!cursor.moveToFirst()
-                        || !"video/mp4".equals(i.getType())
+                        || !i.getType().equals(getContentResolver().getType(i.getData()))
                         || (i.getFlags() & 3) != 1
                         || i.getDataString().contains("signature")
                         || i.getData().getQuery() != null) throw new java.io.IOException();
                 long length = cursor.getLong(cursor.getColumnIndexOrThrow("_size"));
+                if (!"video/mp4".equals(i.getType())) {
+                    String name = cursor.getString(cursor.getColumnIndexOrThrow("_display_name"));
+                    if (length != 2510000 || in.read() != 0 || in.read() != 1)
+                        throw new java.io.IOException();
+                    v.setText("Received " + i.getType() + " " + name);
+                    setContentView(v);
+                    return;
+                }
                 if (length == 9800) {
                     in.getChannel().position(4);
                     if (new java.io.DataInputStream(in).readInt() != 0x66747970)

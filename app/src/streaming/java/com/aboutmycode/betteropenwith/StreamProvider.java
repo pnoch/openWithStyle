@@ -14,7 +14,11 @@ import java.util.concurrent.Semaphore;
 
 /** One in-memory session. The URI contains neither the remote address nor the original name. */
 public final class StreamProvider extends ContentProvider {
-    private static final long LIFETIME = 4 * 60 * 60 * 1000L;
+    private static final int[] MINUTES = {5, 15, 60, 240};
+    private static final String[] TIMES = {"5 minutes", "15 minutes", "1 hour", "4 hours"};
+    private static final Handler timer = new Handler(Looper.getMainLooper());
+    private static Runnable cleanup;
+    private static long started;
     private static final Semaphore slots = new Semaphore(4);
     private static Uri current;
     private static VideoSource video;
@@ -25,12 +29,75 @@ public final class StreamProvider extends ContentProvider {
         if (current != null) clear(app, current);
         current = uri;
         video = source;
-        expires = SystemClock.elapsedRealtime() + LIFETIME;
-        new Handler(Looper.getMainLooper()).postDelayed(() -> clear(app, uri), LIFETIME);
+        started = SystemClock.elapsedRealtime();
+        schedule(app);
+    }
+
+    private static int setting(Context c) {
+        int i = c.getSharedPreferences("experiments", 0).getInt("previewLifetime", 3);
+        return i >= 0 && i < TIMES.length ? i : 3;
+    }
+
+    static String lifetime(Context c) {
+        return TIMES[setting(c)];
+    }
+
+    private static synchronized void schedule(Context app) {
+        if (current == null) return;
+        if (cleanup != null) timer.removeCallbacks(cleanup);
+        Uri uri = current;
+        expires = started + MINUTES[hasDownload() ? setting(app) : 3] * 60000L;
+        long remaining = expires - SystemClock.elapsedRealtime();
+        if (remaining <= 0) clear(app, uri);
+        else {
+            cleanup = () -> clear(app, uri);
+            timer.postDelayed(cleanup, remaining);
+        }
+    }
+
+    static synchronized void manage(Surface owner) {
+        long now = SystemClock.elapsedRealtime();
+        if (current != null && now >= expires) clear(owner, current);
+        String status =
+                hasDownload()
+                        ? video.filename
+                                + " · "
+                                + android.text.format.Formatter.formatFileSize(owner, video.length)
+                                + "\n"
+                                + android.text.format.DateUtils.formatElapsedTime(
+                                        (expires - now) / 1000)
+                                + " remaining"
+                        : "No cached file";
+        int[] selected = {setting(owner)};
+        android.app.AlertDialog.Builder dialog =
+                new android.app.AlertDialog.Builder(owner)
+                        .setSingleChoiceItems(TIMES, selected[0], (d, i) -> selected[0] = i)
+                        .setPositiveButton(
+                                "Save",
+                                (d, i) -> {
+                                    owner.getSharedPreferences("experiments", 0)
+                                            .edit()
+                                            .putInt("previewLifetime", selected[0])
+                                            .apply();
+                                    if (hasDownload()) schedule(owner.getApplicationContext());
+                                })
+                        .setNegativeButton("Cancel", null);
+        android.widget.TextView header = new android.widget.TextView(dialog.getContext());
+        int inset = owner.dp(20);
+        header.setPadding(inset, inset, inset, owner.dp(8));
+        header.setTextSize(16);
+        header.setText(
+                String.format(
+                        java.util.Locale.US, "Preview cache\n%s\nAuto-delete after:", status));
+        dialog.setCustomTitle(header);
+        if (hasDownload()) dialog.setNeutralButton("Delete file", (d, i) -> deleteDownload(owner));
+        dialog.show();
     }
 
     static synchronized void clear(Context context, Uri uri) {
         if (!uri.equals(current)) return;
+        if (cleanup != null) timer.removeCallbacks(cleanup);
+        cleanup = null;
         current = null;
         video.discard();
         video = null;

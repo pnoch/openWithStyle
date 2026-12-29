@@ -2,11 +2,23 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test25: choose Huawei Preview in the selector
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test25/OpenWithStyle-2.0.0-test25-streaming.apk) over test12 through test24. It requests Internet access. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test25/OpenWithStyle-2.0.0-test25.apk) requests zero permissions and omits both network actions. The two builds share settings and replace each other.
+
+1. On Android 8 or later, enable **HarmonyOS integration → Enable system tools** and **Huawei entries → Show matching Huawei entries**.
+2. Open a compatible direct link, tap **Huawei Preview** in the main grid or list and check the server before tapping **Download**. No network request starts before confirmation. Keep the selector open. The progress dialog shows average transfer speed and estimated time remaining once data arrives. Short downloads may finish before the first estimate.
+3. **HarmonyOS integration → Preview cache** shows the current temporary file's generic name, size and remaining time. Choose 5 minutes, 15 minutes, 1 hour or 4 hours (default), then tap **Save**. The timer starts when the file is handed off. Shortening it can delete the current file immediately. **Delete file** removes the copy and revokes the URI grant. The next download, stream, sample through the bridge or app process restart also clears the old file. Preview may retain an open descriptor or a copy.
+
+Downloads support MP4, WebM, MKV, MP3, M4A, FLAC, WAV, AAC, Ogg, Opus, JPEG, PNG, GIF, WebP, HEIC, AVIF and PDF when the corresponding Android MIME type matches the exact Huawei Preview activity. The selector uses the supplied type or infers it from the path. Device support varies. A hidden Preview entry, hidden Huawei framework or app allowlist suppresses the download shortcut. **Apps → Download for Preview** remains available for eligible links. **Apps → Stream to Huawei Preview** stays experimental and video-only. Local files still open directly.
+
+On one HarmonyOS 7 device, the owner confirmed playback with test24's temporary download (33,834,467 bytes). Test25 uses that same regular read-only file handoff. The new MP3, PNG and PDF link paths were tested with an Android 15 simulated receiver; Huawei device confirmation is pending.
+
 ## Test24: download a temporary file for Huawei Preview
 
 Install [**OpenWithStyle-2.0.0-test24-streaming.apk**](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test24/OpenWithStyle-2.0.0-test24-streaming.apk) over test12 through test23 for both download and streaming. This APK requests Internet access. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test24/OpenWithStyle-2.0.0-test24.apk) requests zero permissions and excludes both network features. Both APKs use the same package and signing certificate, replace each other and share settings.
 
-On a HarmonyOS 7 phone, Preview opened a test23 proxy descriptor but the bridge received zero read calls. **Download for Preview** uses a regular file descriptor like the working local sample. Playback with downloaded videos still needs Huawei device testing.
+On a HarmonyOS 7 phone, Preview opened a test23 proxy descriptor but the bridge received zero read calls. **Download for Preview** uses a regular file descriptor like the working local sample.
 
 1. On Android 8+, enable **HarmonyOS integration → Enable system tools** and **Huawei entries → Show matching Huawei entries**. Open a direct MP4, MKV or WebM link. A matching Huawei Preview file handler must be available and visible. An active app allowlist hides the menu.
 2. Tap **Apps → Download for Preview** or **Options → HarmonyOS apps → Download for Preview**. Verify the server and port, then tap **Download**. Prefer HTTPS. HTTP exposes the video and any access tokens to network observers. No network request occurs before confirmation.
@@ -270,6 +282,7 @@ python3 tests/test21.py # same size, fresh AOSP only; clears settings, installs 
 # Test temporary downloads and range streaming on a fresh AOSP emulator. The test uses 10.0.2.2 to reach a loopback HTTP server on the host.
 adb install -r app/build/outputs/apk/streaming/app-streaming.apk
 python3 tests/test21.py --stream
+python3 tests/test21.py --selector # checks hiding, signed forwarding and unsupported image handling
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

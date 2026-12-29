@@ -16,16 +16,17 @@ def check():
             if self.path.startswith('/download'):
                 assert self.headers.get('Range') is None
                 self.send_response(200)
-                self.send_header('Content-Type','video/mp4')
+                ext = self.path.split('?')[0].split('.')[-1]
+                self.send_header('Content-Type',{'pdf':'application/pdf','png':'image/png','mp3':'audio/mpeg'}.get(ext,'video/mp4'))
                 self.send_header('Content-Length',str(5 << 30 if self.path.startswith('/download-big') else len(body)))
                 self.end_headers()
                 if self.path.startswith('/download-big'):
                     return
                 elif self.path.startswith('/download-cut'):
-                    self.wfile.write(body[:500])
+                    self.wfile.write(body[:500000])
                 elif self.path.startswith('/download-slow'):
-                    self.wfile.write(body[:500])
-                    time.sleep(8)
+                    self.wfile.write(body[:500000])
+                    time.sleep(14)
                 else:
                     self.wfile.write(body)
                 return
@@ -62,6 +63,31 @@ def check():
             assert '10.0.2.2' in view and 'signature=' not in view
         path = '/movie.mp4?x=%2F%3D&x=a+b&signature=fake%26'
         download = path.replace('movie','download')
+        def direct(ext, alias):
+            url = f'http://10.0.2.2:{server.server_port}/download.{ext}?signature=test%26'
+            shell('am','start','-W','-f','0x10008000','-a','android.intent.action.VIEW',
+                  '-n',pkg+'/com.aboutmycode.openwith.app.'+alias+'FileHandlerActivity','-d',shlex.quote(url))
+            tap('Huawei Preview')
+            assert 'Download for Preview?' in shown()
+        direct('mp4','Video')
+        tap('CANCEL')
+        assert not requests
+        start()
+        tap('HarmonyOS integration')
+        tap('Preview cache')
+        tap('15 minutes')
+        tap('SAVE')
+        for ext, alias, result in [('mp3','Audio','audio/mpeg audio.mp3'),('png','Image','image/png image.png'),('pdf','Pdf','application/pdf document.pdf')]:
+            direct(ext,alias)
+            assert '15 minutes' in shown()
+            tap('DOWNLOAD')
+            expect('Received '+result)
+        start()
+        tap('HarmonyOS integration')
+        tap('Preview cache')
+        assert 'document.pdf' in shown()
+        tap('DELETE FILE')
+        requests.clear()
         launch(download,True)
         tap('CANCEL')
         launch(download,True)
@@ -89,6 +115,8 @@ def check():
         launch('/download-slow.mp4',True)
         tap('DOWNLOAD')
         expect('Downloading')
+        eta = shown()
+        assert '/s' in eta and 'remaining' in eta
         tap('CANCEL')
         expect('Open with')
         requests.clear()
@@ -132,4 +160,4 @@ def check():
         shell('input','keyevent','BACK')
         expect('Open with')
         server.shutdown()
-    print('Regular file download, deletion, oversize and truncated rejection, consent, signed path, read-only grant, metadata, capped and full ranges, offline sample, diagnostics, random access, invalid ranges, redirects and cancellation passed')
+    print('Selector, MP3, PNG, PDF, MP4, ETA, cache settings, deletion, size checks, consent, signed path, read-only grant, ranges, offline sample, diagnostics, random access, redirects and cancellation passed')

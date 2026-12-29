@@ -207,7 +207,7 @@ public class FileHandlerActivity extends Surface {
                         : null;
         entries =
                 tools != null && getSharedPreferences("experiments", 0).getBoolean("entries", false)
-                        ? tools.entries(choices)
+                        ? tools.selectorEntries(choices, action != 2)
                         : Collections.emptyMap();
         Set<String> split = new HashSet<>();
         for (String key : entries.keySet()) {

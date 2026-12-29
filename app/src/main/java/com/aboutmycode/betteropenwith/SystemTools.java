@@ -202,7 +202,7 @@ final class SystemTools {
                                     new Intent(Intent.ACTION_VIEW).setDataAndType(uri, video),
                                     "as " + video));
         }
-        for (Map.Entry<String, Runnable> action : entries(null).entrySet()) {
+        for (Map.Entry<String, Runnable> action : entries(null, true).entrySet()) {
             HuaweiEntry entry = HuaweiEntry.find(action.getKey());
             options.put(
                     entry == HuaweiEntry.BROWSER ? "FeatureFramework · Browser" : entry.title,
@@ -228,8 +228,24 @@ final class SystemTools {
         offer(options, label, pkg, name, request, null, false);
     }
 
-    Map<String, Runnable> entries(Choices choices) {
-        return entries(choices, true);
+    static final String DOWNLOAD_PREVIEW = "Download for Preview";
+
+    private boolean previewActions(Choices choices, Map<String, Runnable> options) {
+        return uri.getScheme().matches("https?")
+                && activity instanceof FileHandlerActivity
+                && !choices.flag("hidden:" + HuaweiEntry.PREVIEW.key)
+                && !choices.flag("hidden:" + HuaweiEntry.FRAMEWORK)
+                && StreamBridge.addActions((FileHandlerActivity) activity, uri, item.mime, options);
+    }
+
+    Map<String, Runnable> selectorEntries(Choices choices, boolean allowDownload) {
+        Map<String, Runnable> result = entries(choices, true);
+        if (allowDownload) {
+            Map<String, Runnable> options = new LinkedHashMap<>();
+            if (previewActions(choices, options))
+                result.put(HuaweiEntry.PREVIEW.key, options.get(DOWNLOAD_PREVIEW));
+        }
+        return result;
     }
 
     private boolean videoLink() {
@@ -238,22 +254,18 @@ final class SystemTools {
 
     void harmonyApps(Choices choices) {
         Map<String, Runnable> options = new LinkedHashMap<>();
+        boolean bridge = previewActions(choices, options);
         Map<String, Runnable> matches = entries(choices, false);
         for (Map.Entry<String, Runnable> match : matches.entrySet()) {
             HuaweiEntry entry = HuaweiEntry.find(match.getKey());
             if (!choices.flag("hidden:" + entry.key) && !choices.flag("hidden:" + entry.pkg()))
-                options.put(entry.title, match.getValue());
+                options.put(
+                        bridge && entry == HuaweiEntry.PREVIEW
+                                ? "Send URL directly to Preview"
+                                : entry.title,
+                        match.getValue());
         }
         String title = "HarmonyOS apps";
-        boolean bridge = false;
-        if (videoLink()
-                && activity instanceof FileHandlerActivity
-                && !choices.flag("hidden:" + HuaweiEntry.PREVIEW.key)
-                && !choices.flag("hidden:" + HuaweiEntry.FRAMEWORK)) {
-            bridge =
-                    StreamBridge.addActions(
-                            (FileHandlerActivity) activity, uri, item.mime, options);
-        }
         if (bridge && !matches.containsKey(HuaweiEntry.PREVIEW.key))
             title += "\nPreview needs a local URI";
         else if (videoLink() && !matches.containsKey(HuaweiEntry.PREVIEW.key))

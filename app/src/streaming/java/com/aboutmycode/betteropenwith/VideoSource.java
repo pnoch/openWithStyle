@@ -11,8 +11,8 @@ final class VideoSource {
     final String mime;
     final String filename;
     private String etag;
-    long length;
-    private final byte[] prefix = new byte[65536];
+    volatile long length;
+    private byte[] prefix;
     private int buffered;
     final StreamReport report;
     File cached;
@@ -38,7 +38,7 @@ final class VideoSource {
             if (length <= 0
                     || length > (4L << 30)
                     || connection.getHeaderField("Content-Range") != null) {
-                report.failure = "Requires a complete video with known size up to 4 GiB";
+                report.failure = "Requires a complete file with known size up to 4 GiB";
                 throw new IOException();
             }
             if (folder.getUsableSpace() < length + (128L << 20)) {
@@ -46,6 +46,7 @@ final class VideoSource {
                 throw new IOException();
             }
             progress.update(0, length);
+            byte[] buffer = new byte[65536];
             cached =
                     File.createTempFile(
                             "preview-", filename.substring(filename.lastIndexOf('.')), folder);
@@ -53,9 +54,9 @@ final class VideoSource {
                     OutputStream output = new FileOutputStream(cached)) {
                 long done = 0;
                 while (done < length) {
-                    int count = input.read(prefix, 0, (int) Math.min(length - done, prefix.length));
+                    int count = input.read(buffer, 0, (int) Math.min(length - done, buffer.length));
                     if (count < 0) throw new EOFException();
-                    output.write(prefix, 0, count);
+                    output.write(buffer, 0, count);
                     done += count;
                     report.bytes.set(done);
                     progress.update(done, length);
@@ -86,11 +87,16 @@ final class VideoSource {
         String encoding = connection.getContentEncoding();
         if (encoding != null && !"identity".equalsIgnoreCase(encoding)) throw new IOException();
         String type = connection.getContentType();
-        if (type != null
-                && !type.split(";", 2)[0]
-                        .trim()
-                        .matches("(?i)video/[^ ]+|application/octet-stream"))
-            throw new IOException();
+        if (type == null) return;
+        String actual = type.split(";", 2)[0].trim().toLowerCase(java.util.Locale.US);
+        if (mime.equals(actual)
+                || actual.equals("application/octet-stream")
+                || mime.startsWith("video/") && actual.startsWith("video/")
+                || mime.equals("audio/wav") && actual.equals("audio/x-wav")
+                || mime.equals("audio/flac") && actual.equals("audio/x-flac")
+                || mime.equals("audio/mpeg") && actual.equals("audio/mp3")) return;
+        report.failure = "Server returned a different file type";
+        throw new IOException();
     }
 
     VideoSource(InputStream sample) throws IOException {
@@ -98,6 +104,7 @@ final class VideoSource {
         mime = "video/mp4";
         filename = "video.mp4";
         report = new StreamReport("Offline sample");
+        prefix = new byte[65536];
         int n;
         while (buffered < prefix.length
                 && (n = sample.read(prefix, buffered, prefix.length - buffered)) > 0) buffered += n;
@@ -118,6 +125,32 @@ final class VideoSource {
         if (!url.getAuthority().equals(parsed.getRawAuthority())) throw new IOException();
         this.mime = mime;
         switch (mime) {
+            case "audio/mpeg":
+                filename = "audio.mp3";
+                break;
+            case "audio/mp4":
+                filename = "audio.m4a";
+                break;
+            case "audio/flac":
+            case "audio/wav":
+            case "audio/aac":
+            case "audio/ogg":
+            case "audio/opus":
+                filename = "audio." + mime.substring(6);
+                break;
+            case "image/jpeg":
+                filename = "image.jpg";
+                break;
+            case "image/png":
+            case "image/gif":
+            case "image/webp":
+            case "image/heic":
+            case "image/avif":
+                filename = "image." + mime.substring(6);
+                break;
+            case "application/pdf":
+                filename = "document.pdf";
+                break;
             case "video/mp4":
                 filename = "video.mp4";
                 break;
@@ -137,6 +170,7 @@ final class VideoSource {
     }
 
     void probe() throws IOException {
+        prefix = new byte[65536];
         buffered = read(0, prefix, prefix.length);
     }
 

@@ -13,6 +13,7 @@ import java.util.UUID;
 final class StreamBridge {
     static void addDiagnostics(Surface owner, android.widget.LinearLayout layout) {
         if (Build.VERSION.SDK_INT < 26) return;
+        owner.spaced(layout, owner.button("Preview cache", v -> StreamProvider.manage(owner)));
         owner.spaced(
                 layout,
                 owner.button(
@@ -72,7 +73,7 @@ final class StreamBridge {
                         .setDataAndType(local, source.mime)
                         .setPackage(HuaweiEntry.FRAMEWORK)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        if (Build.VERSION.SDK_INT >= 16) request.setClipData(ClipData.newRawUri("Video", local));
+        if (Build.VERSION.SDK_INT >= 16) request.setClipData(ClipData.newRawUri("Preview", local));
         return request;
     }
 
@@ -111,11 +112,31 @@ final class StreamBridge {
         }
         Intent request = request(source);
         if (!HuaweiChecks.matches(owner, request, HuaweiEntry.PREVIEW.activity)) return false;
+        options.put(SystemTools.DOWNLOAD_PREVIEW, () -> confirm(owner, uri, mime, true));
+        if (mime.startsWith("video/"))
+            options.put("Stream to Huawei Preview", () -> confirm(owner, uri, mime, false));
+        return true;
+    }
+
+    private static void confirm(FileHandlerActivity owner, Uri uri, String mime, boolean download) {
+        // Each retry needs its own URI, cancellation state and temporary file.
+        VideoSource source;
+        try {
+            source = new VideoSource(uri.toString(), mime);
+        } catch (IOException | URISyntaxException | RuntimeException invalid) {
+            owner.notice("Unsupported Preview link");
+            return;
+        }
+        Intent request = request(source);
+        if (!HuaweiChecks.matches(owner, request, HuaweiEntry.PREVIEW.activity)) {
+            owner.notice("Preview unavailable");
+            return;
+        }
         String warning =
                 "http".equals(uri.getScheme())
                         ? "\n"
                               + "HTTP is unencrypted. Anyone on the network may read or change the"
-                              + " video and link."
+                              + " file and link."
                         : "";
         String message =
                 "Connect to "
@@ -123,41 +144,37 @@ final class StreamBridge {
                         + " using the full link, including tokens?"
                         + warning
                         + "\n\n";
-        options.put(
-                "Download for Preview",
-                () ->
-                        new AlertDialog.Builder(owner)
-                                .setTitle("Download for Preview?")
-                                .setMessage(
-                                        message
-                                                + "Download the whole video (up to 4 GiB) to"
-                                                + " private cache and open it read-only in Huawei"
-                                                + " Preview. Keep this window open. This replaces"
-                                                + " the previous video. The copy is deleted after"
-                                                + " four hours, on replacement or at next startup.")
-                                .setNegativeButton("Cancel", null)
-                                .setPositiveButton(
-                                        "Download",
-                                        (d, i) -> {
-                                            source.report.download = true;
-                                            prepare(owner, source, request);
-                                        })
-                                .show());
-        options.put(
-                "Stream to Huawei Preview",
-                () ->
-                        new AlertDialog.Builder(owner)
-                                .setTitle("Stream to Huawei Preview?")
-                                .setMessage(
-                                        message
-                                                + "Preview gets temporary read access to the video."
-                                                + " This uses data and replaces any previous"
-                                                + " stream. Playback is experimental.")
-                                .setNegativeButton("Cancel", null)
-                                .setPositiveButton(
-                                        "Stream", (d, i) -> prepare(owner, source, request))
-                                .show());
-        return true;
+        if (download) {
+            new AlertDialog.Builder(owner)
+                    .setTitle("Download for Preview?")
+                    .setMessage(
+                            message
+                                    + "Download the whole file (up to 4 GiB) to"
+                                    + " private cache and open it read-only in Huawei"
+                                    + " Preview. Keep this window open. This replaces"
+                                    + " the previous file. The copy is deleted after "
+                                    + StreamProvider.lifetime(owner)
+                                    + ", on replacement or at next startup.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton(
+                            "Download",
+                            (d, i) -> {
+                                source.report.download = true;
+                                prepare(owner, source, request);
+                            })
+                    .show();
+        } else {
+            new AlertDialog.Builder(owner)
+                    .setTitle("Stream to Huawei Preview?")
+                    .setMessage(
+                            message
+                                    + "Preview gets temporary read access to the video."
+                                    + " This uses data and replaces any previous"
+                                    + " stream. Playback is experimental.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Stream", (d, i) -> prepare(owner, source, request))
+                    .show();
+        }
     }
 
     private static void prepare(FileHandlerActivity owner, VideoSource source, Intent request) {
@@ -168,6 +185,37 @@ final class StreamBridge {
             progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
             progress.setMax(100);
             progress.setMessage("Downloading for Huawei Preview…");
+            long started = SystemClock.elapsedRealtime();
+            Handler handler = new Handler(Looper.getMainLooper());
+            handler.postDelayed(
+                    new Runnable() {
+                        public void run() {
+                            if (!progress.isShowing()) return;
+                            long done = source.report.bytes.get();
+                            long total = source.length;
+                            long elapsed = Math.max(1, SystemClock.elapsedRealtime() - started);
+                            if (done > 0 && total > done) {
+                                long rate = Math.max(1, done * 1000 / elapsed);
+                                long seconds = (total - done + rate - 1) / rate;
+                                progress.setMessage(
+                                        "Downloading for Huawei Preview…\n"
+                                                + android.text.format.Formatter.formatShortFileSize(
+                                                        owner, done)
+                                                + " / "
+                                                + android.text.format.Formatter.formatShortFileSize(
+                                                        owner, total)
+                                                + "\n"
+                                                + android.text.format.Formatter.formatShortFileSize(
+                                                        owner, rate)
+                                                + "/s · "
+                                                + android.text.format.DateUtils.formatElapsedTime(
+                                                        seconds)
+                                                + " remaining (est.)");
+                            }
+                            handler.postDelayed(this, 1000);
+                        }
+                    },
+                    500);
             progress.setButton(
                     ProgressDialog.BUTTON_NEGATIVE, "Cancel", (d, i) -> progress.cancel());
         } else progress.setMessage("Checking video range support…");
@@ -224,12 +272,12 @@ final class StreamBridge {
                                 .setMessage(
                                         download
                                                 ? source.report.failure
-                                                        + ". Use a direct video link without"
+                                                        + ". Use a direct file link without"
                                                         + " redirects and check available space."
                                                 : "Use a direct video link with byte ranges and no"
-                                                      + " redirects. Check your connection and"
-                                                      + " Preview availability, or open a saved"
-                                                      + " file.")
+                                                        + " redirects. Check your connection and"
+                                                        + " Preview availability, or open a saved"
+                                                        + " file.")
                                 .setPositiveButton("OK", null)
                                 .show();
                     }

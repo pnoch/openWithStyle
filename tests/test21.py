@@ -26,7 +26,8 @@ def install(mode):
         <intent-filter><action android:name="android.intent.action.CHOOSER"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity-alias>
         <activity-alias android:name="com.huawei.HwPreviewCustomSchemeEntryActivity" android:targetActivity="{player}" android:exported="true">
         <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/>
-        <data android:scheme="content" android:mimeType="application/pdf"/><data android:scheme="content" android:mimeType="video/mp4"/></intent-filter>{extra}</activity-alias></application></manifest>''')
+        <data android:scheme="content" android:mimeType="application/pdf"/><data android:scheme="content" android:mimeType="video/mp4"/>
+        <data android:mimeType="audio/mpeg"/><data android:mimeType="image/png"/></intent-filter>{extra}</activity-alias></application></manifest>''')
         subprocess.run([tools/'aapt','package','-M',manifest,'-I',sdk/'platforms/android-31/android.jar','-F',apk],check=True)
         with zipfile.ZipFile('app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk') as src, zipfile.ZipFile(apk,'a') as dst:
             dst.writestr('classes.dex',src.read('classes.dex'))
@@ -42,6 +43,21 @@ tap('Show matching Huawei entries')
 tap('DONE')
 try:
     install('local')
+    if '--selector' in sys.argv:
+        send()
+        tap('Huawei Preview', True)
+        tap('Hide for Video')
+        assert 'Huawei Preview' not in shown()
+        tap('Apps')
+        assert 'Download for Preview' not in shown() and 'Stream to Huawei Preview' not in shown()
+        tap('CANCEL')
+        tap('Test player')
+        assert 'Exact delivery' in shown()
+        shell('am','start','-W','-f','0x10008000','-a','android.intent.action.VIEW',
+              '-n',pkg+'/com.aboutmycode.openwith.app.ImageFileHandlerActivity','-d','https://example.invalid/a.jpg')
+        assert 'Huawei Preview' not in shown()
+        print('Hidden Preview, signed forwarding and unsupported JPEG passed')
+        sys.exit(0)
     if '--stream' in sys.argv:
         from stream_check import check
         check()
