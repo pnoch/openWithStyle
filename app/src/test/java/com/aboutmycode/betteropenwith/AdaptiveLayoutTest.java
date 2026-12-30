@@ -1,0 +1,26 @@
+package com.aboutmycode.betteropenwith;
+
+import static org.junit.Assert.*;
+
+import org.junit.Test;
+
+public class AdaptiveLayoutTest {
+    @Test
+    public void wideWindowsUseNearlyAllAvailableWidth() {
+        assertEquals(412, AdaptiveLayout.panelWidthDp(432));
+        assertEquals(440, AdaptiveLayout.panelWidthDp(460));
+        assertEquals(963, AdaptiveLayout.panelWidthDp(1024));
+        assertEquals(920, AdaptiveLayout.settingsWidthDp(1024));
+        assertEquals(432, AdaptiveLayout.settingsWidthDp(432));
+    }
+
+    @Test
+    public void wideGridBalancesRowsWithoutChangingPhoneOrManualColumns() {
+        assertEquals(7, AdaptiveLayout.gridColumns(14, 10, true, 1024));
+        assertEquals(5, AdaptiveLayout.gridColumns(10, 10, true, 1024));
+        assertEquals(4, AdaptiveLayout.gridColumns(4, 10, true, 1024));
+        assertEquals(4, AdaptiveLayout.gridColumns(14, 4, true, 432));
+        assertEquals(10, AdaptiveLayout.gridColumns(14, 10, false, 1024));
+        assertEquals(6, AdaptiveLayout.gridColumns(14, 6, false, 1024));
+    }
+}

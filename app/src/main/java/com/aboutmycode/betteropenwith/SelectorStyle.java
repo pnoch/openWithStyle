@@ -100,24 +100,22 @@ final class SelectorStyle {
             android.R.drawable.ic_menu_share,
             android.R.drawable.ic_menu_search
         };
-        String[] labels = {"Player", "Gallery", "Downloads", "Browser", "Notes", "Camera", "Share", "Search"};
+        String[] labels = {
+            "Player", "Gallery", "Downloads", "Browser", "Notes", "Camera", "Share", "Search"
+        };
         boolean grid = choices.grid();
         boolean pinned = choices.flag("favoritesRow");
-        int width =
-                Math.min(
-                        560,
-                        Math.round(
-                                        c.getResources().getDisplayMetrics().widthPixels
-                                                / c.getResources().getDisplayMetrics().density)
-                                - 48);
+        int windowWidth = c.windowWidthDp();
+        int availableDp = Math.max(200, AdaptiveLayout.panelWidthDp(windowWidth) - 48);
+        int requested = choices.setting("columns");
+        int fitting =
+                Choices.columns(
+                        availableDp, requested, c.getResources().getConfiguration().fontScale);
+        int displayCount = labels.length - (pinned ? 1 : 0);
         int count =
                 grid
-                        ? Math.min(
-                                labels.length - (pinned ? 1 : 0),
-                                Choices.columns(
-                                        width,
-                                        choices.setting("columns"),
-                                        c.getResources().getConfiguration().fontScale))
+                        ? AdaptiveLayout.gridColumns(
+                                displayCount, fitting, requested == 0, windowWidth)
                         : 2;
         LinearLayout cells = c.box(grid, 0);
         for (int i = pinned ? -1 : 0; i < count; i++) {

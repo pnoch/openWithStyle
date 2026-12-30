@@ -2,6 +2,16 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test27: wide selector for foldable and large screens
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test27/OpenWithStyle-2.0.0-test27-streaming.apk) over test26. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test27/OpenWithStyle-2.0.0-test27.apk) still requests zero permissions and excludes network features. Both retain the same signing certificate and update test26 in place.
+
+On a wide window (600 dp or wider), the selector now uses 94 percent of the available width instead of the 560 dp phone panel. Automatic grid columns balance between seven and nine columns where space permits. The selector header groups the title and summary on the left, adds a **Search** shortcut, and keeps the 48 dp touch targets. Settings pages use the same adaptive width with a 920 dp maximum. **Grid columns** now accepts explicit choices up to 10. The panel has a subtle elevation and a lighter dim behind it.
+
+The selector declares resize support and handles orientation, fold, and split-screen changes without recreating its activity. Open selector state, including edit selection and scroll position, survives a fold or resize. A resize cancels an in-progress countdown rather than opening another app unexpectedly.
+
+This was checked on an Android 15 emulator at 2048x1536 (1024x768 dp at 320 dpi) and phone sizes. Huawei foldable hardware confirmation is still pending.
+
 ## Test26: reopen a Preview download offline
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test26/OpenWithStyle-2.0.0-test26-streaming.apk) over test25. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test26/OpenWithStyle-2.0.0-test26.apk) still requests zero permissions and excludes the network features.
@@ -291,6 +301,7 @@ python3 tests/test21.py # same size, fresh AOSP only; clears settings, installs 
 adb install -r app/build/outputs/apk/streaming/app-streaming.apk
 python3 tests/test21.py --stream
 python3 tests/test21.py --selector # checks hiding, signed forwarding and unsupported image handling
+python3 tests/test27.py # fresh emulator; checks wide panel, wide grid, Search, edit selection and fold resize
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

@@ -35,6 +35,7 @@ public final class ExperimentsActivity extends Surface {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(paper);
         LinearLayout body = box(false, 20);
+        centerContent(body, AdaptiveLayout.settingsWidthDp(windowWidthDp()));
         scroll.addView(body);
         setContentView(scroll);
         body.addView(text("HarmonyOS integration", 24, ink, true));

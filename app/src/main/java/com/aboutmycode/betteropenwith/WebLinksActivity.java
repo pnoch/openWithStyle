@@ -46,6 +46,7 @@ public final class WebLinksActivity extends Surface {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(paper);
         LinearLayout body = box(false, 18);
+        centerContent(body, AdaptiveLayout.settingsWidthDp(windowWidthDp()));
         scroll.addView(body);
         body.addView(text("Web links", 24, ink, true));
         boolean held = isBrowser();

@@ -1,0 +1,33 @@
+package com.aboutmycode.betteropenwith;
+
+/** Pure sizing rules shared by the selector, live preview and settings. */
+final class AdaptiveLayout {
+    static final int WIDE_DP = 600;
+    static final int WIDE_MAX_COLUMNS = 9;
+    static final int PHONE_PANEL_MAX_DP = 560;
+    static final int SETTINGS_MAX_DP = 920;
+
+    private AdaptiveLayout() {}
+
+    static int panelWidthDp(int windowWidthDp) {
+        if (windowWidthDp <= 0) return 320;
+        if (windowWidthDp >= WIDE_DP) return Math.max(1, Math.round(windowWidthDp * 0.94f));
+        return Math.max(1, Math.min(windowWidthDp - 20, PHONE_PANEL_MAX_DP));
+    }
+
+    static int settingsWidthDp(int windowWidthDp) {
+        if (windowWidthDp <= 0) return 320;
+        if (windowWidthDp >= WIDE_DP)
+            return Math.max(1, Math.min(Math.round(windowWidthDp * 0.90f), SETTINGS_MAX_DP));
+        return Math.min(windowWidthDp, 600);
+    }
+
+    static int gridColumns(int count, int fitting, boolean automatic, int windowWidthDp) {
+        if (count <= 0) return 1;
+        int columns = Math.max(1, Math.min(fitting, count));
+        if (!automatic || windowWidthDp < WIDE_DP) return columns;
+        columns = Math.min(columns, WIDE_MAX_COLUMNS);
+        int rows = (count + columns - 1) / columns;
+        return Math.max(1, (count + rows - 1) / rows);
+    }
+}

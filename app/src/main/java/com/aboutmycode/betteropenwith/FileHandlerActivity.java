@@ -3,6 +3,7 @@ package com.aboutmycode.betteropenwith;
 import android.app.AlertDialog;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.*;
@@ -32,6 +33,7 @@ public class FileHandlerActivity extends Surface {
     private boolean quickInOptions;
     private boolean ignoreSite;
     private boolean expanded;
+    private int pendingScroll = -1, pendingScrollTop;
     android.app.Dialog pendingStream;
 
     @Override
@@ -40,6 +42,14 @@ public class FileHandlerActivity extends Surface {
         super.onCreate(state);
         bypass = state != null && state.getBoolean("bypass");
         ignoreSite = state != null && state.getBoolean("ignoreSite");
+        if (state != null) {
+            expanded = state.getBoolean("expanded");
+            editing = state.getBoolean("editing");
+            ArrayList<String> restored = state.getStringArrayList("selected");
+            if (restored != null) selected.addAll(restored);
+            pendingScroll = state.getInt("scroll", -1);
+            pendingScrollTop = state.getInt("scrollTop", 0);
+        }
         suspended =
                 state != null
                         || lastLaunch > 0 && SystemClock.elapsedRealtime() - lastLaunch < 2500;
@@ -108,6 +118,26 @@ public class FileHandlerActivity extends Surface {
         }
         resumed = true;
         if (item != null) render();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (paletteChanged()) {
+            recreate();
+            return;
+        }
+        rememberScroll();
+        stopTimer();
+        if (item != null) render();
+    }
+
+    private void rememberScroll() {
+        GridView apps = findViewById(android.R.id.list);
+        if (apps == null) return;
+        pendingScroll = apps.getFirstVisiblePosition();
+        View first = apps.getChildAt(0);
+        pendingScrollTop = first == null ? 0 : first.getTop() - apps.getPaddingTop();
     }
 
     @Override
@@ -253,13 +283,49 @@ public class FileHandlerActivity extends Surface {
         quickInOptions = false;
         style = new SelectorStyle(this, choices, editing);
         compact = style.compact;
-        int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(20), dp(560));
+        int windowWidth = windowWidthDp();
+        int width = Math.min(dp(AdaptiveLayout.panelWidthDp(windowWidth)), dp(windowWidth));
         int inset = compact ? 8 : 12;
         LinearLayout sheet = box(false, inset);
+        sheet.setId(R.id.selector_sheet);
         sheet.setBackgroundDrawable(fill(paper, harmonyStyle ? 32 : 26));
+        if (Build.VERSION.SDK_INT >= 21) sheet.setElevation(dp(8));
         LinearLayout header = box(true, 0);
+        LinearLayout titles = box(false, 0);
         TextView title = text(editing ? "Edit apps" : "Open with", style.slim ? 17 : 21, ink, true);
-        grow(header, title);
+        title.setPadding(dp(8), dp(2), dp(8), 0);
+        String summaryText =
+                editing
+                        ? "Tap to select  ·  Hold and drag to reorder"
+                        : item.group
+                                + (bypass
+                                        ? "  ·  Rule ignored once"
+                                        : rule != null
+                                                ? "  ·  Rule applied"
+                                                : !website.isEmpty()
+                                                        ? "  ·  Website preference"
+                                                        : "")
+                                + "  ·  "
+                                + visible.size()
+                                + (visible.size() == 1 ? " app" : " apps");
+        TextView summary = text(summaryText, style.slim ? 12 : 13, muted, false);
+        summary.setSingleLine(true);
+        summary.setEllipsize(TextUtils.TruncateAt.END);
+        summary.setPadding(dp(8), 0, dp(8), dp(2));
+        titles.addView(title);
+        titles.addView(summary);
+        grow(header, titles);
+        if (!editing && !visible.isEmpty()) {
+            TextView search =
+                    button(
+                            "Search",
+                            v -> {
+                                stopTimer();
+                                searchApps();
+                            });
+            header.addView(search);
+            header.addView(new Space(this), dp(6), 1);
+        }
         header.addView(
                 button(
                         grid ? "List" : "Grid",
@@ -273,29 +339,6 @@ public class FileHandlerActivity extends Surface {
                 editing ? button("Done", v -> endEdit()) : button("Options", v -> options()));
         sheet.addView(header);
         compactControls(header);
-        sheet.addView(
-                text(
-                        editing
-                                ? "Tap to select  ·  Hold and drag to reorder"
-                                : item.group
-                                        + (bypass
-                                                ? "  ·  Rule ignored once"
-                                                : rule != null
-                                                        ? "  ·  Rule applied"
-                                                        : !website.isEmpty()
-                                                                ? "  ·  Website preference"
-                                                                : "")
-                                        + "  ·  "
-                                        + visible.size()
-                                        + (visible.size() == 1 ? " app" : " apps"),
-                        13,
-                        muted,
-                        false));
-        if (style.slim) {
-            TextView summary = (TextView) sheet.getChildAt(1);
-            summary.setPadding(dp(8), 0, dp(8), dp(2));
-            summary.setTextSize(12);
-        }
         int mode = choices.setting("preview");
         String caption = mode == 1 ? item.filename : item.preview;
         if (!editing && mode != 0 && !caption.isEmpty()) {
@@ -350,7 +393,7 @@ public class FileHandlerActivity extends Surface {
             int gap = style.gap;
             int available = width - dp(2 * inset);
             int requested = choices.setting("columns");
-            int cols =
+            int fitting =
                     grid
                             ? Choices.columns(
                                     Math.round(
@@ -359,7 +402,7 @@ public class FileHandlerActivity extends Surface {
                                     getResources().getConfiguration().fontScale)
                             : 1;
             int cellHeight = style.height;
-            int display = getResources().getDisplayMetrics().heightPixels;
+            int display = dp(windowHeightDp());
             int room =
                     display
                             - dp(
@@ -402,7 +445,11 @@ public class FileHandlerActivity extends Surface {
                 }
             }
             final int count = visible.size() - offset + (harmonyTile ? 1 : 0);
-            cols = Math.max(1, Math.min(cols, count));
+            int cols =
+                    grid
+                            ? AdaptiveLayout.gridColumns(
+                                    count, fitting, requested == 0, windowWidth)
+                            : 1;
             apps.setNumColumns(cols);
             apps.setHorizontalSpacing(gap);
             apps.setVerticalSpacing(gap);
@@ -468,7 +515,10 @@ public class FileHandlerActivity extends Surface {
             }
             int height = Math.min(rows, wholeRows) * stride - gap;
             apps.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
-            if (rows > 0) sheet.addView(apps, -1, height);
+            if (rows > 0) {
+                sheet.addView(apps, -1, height);
+                restoreGrid(apps);
+            }
         }
         if (harmonyBar != null && !harmony.above) footer(sheet, harmonyBar);
         if (showActions) footer(sheet, actions);
@@ -536,12 +586,28 @@ public class FileHandlerActivity extends Surface {
         Window window = getWindow();
         window.setLayout(width, -2);
         WindowManager.LayoutParams lp = window.getAttributes();
-        lp.y = dp(10);
+        lp.y = dp(12);
+        lp.dimAmount = dark ? 0.55f : 0.42f;
         window.setAttributes(lp);
         if (!suspended) {
             sheet.setTranslationY(dp(14));
             sheet.animate().translationY(0).setDuration(150).start();
         }
+    }
+
+    private void restoreGrid(GridView apps) {
+        int position = pendingScroll, top = pendingScrollTop;
+        pendingScroll = -1;
+        pendingScrollTop = 0;
+        if (position < 0) return;
+        apps.post(
+                () -> {
+                    int last = apps.getAdapter() == null ? -1 : apps.getAdapter().getCount() - 1;
+                    if (last < 0) return;
+                    if (Build.VERSION.SDK_INT >= 21)
+                        apps.setSelectionFromTop(Math.min(position, last), top);
+                    else apps.setSelection(Math.min(position, last));
+                });
     }
 
     private void compactControls(LinearLayout row) {
@@ -662,8 +728,14 @@ public class FileHandlerActivity extends Surface {
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
+        rememberScroll();
         state.putBoolean("bypass", bypass);
         state.putBoolean("ignoreSite", ignoreSite);
+        state.putBoolean("expanded", expanded);
+        state.putBoolean("editing", editing);
+        state.putStringArrayList("selected", new ArrayList<>(selected));
+        state.putInt("scroll", pendingScroll);
+        state.putInt("scrollTop", pendingScrollTop);
         super.onSaveInstanceState(state);
     }
 

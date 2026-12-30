@@ -64,8 +64,7 @@ public class HandlerListActivity extends Surface {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(paper);
         body = box(false, 18);
-        int pad = Math.max(dp(16), (getResources().getDisplayMetrics().widthPixels - dp(600)) / 2);
-        body.setPadding(pad, dp(22), pad, dp(36));
+        centerContent(body, AdaptiveLayout.settingsWidthDp(windowWidthDp()));
         scroll.addView(body);
         setContentView(scroll);
         LinearLayout header = box(true, 0);

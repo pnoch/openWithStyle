@@ -32,6 +32,7 @@
         android:dataExtractionRules="@xml/extraction"
         android:icon="@drawable/ic_launcher"
         android:label="Open With Style"
+        android:resizeableActivity="true"
         android:theme="@android:style/Theme.Holo.Light.NoActionBar">
         <activity android:exported="true"
             android:name=".HandlerListActivity"
@@ -49,6 +50,7 @@
         <activity android:name=".WebLinksActivity" android:exported="false" />
         <activity
             android:name=".FileHandlerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:excludeFromRecents="true"
             android:label="Open With Style"
             android:theme="@android:style/Theme.Holo.Dialog" />

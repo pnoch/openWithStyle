@@ -39,6 +39,7 @@ public class ChoicesTest {
 
     @Test
     public void automaticColumnsLeaveRoomForLabelsAndRespectManualChoices() {
+        assertEquals("10", Choices.COLUMNS[Choices.COLUMNS.length - 1]);
         assertEquals(4, Choices.columns(416, 0, 1));
         assertEquals(5, Choices.columns(416, 4, 1));
         assertEquals(3, Choices.columns(200, 6, 1));

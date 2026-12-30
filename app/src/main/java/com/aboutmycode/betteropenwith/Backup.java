@@ -70,7 +70,7 @@ final class Backup {
                 else if (field.matches("mode:[a-zA-Z0-9_.]+"))
                     range(value, Resolver.MODES.length - 1);
                 else if (field.equals("delay")) range(value, 30);
-                else if (field.equals("columns")) range(value, 6);
+                else if (field.equals("columns")) range(value, 9);
                 else if (field.matches("height|size|preview|spacing|tileHeight")) range(value, 2);
                 else if (field.matches("name:[a-zA-Z0-9_.]+"))
                     require(value instanceof String && Choices.validName((String) value));

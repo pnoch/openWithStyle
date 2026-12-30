@@ -128,6 +128,29 @@ abstract class Surface extends Activity {
         return Math.round(n * getResources().getDisplayMetrics().density);
     }
 
+    int windowWidthDp() {
+        int width = getResources().getConfiguration().screenWidthDp;
+        return width > 0
+                ? width
+                : Math.round(
+                        getResources().getDisplayMetrics().widthPixels
+                                / getResources().getDisplayMetrics().density);
+    }
+
+    int windowHeightDp() {
+        int height = getResources().getConfiguration().screenHeightDp;
+        return height > 0
+                ? height
+                : Math.round(
+                        getResources().getDisplayMetrics().heightPixels
+                                / getResources().getDisplayMetrics().density);
+    }
+
+    void centerContent(LinearLayout body, int maxWidthDp) {
+        int pad = Math.max(dp(16), (dp(windowWidthDp()) - dp(maxWidthDp)) / 2);
+        body.setPadding(pad, dp(22), pad, dp(36));
+    }
+
     GradientDrawable fill(int color, int radius) {
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(radius));

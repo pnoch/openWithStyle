@@ -34,6 +34,7 @@ public class BackupTest {
         input.put("Video/count:example.app", 2L);
         input.put("Video/hidden:example.app", true);
         input.put("Audio/height", 0);
+        input.put("Video/columns", 9);
         input.put("rules", "[]");
         assertEquals(input, Backup.decode(Backup.encode(input)));
     }
@@ -61,6 +62,7 @@ public class BackupTest {
                     "\"Video/sort\":5",
                     "\"Video/mode:example.app\":5",
                     "\"Video/size\":-1",
+                    "\"Video/columns\":10",
                     "\"Video/delay\":31",
                     "\"rules\":[{}]",
                     "\"unknown\":true",

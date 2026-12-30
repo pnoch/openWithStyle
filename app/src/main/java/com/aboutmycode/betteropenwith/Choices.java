@@ -15,7 +15,7 @@ final class Choices {
     static final String[] SORT = {"Name", "Most used", "Recent", "Manual", "Smart"};
     static final String[] ACTION = {"Always ask", "Open automatically", "Show selected apps only"};
     static final String[] SIZES = {"Small", "Medium", "Large"};
-    static final String[] COLUMNS = {"Automatic", "2", "3", "4", "5", "6", "7"};
+    static final String[] COLUMNS = {"Automatic", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
     static final String[] HEIGHTS = {"Compact", "Balanced", "Tall"};
     static final String[] PREVIEWS = {"Off", "Filename only", "Host and path"};
     static final String[] THEMES = {"System", "Light", "Dark", "AMOLED black", "HarmonyOS style"};

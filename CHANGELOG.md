@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test27
+
+- Expand the selector to 94 percent of wide windows, balance automatic grid columns between seven and nine, and add a **Search** shortcut in the header. Settings pages adapt to wide windows with a 920 dp maximum, and explicit grid columns now go up to 10.
+- Declare resize support and handle fold, rotation and split-screen changes in the selector without losing edit selection or scroll position. A resize cancels an in-progress countdown.
+- Both builds update test26 in place with unchanged permission sets and all 34 intent filters. Tested on Android 15 at phone and 1024x768 dp sizes; Huawei foldable confirmation is pending.
+
 ## 2.0.0-test26
 
 - In the streaming APK, choose **Open cached** for the same link and MIME type or **Download again** for a fresh copy. Reopening keeps the original expiry time.
