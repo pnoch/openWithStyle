@@ -15,6 +15,14 @@ public class AdaptiveLayoutTest {
     }
 
     @Test
+    public void settingsKeepRoomForDetailsAcrossFoldSizes() {
+        assertEquals(0, AdaptiveLayout.settingsSidebarDp(599));
+        assertEquals(192, AdaptiveLayout.settingsSidebarDp(600));
+        assertEquals(256, AdaptiveLayout.settingsSidebarDp(1024));
+        assertEquals(272, AdaptiveLayout.settingsSidebarDp(1600));
+    }
+
+    @Test
     public void wideGridBalancesRowsWithoutChangingPhoneOrManualColumns() {
         assertEquals(7, AdaptiveLayout.gridColumns(14, 10, true, 1024));
         assertEquals(5, AdaptiveLayout.gridColumns(10, 10, true, 1024));

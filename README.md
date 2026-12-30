@@ -2,6 +2,16 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test29: two-pane settings
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test29/OpenWithStyle-2.0.0-test29-streaming.apk) over test28 to keep Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test29/OpenWithStyle-2.0.0-test29.apk) for zero permissions. [Source archive and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test29).
+
+At 600 dp or wider, choose **General → Content type**, then **Appearance** or **App layout** to see a live sample beside the navigation menu. The sample fits the detail pane, so the full selector may show more columns. The sidebar and settings scroll independently. Resize the window to switch between two panes and the phone layout while keeping your main section and content type.
+
+HarmonyOS tools, Web links and rule forms still open separately. Backup opens a dialog. Finish editing a rule before resizing because unsaved form fields can be lost. The layout uses the available Android window width. Test29 still needs confirmation on Huawei hardware.
+
+![Appearance settings on the Android 15 emulator at 1024 dp wide](docs/test29-settings.png)
+
 ## Test28: quieter header and tighter wide tiles
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test28/OpenWithStyle-2.0.0-test28-streaming.apk) over test27. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test28/OpenWithStyle-2.0.0-test28.apk) still requests zero permissions and excludes network features. Both keep the same signing certificate and update test27 in place.
@@ -310,6 +320,7 @@ adb install -r app/build/outputs/apk/streaming/app-streaming.apk
 python3 tests/test21.py --stream
 python3 tests/test21.py --selector # checks hiding, signed forwarding and unsupported image handling
 python3 tests/test27.py # fresh emulator; checks wide panel, capped tiles, Search, edit selection and fold resize
+python3 tests/test29.py # disposable emulator; clears settings and resets display size and density after testing two-pane navigation
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

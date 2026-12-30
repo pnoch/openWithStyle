@@ -23,6 +23,10 @@ final class AdaptiveLayout {
         return Math.min(windowWidthDp, 600);
     }
 
+    static int settingsSidebarDp(int width) {
+        return width < WIDE_DP ? 0 : Math.max(192, Math.min(272, width / 4));
+    }
+
     static int gridColumns(int count, int fitting, boolean automatic, int windowWidthDp) {
         if (count <= 0) return 1;
         int columns = Math.max(1, Math.min(fitting, count));

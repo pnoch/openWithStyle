@@ -106,7 +106,11 @@ final class SelectorStyle {
         boolean grid = choices.grid();
         boolean pinned = choices.flag("favoritesRow");
         int windowWidth = c.windowWidthDp();
-        int availableDp = Math.max(200, AdaptiveLayout.panelWidthDp(windowWidth) - 48);
+        int sidebar = AdaptiveLayout.settingsSidebarDp(windowWidth);
+        int availableDp =
+                sidebar == 0
+                        ? Math.max(200, AdaptiveLayout.panelWidthDp(windowWidth) - 48)
+                        : Math.min(windowWidth - sidebar - 40, AdaptiveLayout.SETTINGS_MAX_DP) - 12;
         int requested = choices.setting("columns");
         int fitting =
                 Choices.columns(

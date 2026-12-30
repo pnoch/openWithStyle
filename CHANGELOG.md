@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test29
+
+- Add a sidebar to main settings at 600 dp and wider. The active section and content type carry over when the app switches to the phone layout.
+- Show a live sample in Appearance and App layout sized for the detail pane. Scroll settings independently of navigation.
+- Keep the existing HarmonyOS tools screen, backup dialog and rule forms. Both APKs retain the test28 signing certificate, permissions and 34 intent filters.
+
 ## 2.0.0-test28
 
 - Make Search, List/Grid and Options quiet header controls and tighten their spacing while keeping 48 dp touch targets.

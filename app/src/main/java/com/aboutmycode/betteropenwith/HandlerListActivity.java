@@ -20,6 +20,8 @@ public class HandlerListActivity extends Surface {
     private String group;
     private LinearLayout body;
     private int page;
+    private ScrollView sidebar, detail;
+    private int sidebarY;
 
     @Override
     protected void onActivityResult(int request, int result, android.content.Intent data) {
@@ -32,6 +34,7 @@ public class HandlerListActivity extends Surface {
     protected void onCreate(Bundle state) {
         theme(false);
         super.onCreate(state);
+        if (state != null) sidebarY = state.getInt("sidebarY");
         group = state == null ? getIntent().getStringExtra("group") : state.getString("group");
         if (!Arrays.asList(Routing.TYPES).contains(group)) group = "Video";
         choices = new Choices(this, group);
@@ -47,6 +50,7 @@ public class HandlerListActivity extends Surface {
     protected void onSaveInstanceState(Bundle state) {
         state.putString("group", group);
         state.putInt("page", page);
+        state.putInt("sidebarY", sidebar == null ? sidebarY : sidebar.getScrollY());
         super.onSaveInstanceState(state);
     }
 
@@ -60,22 +64,77 @@ public class HandlerListActivity extends Surface {
     }
 
     private void screen(int number, String title) {
+        int scrollY = detail != null && page == number ? detail.getScrollY() : 0;
+        if (sidebar != null) sidebarY = sidebar.getScrollY();
         page = number;
         ScrollView scroll = new ScrollView(this);
+        detail = scroll;
         scroll.setBackgroundColor(paper);
         body = box(false, 18);
-        centerContent(body, AdaptiveLayout.settingsWidthDp(windowWidthDp()));
         scroll.addView(body);
-        setContentView(scroll);
+        // Keep the standalone rule editor and tester free of navigation that discards input.
+        int width = number == 2 ? 0 : AdaptiveLayout.settingsSidebarDp(windowWidthDp());
+        if (width == 0) {
+            sidebar = null;
+            centerContent(body, AdaptiveLayout.settingsWidthDp(windowWidthDp()));
+            setContentView(scroll);
+        } else {
+            LinearLayout panes = box(true, 0);
+            sidebar = navigation();
+            panes.addView(sidebar, dp(width), -1);
+            int pad =
+                    Math.max(
+                            dp(20),
+                            dp(windowWidthDp() - width - AdaptiveLayout.SETTINGS_MAX_DP) / 2);
+            body.setPadding(pad, dp(22), pad, dp(36));
+            panes.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1));
+            setContentView(panes);
+            if (scrollY > 0) scroll.post(() -> scroll.scrollTo(0, scrollY));
+        }
         LinearLayout header = box(true, 0);
-        if (number == 0) {
+        if (number == 0 && sidebar == null) {
             ImageView logo = new ImageView(this);
             logo.setImageResource(R.drawable.ic_launcher);
             header.addView(logo, dp(40), dp(40));
         }
-        if (number != 0) header.addView(button("Back", v -> onBackPressed()));
-        grow(header, text(title, 26, ink, true));
+        if (number != 0 && sidebar == null) header.addView(button("Back", v -> onBackPressed()));
+        grow(header, text(number == 0 && sidebar != null ? "General" : title, 26, ink, true));
         body.addView(header);
+    }
+
+    private ScrollView navigation() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(tile);
+        LinearLayout menu = box(false, 12);
+        scroll.addView(menu);
+        spaced(menu, text("Open With Style", 20, ink, true));
+        nav(menu, "General", 0, this::home);
+        spaced(menu, text(group, 14, muted, true));
+        nav(menu, "Appearance", 4, this::stylePage);
+        nav(menu, "App layout", 3, this::appearance);
+        nav(menu, "Quick access", 5, this::quickAccess);
+        nav(menu, "Routing rules", 1, this::rules);
+        spaced(menu, text("Tools", 14, muted, true));
+        nav(menu, "HarmonyOS", -1, this::harmonyTools);
+        nav(menu, "Backup", -1, () -> new SettingsBackup(this).menu());
+        scroll.post(() -> scroll.scrollTo(0, sidebarY));
+        return scroll;
+    }
+
+    private void nav(LinearLayout menu, String label, int destination, Runnable open) {
+        boolean active = page == destination;
+        TextView item = text(label, 16, active ? accent : ink, active);
+        item.setMinHeight(dp(48));
+        item.setPadding(dp(14), dp(8), dp(14), dp(8));
+        item.setSelected(active);
+        touch(item, active ? tint : tile);
+        item.setFocusable(true);
+        item.setOnClickListener(v -> open.run());
+        spaced(menu, item);
+    }
+
+    private void harmonyTools() {
+        startActivity(new Intent(this, ExperimentsActivity.class));
     }
 
     private void hint(String message) {
@@ -114,6 +173,7 @@ public class HandlerListActivity extends Surface {
 
     private void appearance() {
         screen(3, "Layout · " + group);
+        if (sidebar != null) body.addView(new SelectorStyle(this, choices, false).sample(choices));
         hint(
                 "These settings apply only to this content type. Hold an app in the selector to add"
                         + " a favorite.");
@@ -130,7 +190,7 @@ public class HandlerListActivity extends Surface {
         setting("Preview", "preview", Choices.PREVIEWS);
         layoutToggle("Compact mode", "compact");
         layoutToggle("Favorites row", "favoritesRow");
-        row("Selector style", "Live preview", this::stylePage);
+        if (sidebar == null) row("Selector style", "Live preview", this::stylePage);
         layoutToggle("Expandable selector", "expandable");
         layoutToggle("Recent apps row", "recentRow");
         hint(
@@ -141,6 +201,7 @@ public class HandlerListActivity extends Surface {
     private void stylePage() {
         screen(4, "Style · " + group);
         body.addView(new SelectorStyle(this, choices, false).sample(choices));
+        if (sidebar != null) themeRow();
         String color = choices.prefs.getString("accent", "");
         row("Accent color", color.isEmpty() ? "Theme default" : "#" + color, this::accentPicker);
         setting("Tile height", "tileHeight", new String[] {"Short", "Standard", "Tall"});
@@ -247,17 +308,21 @@ public class HandlerListActivity extends Surface {
         notice("Copy a single HTTP or HTTPS link first");
     }
 
+    private void themeRow() {
+        String[] themes = Choices.THEMES;
+        int mode = choices.prefs.getInt("theme", 0);
+        row("Theme", themes[mode], () -> pick("Theme", themes, mode, "theme"));
+    }
+
     private void home() {
         screen(0, getTitle().toString());
         row(
                 "Web links",
                 "Check defaults",
                 () -> startActivity(new android.content.Intent(this, WebLinksActivity.class)));
-        row("Routing rules", choices.rules.size() + " saved", this::rules);
+        if (sidebar == null) row("Routing rules", choices.rules.size() + " saved", this::rules);
         row("Open copied link", "Choose app", this::openCopiedLink);
-        String[] themes = Choices.THEMES;
-        int mode = choices.prefs.getInt("theme", 0);
-        row("Theme", themes[mode], () -> pick("Theme", themes, mode, "theme"));
+        themeRow();
         spaced(body, text("Content preferences", 18, accent, true));
         row(
                 "Content type",
@@ -276,8 +341,10 @@ public class HandlerListActivity extends Surface {
                                     })
                             .show();
                 });
-        row("Layout and preview", choices.grid() ? "Grid" : "List", this::appearance);
-        row("Quick access", "Sites and apps", this::quickAccess);
+        if (sidebar == null) {
+            row("Layout and preview", choices.grid() ? "Grid" : "List", this::appearance);
+            row("Quick access", "Sites and apps", this::quickAccess);
+        }
         if (!choices.temporaryTarget().isEmpty())
             row(
                     "Clear temporary default",
@@ -334,11 +401,10 @@ public class HandlerListActivity extends Surface {
                 "Hidden apps",
                 Integer.toString(choices.hidden().size()),
                 () -> hiddenApps(choices, this::home));
-        row(
-                "HarmonyOS integration",
-                "Tools",
-                () -> startActivity(new android.content.Intent(this, ExperimentsActivity.class)));
-        row("Settings backup", "Import / export", () -> new SettingsBackup(this).menu());
+        if (sidebar == null) {
+            row("HarmonyOS integration", "Tools", this::harmonyTools);
+            row("Settings backup", "Import / export", () -> new SettingsBackup(this).menu());
+        }
         spaced(
                 body,
                 button(
