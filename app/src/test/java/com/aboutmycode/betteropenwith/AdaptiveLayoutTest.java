@@ -23,4 +23,11 @@ public class AdaptiveLayoutTest {
         assertEquals(10, AdaptiveLayout.gridColumns(14, 10, false, 1024));
         assertEquals(6, AdaptiveLayout.gridColumns(14, 6, false, 1024));
     }
+
+    @Test
+    public void wideTilesAreCenteredWithACappedWidth() {
+        assertEquals(65, AdaptiveLayout.gridSideInset(1878, 8, 12, 208));
+        assertEquals(0, AdaptiveLayout.gridSideInset(400, 4, 12, 208));
+        assertEquals(0, AdaptiveLayout.gridSideInset(1878, 0, 12, 208));
+    }
 }

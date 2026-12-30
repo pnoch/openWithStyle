@@ -317,26 +317,26 @@ public class FileHandlerActivity extends Surface {
         grow(header, titles);
         if (!editing && !visible.isEmpty()) {
             TextView search =
-                    button(
+                    quietButton(
                             "Search",
                             v -> {
                                 stopTimer();
                                 searchApps();
                             });
             header.addView(search);
-            header.addView(new Space(this), dp(6), 1);
+            header.addView(new Space(this), dp(2), 1);
         }
         header.addView(
-                button(
+                quietButton(
                         grid ? "List" : "Grid",
                         v -> {
                             stopTimer();
                             choices.switchLayout();
                             render();
                         }));
-        header.addView(new Space(this), dp(8), 1);
+        header.addView(new Space(this), dp(2), 1);
         header.addView(
-                editing ? button("Done", v -> endEdit()) : button("Options", v -> options()));
+                editing ? button("Done", v -> endEdit()) : quietButton("Options", v -> options()));
         sheet.addView(header);
         compactControls(header);
         int mode = choices.setting("preview");
@@ -453,6 +453,12 @@ public class FileHandlerActivity extends Surface {
             apps.setNumColumns(cols);
             apps.setHorizontalSpacing(gap);
             apps.setVerticalSpacing(gap);
+            if (grid && windowWidth >= AdaptiveLayout.WIDE_DP) {
+                int side =
+                        AdaptiveLayout.gridSideInset(
+                                available, cols, gap, dp(AdaptiveLayout.WIDE_TILE_MAX_DP));
+                apps.setPadding(side, 0, side, 0);
+            }
             apps.setSelector(new ColorDrawable(Color.TRANSPARENT));
             apps.setAdapter(
                     new BaseAdapter() {

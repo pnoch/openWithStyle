@@ -47,6 +47,8 @@ def grid_columns():
     grid = next(n for n in screen().iter('node') if n.get('class') == 'android.widget.GridView')
     first_y = min(bounds(n)[1] for n in grid)
     columns = [n for n in grid if bounds(n)[1] == first_y]
+    cell_width = bounds(columns[0])[2] - bounds(columns[0])[0]
+    assert 190 <= cell_width <= 216, cell_width
     return len(columns)
 
 def launch():

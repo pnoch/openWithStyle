@@ -4,6 +4,7 @@ package com.aboutmycode.betteropenwith;
 final class AdaptiveLayout {
     static final int WIDE_DP = 600;
     static final int WIDE_MAX_COLUMNS = 9;
+    static final int WIDE_TILE_MAX_DP = 104;
     static final int PHONE_PANEL_MAX_DP = 560;
     static final int SETTINGS_MAX_DP = 920;
 
@@ -29,5 +30,12 @@ final class AdaptiveLayout {
         columns = Math.min(columns, WIDE_MAX_COLUMNS);
         int rows = (count + columns - 1) / columns;
         return Math.max(1, (count + rows - 1) / rows);
+    }
+
+    static int gridSideInset(int availablePx, int columns, int gapPx, int maxCellPx) {
+        if (availablePx <= 0 || columns <= 0 || maxCellPx <= 0) return 0;
+        long desired = (long) columns * maxCellPx + (long) Math.max(0, columns - 1) * gapPx;
+        if (desired >= availablePx) return 0;
+        return (int) ((availablePx - desired) / 2);
     }
 }

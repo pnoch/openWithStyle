@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-test28
+
+- Make Search, List/Grid and Options quiet header controls and tighten their spacing while keeping 48 dp touch targets.
+- Cap wide tiles at 104 dp and center the grid when fewer columns fit, with ripple feedback for buttons, tiles, rows and list entries on Android 5 and newer.
+- Both builds update test27 in place with unchanged permission sets and all 34 intent filters. Tested on Android 15 at phone and 1024x768 dp sizes.
+
 ## 2.0.0-test27
 
 - Expand the selector to 94 percent of wide windows, balance automatic grid columns between seven and nine, and add a **Search** shortcut in the header. Settings pages adapt to wide windows with a 920 dp maximum, and explicit grid columns now go up to 10.

@@ -3,12 +3,14 @@ package com.aboutmycode.betteropenwith;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.*;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.view.*;
@@ -159,10 +161,18 @@ abstract class Surface extends Activity {
     }
 
     void touch(View v, int color) {
-        StateListDrawable bg = new StateListDrawable();
         int radius = harmonyStyle ? 22 : 16;
-        bg.addState(
-                new int[] {android.R.attr.state_pressed}, fill(blend(tint, accent, .18f), radius));
+        int pressed = blend(tint, accent, .18f);
+        if (Build.VERSION.SDK_INT >= 21) {
+            v.setBackgroundDrawable(
+                    new RippleDrawable(
+                            ColorStateList.valueOf(pressed),
+                            fill(color, radius),
+                            fill(Color.WHITE, radius)));
+            return;
+        }
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[] {android.R.attr.state_pressed}, fill(pressed, radius));
         bg.addState(new int[] {}, fill(color, radius));
         v.setBackgroundDrawable(bg);
     }
@@ -192,6 +202,18 @@ abstract class Surface extends Activity {
         v.setMinHeight(dp(48));
         v.setMinWidth(dp(48));
         touch(v, tint);
+        v.setOnClickListener(click);
+        v.setFocusable(true);
+        return v;
+    }
+
+    TextView quietButton(String label, View.OnClickListener click) {
+        TextView v = text(label, 13, accent, true);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(12), 0, dp(12), 0);
+        v.setMinHeight(dp(48));
+        v.setMinWidth(dp(48));
+        touch(v, Color.TRANSPARENT);
         v.setOnClickListener(click);
         v.setFocusable(true);
         return v;

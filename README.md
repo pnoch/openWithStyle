@@ -2,6 +2,14 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test28: quieter header and tighter wide tiles
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test28/OpenWithStyle-2.0.0-test28-streaming.apk) over test27. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test28/OpenWithStyle-2.0.0-test28.apk) still requests zero permissions and excludes network features. Both keep the same signing certificate and update test27 in place.
+
+On wide windows, header controls are now quiet text buttons with a transparent background, smaller spacing, and the same 48 dp touch targets. Tiles on wide layouts are capped at 104 dp and centered when there are fewer columns than available width. Buttons, tiles, rows and list entries now use ripple feedback on Android 5 and newer, with the existing pressed color retained on older versions. The dim background and panel elevation remain in place.
+
+The selector still uses 94% of wide windows, balances automatic columns, and preserves edit selection and scroll position across folds. Tested on an Android 15 emulator at phone and 1024x768 dp sizes. Huawei foldable hardware confirmation remains pending.
+
 ## Test27: wide selector for foldable and large screens
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test27/OpenWithStyle-2.0.0-test27-streaming.apk) over test26. The [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test27/OpenWithStyle-2.0.0-test27.apk) still requests zero permissions and excludes network features. Both retain the same signing certificate and update test26 in place.
@@ -301,7 +309,7 @@ python3 tests/test21.py # same size, fresh AOSP only; clears settings, installs 
 adb install -r app/build/outputs/apk/streaming/app-streaming.apk
 python3 tests/test21.py --stream
 python3 tests/test21.py --selector # checks hiding, signed forwarding and unsupported image handling
-python3 tests/test27.py # fresh emulator; checks wide panel, wide grid, Search, edit selection and fold resize
+python3 tests/test27.py # fresh emulator; checks wide panel, capped tiles, Search, edit selection and fold resize
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

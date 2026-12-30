@@ -118,6 +118,12 @@ final class SelectorStyle {
                                 displayCount, fitting, requested == 0, windowWidth)
                         : 2;
         LinearLayout cells = c.box(grid, 0);
+        if (grid && windowWidth >= AdaptiveLayout.WIDE_DP) {
+            int side =
+                    AdaptiveLayout.gridSideInset(
+                            c.dp(availableDp), count, gap, c.dp(AdaptiveLayout.WIDE_TILE_MAX_DP));
+            cells.setPadding(side, 0, side, 0);
+        }
         for (int i = pinned ? -1 : 0; i < count; i++) {
             boolean pin = i < 0;
             int index = pin ? 0 : i + (pinned ? 1 : 0);
