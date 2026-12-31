@@ -22,6 +22,8 @@ public class HandlerListActivity extends Surface {
     private int page;
     private ScrollView sidebar, detail;
     private int sidebarY;
+    private JSONObject deletedRule;
+    private int deletedIndex = -1;
 
     @Override
     protected void onActivityResult(int request, int result, android.content.Intent data) {
@@ -38,6 +40,14 @@ public class HandlerListActivity extends Surface {
         group = state == null ? getIntent().getStringExtra("group") : state.getString("group");
         if (!Arrays.asList(Routing.TYPES).contains(group)) group = "Video";
         choices = new Choices(this, group);
+        if (state != null && state.containsKey("deletedRule")) {
+            try {
+                deletedRule = new JSONObject(state.getString("deletedRule"));
+                deletedIndex = state.getInt("deletedIndex", -1);
+            } catch (JSONException invalid) {
+                deletedRule = null;
+            }
+        }
         if (this instanceof QuickRuleActivity) editor(-1);
         else if (state != null && state.getInt("page") == 1) rules();
         else if (state != null && state.getInt("page") == 3) appearance();
@@ -45,6 +55,7 @@ public class HandlerListActivity extends Surface {
         else if (state != null && state.getInt("page") == 5) quickAccess();
         else if (state != null && state.getInt("page") == 6) panelSettings();
         else if (state != null && state.getInt("page") == 7) panelAppearance();
+        else if (state != null && state.getInt("page") == 8) usageHistory();
         else home();
     }
 
@@ -53,6 +64,10 @@ public class HandlerListActivity extends Surface {
         state.putString("group", group);
         state.putInt("page", page);
         state.putInt("sidebarY", sidebar == null ? sidebarY : sidebar.getScrollY());
+        if (deletedRule != null) {
+            state.putString("deletedRule", deletedRule.toString());
+            state.putInt("deletedIndex", deletedIndex);
+        }
         super.onSaveInstanceState(state);
     }
 
@@ -62,7 +77,7 @@ public class HandlerListActivity extends Surface {
         else if (page == 2) rules();
         else if (page == 7) stylePage();
         else if (page == 4 || page == 6) appearance();
-        else if (page == 1 || page == 3 || page == 5) home();
+        else if (page == 1 || page == 3 || page == 5 || page == 8) home();
         else super.onBackPressed();
     }
 
@@ -151,6 +166,7 @@ public class HandlerListActivity extends Surface {
     private void row(String label, String value, Runnable action) {
         LinearLayout row = box(true, 6);
         row.setTag(label);
+        row.setContentDescription(label + ", " + value);
         touch(row, tile);
         grow(row, text(label, 16, ink, true));
         TextView detail = text(value, 14, accent, false);
@@ -386,6 +402,16 @@ public class HandlerListActivity extends Surface {
     private void searchSettings() {
         SettingsSearch search = new SettingsSearch(this);
         search.add(
+                this::resetType,
+                "Reset current type",
+                "Reset layout and appearance",
+                "Reset app choices and routing");
+        search.add(
+                this::usageHistory,
+                "Usage history",
+                "Clear usage counts",
+                "Clear suggested history");
+        search.add(
                 this::panelAppearance,
                 "Panel and labels",
                 "Corner radius",
@@ -503,6 +529,7 @@ public class HandlerListActivity extends Surface {
                                     })
                             .show();
                 });
+        row("Reset current type", group, this::resetType);
         if (sidebar == null) {
             row("Layout and preview", choices.grid() ? "Grid" : "List", this::appearance);
             row("Quick access", "Sites and apps", this::quickAccess);
@@ -522,6 +549,7 @@ public class HandlerListActivity extends Surface {
                 "Sort",
                 Choices.SORT[choices.sort()],
                 () -> pick("Sort", Choices.SORT, choices.sort(), choices.prefix + "sort"));
+        row("Usage history", "Counts and suggestions", this::usageHistory);
         row(
                 "Opening",
                 choices.target().isEmpty() ? "Always ask" : label(choices.target()),
@@ -588,6 +616,122 @@ public class HandlerListActivity extends Surface {
                                         .setMessage(getString(R.string.license))
                                         .setPositiveButton("Close", null)
                                         .show()));
+    }
+
+    private void resetType() {
+        new AlertDialog.Builder(this)
+                .setTitle("Reset " + group)
+                .setItems(
+                        new String[] {
+                            "Layout and appearance",
+                            "App choices and routing",
+                            "Everything for " + group
+                        },
+                        (d, kind) ->
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Reset " + group + "?")
+                                        .setMessage(
+                                                kind == 0
+                                                        ? "Layout, panel and appearance preferences"
+                                                                + " for "
+                                                                + group
+                                                                + " return to defaults. Theme,"
+                                                                + " accent, apps and routing stay"
+                                                                + " unchanged."
+                                                        : kind == 1
+                                                                ? "Hidden and favorite apps, custom"
+                                                                        + " names, opening modes,"
+                                                                        + " sort order, saved"
+                                                                        + " websites, usage counts"
+                                                                        + " and temporary defaults"
+                                                                        + " for "
+                                                                        + group
+                                                                        + " are cleared. Layout and"
+                                                                        + " other types stay"
+                                                                        + " unchanged."
+                                                                : "Layout, appearance, app choices,"
+                                                                      + " websites, usage counts"
+                                                                      + " and suggested history for"
+                                                                      + " "
+                                                                        + group
+                                                                        + " are cleared. Other"
+                                                                        + " types, routing rules,"
+                                                                        + " theme and accent stay"
+                                                                        + " unchanged.")
+                                        .setNegativeButton("Cancel", null)
+                                        .setPositiveButton(
+                                                "Reset",
+                                                (confirm, i) -> {
+                                                    if (kind == 0) choices.resetLayout();
+                                                    else if (kind == 1) choices.resetAppChoices();
+                                                    else {
+                                                        choices.resetLayout();
+                                                        choices.resetAppChoices();
+                                                        choices.suggestions.clearHistory();
+                                                    }
+                                                    choices = new Choices(this, group);
+                                                    notice(group + " reset");
+                                                    home();
+                                                })
+                                        .show())
+                .show();
+    }
+
+    private void usageHistory() {
+        screen(8, "Usage history · " + group);
+        int uses = choices.usageCount();
+        row(
+                "Clear usage counts",
+                uses + (uses == 1 ? " app" : " apps"),
+                () ->
+                        new AlertDialog.Builder(this)
+                                .setTitle("Clear usage counts?")
+                                .setMessage(
+                                        "Most used, Recent and Smart sorting lose their counts"
+                                                + " for "
+                                                + group
+                                                + ". Other types stay unchanged.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton(
+                                        "Clear",
+                                        (d, i) -> {
+                                            choices.clearUsage();
+                                            notice(group + " usage counts cleared");
+                                            usageHistory();
+                                        })
+                                .show());
+        int history = choices.suggestions.historyCount();
+        row(
+                "Clear suggested history",
+                choices.suggestions.enabled()
+                        ? history + (history == 1 ? " site use" : " site uses")
+                        : "Off",
+                () -> {
+                    if (!choices.suggestions.enabled()) {
+                        notice("Turn on Suggested apps under Quick access first");
+                        return;
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle("Clear suggested history?")
+                            .setMessage(
+                                    "Site hashes and app pairings for "
+                                            + group
+                                            + " are erased. Suggested apps stays on and"
+                                            + " usage counts stay unchanged.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton(
+                                    "Clear",
+                                    (d, i) -> {
+                                        choices.suggestions.clearHistory();
+                                        notice(group + " suggested history cleared");
+                                        usageHistory();
+                                    })
+                            .show();
+                });
+        hint(
+                "Usage counts power Most used, Recent and Smart sorting. Suggested history powers"
+                        + " Suggested apps and stays on this device. Each clear action affects"
+                        + " only this content type.");
     }
 
     private void quickAccess() {
@@ -765,6 +909,19 @@ public class HandlerListActivity extends Surface {
         spaced(body, button("Add rule", v -> editor(-1)));
         spaced(body, button("Import rule", v -> importRule()));
         spaced(body, button("Test rules", v -> tester()));
+        if (deletedRule != null)
+            spaced(
+                    body,
+                    button(
+                            "Undo delete rule " + (deletedIndex + 1),
+                            v -> {
+                                int at = Math.max(0, Math.min(deletedIndex, choices.rules.size()));
+                                choices.rules.add(at, deletedRule);
+                                choices.saveRules();
+                                deletedRule = null;
+                                deletedIndex = -1;
+                                rules();
+                            }));
         for (int i = 0; i < choices.rules.size(); i++) {
             int index = i;
             JSONObject r = choices.rules.get(i);
@@ -914,6 +1071,7 @@ public class HandlerListActivity extends Surface {
         CheckBox fallback = new CheckBox(this);
         fallback.setText("If source is unknown, use other conditions");
         fallback.setTextColor(ink);
+        fallback.setMinHeight(dp(48));
         fallback.setChecked(rule.optBoolean("fallback"));
         body.addView(fallback);
         EditText host = field("Exact host or IP, optional :port", rule.optString("host"));
@@ -1044,7 +1202,8 @@ public class HandlerListActivity extends Surface {
                     button(
                             "Delete rule",
                             v -> {
-                                choices.rules.remove(index);
+                                deletedRule = choices.rules.remove(index);
+                                deletedIndex = index;
                                 choices.saveRules();
                                 rules();
                             }));

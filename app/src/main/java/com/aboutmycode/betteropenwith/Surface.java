@@ -238,16 +238,60 @@ abstract class Surface extends Activity {
         return icon(pkg, size, null);
     }
 
+    private static final int ICON_CACHE_LIMIT = 96;
+    private static final LinkedHashMap<String, Bitmap> ICON_CACHE = new LinkedHashMap<>();
+
+    private static Bitmap cachedIcon(String key) {
+        synchronized (ICON_CACHE) {
+            return ICON_CACHE.get(key);
+        }
+    }
+
+    private static void cacheIcon(String key, Bitmap image) {
+        synchronized (ICON_CACHE) {
+            ICON_CACHE.put(key, image);
+            if (ICON_CACHE.size() > ICON_CACHE_LIMIT) {
+                Iterator<String> oldest = ICON_CACHE.keySet().iterator();
+                if (oldest.hasNext()) {
+                    oldest.next();
+                    oldest.remove();
+                }
+            }
+        }
+    }
+
     Drawable icon(String pkg, int size, Drawable source) {
         HuaweiEntry entry = HuaweiEntry.find(pkg);
+        String cacheKey = null;
         try {
-            if (source == null)
-                source =
-                        entry == null
-                                ? getPackageManager().getApplicationIcon(pkg)
-                                : getResources().getDrawable(entry.icon(this));
+            if (source == null) {
+                if (entry == null) {
+                    android.content.pm.PackageInfo info =
+                            getPackageManager().getPackageInfo(pkg, 0);
+                    cacheKey = pkg + "|" + size + "|" + tile + "|" + info.lastUpdateTime;
+                    source = getPackageManager().getApplicationIcon(info.applicationInfo);
+                } else {
+                    int iconId = entry.icon(this);
+                    cacheKey =
+                            pkg
+                                    + "|"
+                                    + size
+                                    + "|"
+                                    + tile
+                                    + "|"
+                                    + entry.name()
+                                    + "."
+                                    + entry.color()
+                                    + "."
+                                    + iconId;
+                    source = getResources().getDrawable(iconId);
+                }
+                Bitmap cached = cachedIcon(cacheKey);
+                if (cached != null) return new BitmapDrawable(getResources(), cached);
+            }
         } catch (PackageManager.NameNotFoundException missing) {
             source = getPackageManager().getDefaultActivityIcon();
+            cacheKey = null;
         }
         Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(image);
@@ -270,6 +314,7 @@ abstract class Surface extends Activity {
         paint.setShader(new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         new Canvas(rounded)
                 .drawRoundRect(new RectF(0, 0, size, size), size * .24f, size * .24f, paint);
+        if (cacheKey != null) cacheIcon(cacheKey, rounded);
         return new BitmapDrawable(getResources(), rounded);
     }
 

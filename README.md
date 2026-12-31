@@ -2,6 +2,20 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test35: reliability and cleanup
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test35/OpenWithStyle-2.0.0-test35-streaming.apk) over test34 to keep Huawei Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test35/OpenWithStyle-2.0.0-test35.apk) for zero permissions. [Complete source and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test35).
+
+After hiding an app, the selector shows an undo button for that request. Delete a rule from its editor and the rules screen offers **Undo delete rule N** until another rule is deleted. These actions do not change other choices.
+
+**Settings backup** now lists how many rules, website preferences, renamed apps, groups and shortcuts a file contains before you tap **Replace**. The backup still replaces all rules and preferences after confirmation.
+
+**General → Reset current type** offers **Layout and appearance**, **App choices and routing**, or **Everything for Video** (using the selected type's name). Layout resets panel, spacing, columns, compact and appearance preferences. App choices resets hidden and favorite apps, names, opening modes, sort order, saved websites, usage counts and temporary defaults. Everything also resets suggested history. Theme, accent, global routing rules and other content types stay unchanged.
+
+**General → Usage history** shows the number of apps with usage counts and the number of locally stored site suggestions. **Clear usage counts** affects Most used, Recent and Smart sorting. **Clear suggested history** erases site hashes and app pairings without turning off Suggested apps or clearing usage counts.
+
+Setting rows now expose a combined label and value to accessibility services. Buttons remain at least 48 dp, and the selector was checked at 1.5 system font scale. A bounded process icon cache reuses rendered selector and settings icons until the app process ends or the package update time changes. The emulator test records cold-start times and checks their median stays below four seconds.
+
 ## Test34: advanced routing
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test34/OpenWithStyle-2.0.0-test34-streaming.apk) over test33 to keep Huawei Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test34/OpenWithStyle-2.0.0-test34.apk) for zero permissions. [Complete source and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test34).
@@ -392,6 +406,7 @@ python3 tests/favorite_drag.py # same disposable setup; checks a real drag gestu
 python3 tests/test33.py # same disposable setup; clears settings and checks themes, panel, labels, reset and signed URL delivery
 python3 tests/icon_picker.py # same setup with Pillow and DocumentsUI; creates and removes Download/ows33-icon-test.png and verifies rendered pixels
 python3 tests/test34.py # same disposable setup; clears settings and checks CIDR rules, conflicts, rule copy/import, website lists and four-hour temporary routing
+python3 tests/test35.py # same disposable setup; clears settings, resets font scale and checks undo, history clearing, resets, large text and startup timing
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

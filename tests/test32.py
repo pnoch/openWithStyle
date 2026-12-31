@@ -68,5 +68,5 @@ customize('Focus web links')
 tap('Test player',True)
 tap('Hide for Links')
 ui = shown()
-assert 'Test player' not in ui and 'Suggested apps' not in ui
+assert 'content-desc="Test player"' not in ui and 'Suggested apps' not in ui
 print('Settings search, quick customization, independent favorites, suggestions, filtering and hidden apps passed')

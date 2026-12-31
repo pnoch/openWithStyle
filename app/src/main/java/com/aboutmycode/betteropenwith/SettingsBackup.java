@@ -106,8 +106,11 @@ final class SettingsBackup {
         new AlertDialog.Builder(activity)
                 .setTitle("Replace current settings?")
                 .setMessage(
-                        "This replaces all rules and preferences. Imported website preferences and"
-                                + " rules may automatically open links in other apps.")
+                        "This backup contains "
+                                + Backup.describe(settings)
+                                + ".\n\nThis replaces all rules and preferences. Imported website"
+                                + " preferences and rules may automatically open links in other"
+                                + " apps.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(
                         "Replace",

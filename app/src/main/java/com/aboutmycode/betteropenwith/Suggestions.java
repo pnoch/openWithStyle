@@ -13,10 +13,10 @@ import java.util.*;
 final class Suggestions {
     static final String DESCRIPTION =
             "Uses app counts for this type and up to 64 local site hashes with app names. Turn off"
-                + " to erase site history.";
+                    + " to erase site history.";
     static final String FOCUS =
             "Keep pinned and previously used apps, the current default and system entries. Options"
-                + " → Show all once reveals other eligible apps.";
+                    + " → Show all once reveals other eligible apps.";
     private final SharedPreferences prefs;
     private final String group;
 
@@ -27,6 +27,15 @@ final class Suggestions {
 
     boolean enabled() {
         return prefs.contains(group);
+    }
+
+    int historyCount() {
+        String history = prefs.getString(group, "");
+        return history.isEmpty() ? 0 : history.split(",").length;
+    }
+
+    void clearHistory() {
+        if (enabled()) prefs.edit().putString(group, "").apply();
     }
 
     void toggle() {

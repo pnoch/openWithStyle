@@ -107,6 +107,22 @@ public class BackupTest {
     }
 
     @Test
+    public void backupSummaryCountsRestorableItems() {
+        Map<String, Object> input = new HashMap<>();
+        input.put("rules", "[{},{}]");
+        input.put("Video/site:https://example.org", "example.player");
+        input.put("Video/siteList:https://example.net", "example.player,example.browser");
+        input.put("Video/name:example.app", "Stream");
+        input.put("group:Players", "example.player");
+        input.put("shortcut:browser", "example.browser");
+        input.put("theme", 2);
+        input.put("Video/grid", false);
+        assertEquals(
+                "2 rules, 2 website preferences, 1 renamed app, 1 group, 1 shortcut",
+                Backup.describe(input));
+    }
+
+    @Test
     public void individualRulesValidateStrictly() throws Exception {
         JSONObject rule =
                 new JSONObject()

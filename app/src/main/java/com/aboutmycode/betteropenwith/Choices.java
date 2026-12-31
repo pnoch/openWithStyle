@@ -69,6 +69,49 @@ final class Choices {
         edit.apply();
     }
 
+    void resetLayout() {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String key : new ArrayList<>(prefs.getAll().keySet())) {
+            if (!key.startsWith(prefix)) continue;
+            String field = key.substring(prefix.length());
+            if (field.equals("separateWide")) edit.remove(key);
+            else if (field.startsWith("wide:")) {
+                if (layoutField(field.substring(5))) edit.remove(key);
+            } else if (layoutField(field)) edit.remove(key);
+        }
+        edit.apply();
+    }
+
+    void resetAppChoices() {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String key : new ArrayList<>(prefs.getAll().keySet())) {
+            if (!key.startsWith(prefix)) continue;
+            String field = key.substring(prefix.length());
+            if (field.equals("separateWide") || field.startsWith("wide:") || layoutField(field))
+                continue;
+            edit.remove(key);
+        }
+        edit.apply();
+        temporary.edit().remove(prefix).remove(prefix + "until").apply();
+    }
+
+    int usageCount() {
+        int count = 0;
+        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet())
+            if (entry.getKey().startsWith(prefix + "count:")
+                    && entry.getValue() instanceof Number
+                    && ((Number) entry.getValue()).longValue() > 0) count++;
+        return count;
+    }
+
+    void clearUsage() {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String key : new ArrayList<>(prefs.getAll().keySet()))
+            if (key.startsWith(prefix + "count:") || key.startsWith(prefix + "time:"))
+                edit.remove(key);
+        edit.apply();
+    }
+
     static boolean validName(String name) {
         return !name.trim().isEmpty()
                 && name.length() <= 40

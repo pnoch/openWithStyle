@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0-test35
+
+- Add one-request undo after hiding apps, including multi-app edits, and undo after deleting a rule.
+- Show counts of rules, website preferences, renamed apps, groups and shortcuts before replacing settings from a backup.
+- Reset layout and appearance, app choices and routing, or everything for one content type without changing other types or global rules.
+- Add a Usage history screen with separate clearing for usage counts and suggested-site history.
+- Expose combined setting labels and values to accessibility services and verify large-font layouts and minimum touch bounds.
+- Cache rendered icons within the process by size, theme colors and package update time.
+
 ## 2.0.0-test34
 
 - Match literal IPv4 and bracketed IPv6 CIDR ranges in routing rules without DNS resolution. Validate ranges in the editor and backups.

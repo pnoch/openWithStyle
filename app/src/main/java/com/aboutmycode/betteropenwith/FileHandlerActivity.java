@@ -35,6 +35,7 @@ public class FileHandlerActivity extends Surface {
     private boolean ignoreSite;
     private boolean expanded;
     private boolean showAllOnce, filtered;
+    private final List<String> lastHidden = new ArrayList<>();
     private int pendingScroll = -1, pendingScrollTop;
     android.app.Dialog pendingStream;
 
@@ -59,6 +60,8 @@ public class FileHandlerActivity extends Surface {
             if (restored != null) selected.addAll(restored);
             pendingScroll = state.getInt("scroll", -1);
             pendingScrollTop = state.getInt("scrollTop", 0);
+            ArrayList<String> hidden = state.getStringArrayList("lastHidden");
+            if (hidden != null) lastHidden.addAll(hidden);
         }
         suspended =
                 state != null
@@ -390,6 +393,22 @@ public class FileHandlerActivity extends Surface {
                 editing ? button("Done", v -> endEdit()) : quietButton("Options", v -> options()));
         sheet.addView(header);
         compactControls(header);
+        if (!lastHidden.isEmpty() && !editing) {
+            String undoLabel =
+                    lastHidden.size() == 1
+                            ? "Undo hiding " + label(lastHidden.get(0))
+                            : "Undo hiding " + lastHidden.size() + " apps";
+            TextView undo =
+                    button(
+                            undoLabel,
+                            v -> {
+                                stopTimer();
+                                choices.setFlags(lastHidden, "hidden:", false);
+                                lastHidden.clear();
+                                render();
+                            });
+            sheet.addView(undo);
+        }
         int mode = choices.setting("preview");
         String caption = mode == 1 ? item.filename : item.preview;
         if (!editing && mode != 0 && !caption.isEmpty()) {
@@ -823,6 +842,7 @@ public class FileHandlerActivity extends Surface {
         state.putBoolean("showAllOnce", showAllOnce);
         state.putBoolean("editing", editing);
         state.putStringArrayList("selected", new ArrayList<>(selected));
+        state.putStringArrayList("lastHidden", new ArrayList<>(lastHidden));
         state.putInt("scroll", pendingScroll);
         state.putInt("scrollTop", pendingScrollTop);
         super.onSaveInstanceState(state);
@@ -846,6 +866,10 @@ public class FileHandlerActivity extends Surface {
             return;
         }
         choices.setFlags(selected, key, on);
+        if ("hidden:".equals(key)) {
+            lastHidden.clear();
+            lastHidden.addAll(selected);
+        }
         endEdit();
     }
 
@@ -937,8 +961,11 @@ public class FileHandlerActivity extends Surface {
                         actions.toArray(new String[0]),
                         (d, i) -> {
                             if (i == 0) choices.toggle("fav:" + pkg);
-                            else if (i == 1) choices.toggle("hidden:" + pkg);
-                            else if (i == 2 && entry != null) entry.customize(this, this::render);
+                            else if (i == 1) {
+                                choices.setFlags(Collections.singleton(pkg), "hidden:", true);
+                                lastHidden.clear();
+                                lastHidden.add(pkg);
+                            } else if (i == 2 && entry != null) entry.customize(this, this::render);
                             else if (i == 2) {
                                 choices.remember("", 0);
                                 choices.prefs
@@ -1095,7 +1122,12 @@ public class FileHandlerActivity extends Surface {
                                             render();
                                         })
                                 .show());
-        actions.put("Restore hidden apps", () -> choices.restore(false));
+        actions.put(
+                "Restore hidden apps",
+                () -> {
+                    choices.restore(false);
+                    lastHidden.clear();
+                });
         actions.put(
                 "Settings and rules",
                 () ->

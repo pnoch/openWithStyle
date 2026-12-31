@@ -1,6 +1,6 @@
 """Disposable English AOSP emulator. Run seed, check and backup in order."""
 from smoke import shell, start, tap, shown, send, pkg, screen
-import sys, re, json, subprocess
+import sys, re, json, subprocess, time
 
 if sys.argv[1] == 'seed':
     assert 'Success' in shell('pm','clear',pkg)
@@ -103,6 +103,10 @@ elif sys.argv[1] == 'backup':
     open_backup()
     tap('IMPORT')
     tap('OpenWithStyle.json')
+    deadline=time.monotonic()+10
+    while 'This backup contains' not in shown():
+        assert time.monotonic()<deadline, 'Backup summary did not appear'
+    assert '1 rule' in shown()
     tap('REPLACE')
     assert '1 saved' in shown()
     assert 'Smart' in shown()

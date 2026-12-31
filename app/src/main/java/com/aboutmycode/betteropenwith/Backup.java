@@ -15,6 +15,43 @@ final class Backup {
         return new JSONObject().put("version", 1).put("settings", settings).toString();
     }
 
+    static String describe(Map<String, ?> settings) {
+        int rules = 0, sites = 0, renamed = 0, groups = 0, shortcuts = 0;
+        Object raw = settings.get("rules");
+        if (raw instanceof String) {
+            try {
+                rules = new JSONArray((String) raw).length();
+            } catch (JSONException invalid) {
+                rules = 0;
+            }
+        }
+        for (String key : settings.keySet()) {
+            if (key.startsWith("group:")) groups++;
+            else if (key.startsWith("shortcut:")) shortcuts++;
+            else {
+                int slash = key.indexOf('/');
+                if (slash <= 0 || !Arrays.asList(Routing.TYPES).contains(key.substring(0, slash)))
+                    continue;
+                String field = key.substring(slash + 1);
+                if (field.startsWith("site:") || field.startsWith("siteList:")) sites++;
+                else if (field.startsWith("name:")) renamed++;
+            }
+        }
+        return plural(rules, "rule")
+                + ", "
+                + plural(sites, "website preference")
+                + ", "
+                + plural(renamed, "renamed app")
+                + ", "
+                + plural(groups, "group")
+                + ", "
+                + plural(shortcuts, "shortcut");
+    }
+
+    private static String plural(int count, String label) {
+        return count + " " + label + (count == 1 ? "" : "s");
+    }
+
     static Map<String, Object> decode(String json) throws JSONException {
         JSONObject doc = new JSONObject(json);
         require(Integer.valueOf(1).equals(doc.get("version")));
