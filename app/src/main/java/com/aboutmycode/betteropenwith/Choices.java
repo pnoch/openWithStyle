@@ -48,6 +48,8 @@ final class Choices {
     final boolean wideWindow;
     private final boolean wideLayout;
     final List<String> order = new ArrayList<>();
+    private final List<String> favoriteOrder = new ArrayList<>();
+    final Suggestions suggestions;
     final List<JSONObject> rules = new ArrayList<>();
     static final String BROWSER = "shortcut:browser", DOWNLOAD = "shortcut:download";
 
@@ -55,6 +57,9 @@ final class Choices {
         prefs = context.getSharedPreferences("selector", Context.MODE_PRIVATE);
         temporary = context.getSharedPreferences("temporary", Context.MODE_PRIVATE);
         prefix = group + "/";
+        suggestions = new Suggestions(context, group);
+        String pinned = prefs.getString(prefix + "favoriteOrder", "");
+        if (!pinned.isEmpty()) favoriteOrder.addAll(Arrays.asList(pinned.split(",")));
         wideWindow =
                 context.getResources().getConfiguration().screenWidthDp >= AdaptiveLayout.WIDE_DP;
         wideLayout = wideWindow && separateWide();
@@ -272,6 +277,10 @@ final class Choices {
         return result.subList(0, Math.min(5, result.size()));
     }
 
+    long uses(String pkg) {
+        return prefs.getLong(prefix + "count:" + pkg, 0);
+    }
+
     void used(String pkg) {
         String count = prefix + "count:" + pkg;
         prefs.edit()
@@ -294,9 +303,24 @@ final class Choices {
         }
     }
 
+    int favoriteRank(String pkg) {
+        int index = favoriteOrder.indexOf(pkg);
+        return index < 0 ? Integer.MAX_VALUE : index;
+    }
+
     void move(List<String> visible, int index, int delta) {
         String pkg = visible.get(index);
         String neighbor = visible.get(index + delta);
+        if (flag("fav:" + pkg)) {
+            for (String name : visible)
+                if (flag("fav:" + name) && !favoriteOrder.contains(name)) favoriteOrder.add(name);
+            favoriteOrder.remove(pkg);
+            favoriteOrder.add(favoriteOrder.indexOf(neighbor) + (delta > 0 ? 1 : 0), pkg);
+            prefs.edit()
+                    .putString(prefix + "favoriteOrder", TextUtils.join(",", favoriteOrder))
+                    .apply();
+            return;
+        }
         if (sort() != 3) order.clear();
         for (String name : visible) if (!order.contains(name)) order.add(name);
         order.remove(pkg);

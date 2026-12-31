@@ -62,6 +62,9 @@ try:
     tap('Top')
     tap('Tile spacing')
     tap('Wide')
+    # Confirm the picker closed and committed before send() clears the task.
+    settings = shown()
+    assert 'Wide layout' in settings and 'text="Wide"' in settings and 'text="Tight"' not in settings
     send()
     width,y,b,gap = panel()
     assert abs(width-1638)<=2 and y<160 and gap==20, (width,y,b,gap)

@@ -100,6 +100,7 @@ public class HandlerListActivity extends Surface {
         }
         if (number != 0 && sidebar == null) header.addView(button("Back", v -> onBackPressed()));
         grow(header, text(number == 0 && sidebar != null ? "General" : title, 26, ink, true));
+        if (number == 0) header.addView(quietButton("Search settings", v -> searchSettings()));
         body.addView(header);
     }
 
@@ -144,6 +145,7 @@ public class HandlerListActivity extends Surface {
 
     private void row(String label, String value, Runnable action) {
         LinearLayout row = box(true, 6);
+        row.setTag(label);
         touch(row, tile);
         grow(row, text(label, 16, ink, true));
         TextView detail = text(value, 14, accent, false);
@@ -198,7 +200,7 @@ public class HandlerListActivity extends Surface {
         setting("Tile spacing", "spacing", Choices.SPACING);
         hint(
                 "Automatic adapts to the window. Percentage widths keep at least 360 dp where"
-                    + " possible. Preview privacy, apps and routing stay shared.");
+                        + " possible. Preview privacy, apps and routing stay shared.");
     }
 
     private void appearance() {
@@ -336,6 +338,76 @@ public class HandlerListActivity extends Surface {
         notice("Copy a single HTTP or HTTPS link first");
     }
 
+    private void searchSettings() {
+        SettingsSearch search = new SettingsSearch(this);
+        search.add(
+                this::home,
+                "Content type",
+                "Theme",
+                "Sort",
+                "Opening",
+                "Auto-open delay",
+                "Hidden apps",
+                "Open copied link");
+        search.add(
+                this::appearance,
+                "Layout",
+                "Icon size",
+                "Grid columns",
+                "Sheet height",
+                "Preview",
+                "Compact mode",
+                "Favorites row",
+                "Expandable selector",
+                "Recent apps row");
+        search.add(
+                this::panelSettings,
+                "Panel and screens",
+                "Separate wide layout",
+                "Panel width",
+                "Panel position",
+                "Tile spacing");
+        search.add(
+                this::stylePage,
+                "Selector style",
+                "Accent color",
+                "Tile height",
+                "Transparent tiles",
+                "Compact controls",
+                "Icon-only favorites");
+        search.add(
+                this::quickAccess,
+                "Quick access",
+                "Suggested apps",
+                "Download shortcut",
+                "Browser shortcut",
+                "App groups",
+                "Website preferences");
+        search.add(
+                () -> {
+                    group = "Links";
+                    choices = new Choices(this, group);
+                    quickAccess();
+                },
+                "Focus web links");
+        search.add(this::rules, "Routing rules", "Add rule", "Test rules");
+        search.add(
+                this::harmonyTools, "HarmonyOS integration", "Huawei Preview", "Selector actions");
+        search.add(
+                () -> startActivity(new Intent(this, WebLinksActivity.class)),
+                "Web links",
+                "Link handlers",
+                "Default browser",
+                "EMUI and LAN");
+        search.add(() -> new SettingsBackup(this).menu(), "Settings backup · Import / export");
+        search.show(
+                label -> {
+                    View row = body.findViewWithTag(label);
+                    if (row != null)
+                        detail.post(() -> detail.scrollTo(0, Math.max(0, row.getTop() - dp(16))));
+                });
+    }
+
     private void themeRow() {
         String[] themes = Choices.THEMES;
         int mode = choices.prefs.getInt("theme", 0);
@@ -455,6 +527,24 @@ public class HandlerListActivity extends Surface {
 
     private void quickAccess() {
         screen(5, "Quick access");
+        row(
+                "Suggested apps",
+                choices.suggestions.enabled() ? "On" : "Off",
+                () -> {
+                    choices.suggestions.toggle();
+                    quickAccess();
+                });
+        hint(Suggestions.DESCRIPTION);
+        if (group.equals("Links")) {
+            row(
+                    "Focus web links",
+                    choices.flag("focusWeb") ? "On" : "Off",
+                    () -> {
+                        choices.toggle("focusWeb");
+                        quickAccess();
+                    });
+            hint(Suggestions.FOCUS);
+        }
         hint(
                 "Hold an app in the selector and choose Quick access to save it for a website or"
                         + " add it to a group. Only visible, compatible apps appear.");

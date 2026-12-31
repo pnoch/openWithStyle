@@ -27,6 +27,8 @@ public class BackupTest {
         input.put("Video/slim", true);
         input.put("Downloads/target", "example.downloader");
         input.put("Video/grid", false);
+        input.put("Video/favoriteOrder", "a.player,b.player");
+        input.put("Links/focusWeb", true);
         input.put("Video/site:https://example.org:8080", "example.player");
         input.put("group:My players", "example.player,example.browser");
         input.put("shortcut:browser", "example.browser");
@@ -68,6 +70,8 @@ public class BackupTest {
                     "\"Video/tileHeight\":-1",
                     "\"Video/slim\":1",
                     "\"Video/grid\":1",
+                    "\"Links/focusWeb\":1",
+                    "\"Video/favoriteOrder\":\"example.app,\"",
                     "\"Video/compact\":1",
                     "\"Video/favoritesRow\":0",
                     "\"Video/sort\":5",

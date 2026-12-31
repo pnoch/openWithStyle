@@ -7,7 +7,14 @@ def access(action):
     tap('Quick access')
     tap(action)
 
-assert 'Success' in shell('pm','clear',pkg)
+def reset():
+    assert 'Success' in shell('pm','clear',pkg)
+    # A UI hierarchy dump can consume the entire default three-second countdown.
+    start()
+    tap('Auto-open delay')
+    tap('8 s')
+
+reset()
 send()
 access('Download shortcut')
 tap('Download · Test player')
@@ -35,7 +42,7 @@ tap('Options')
 tap('Ignore website once')
 assert 'Website preference' not in shown()
 send()
-deadline=time.monotonic()+10
+deadline=time.monotonic()+16
 while 'Exact delivery' not in shown():
     assert time.monotonic()<deadline, 'Website preference did not launch the selected player'
 send()
@@ -52,7 +59,7 @@ tap('REMOVE')
 assert '10.0.0.8' not in shown()
 print('Shortcut and group delivery, website default, bypass, hiding and removal passed')
 
-assert 'Success' in shell('pm','clear',pkg)
+reset()
 send()
 access('Download shortcut')
 access('App groups')

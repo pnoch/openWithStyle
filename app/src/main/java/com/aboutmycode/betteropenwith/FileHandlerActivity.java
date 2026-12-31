@@ -33,6 +33,7 @@ public class FileHandlerActivity extends Surface {
     private boolean quickInOptions;
     private boolean ignoreSite;
     private boolean expanded;
+    private boolean showAllOnce, filtered;
     private int pendingScroll = -1, pendingScrollTop;
     android.app.Dialog pendingStream;
 
@@ -44,6 +45,7 @@ public class FileHandlerActivity extends Surface {
         ignoreSite = state != null && state.getBoolean("ignoreSite");
         if (state != null) {
             expanded = state.getBoolean("expanded");
+            showAllOnce = state.getBoolean("showAllOnce");
             editing = state.getBoolean("editing");
             ArrayList<String> restored = state.getStringArrayList("selected");
             if (restored != null) selected.addAll(restored);
@@ -179,6 +181,7 @@ public class FileHandlerActivity extends Surface {
             lastLaunch = SystemClock.elapsedRealtime();
             if (rememberMinutes > 0) choices.remember(pkg, rememberMinutes);
             choices.used(pkg);
+            choices.suggestions.record(item.origin, pkg);
             finish();
         } else {
             launched = false;
@@ -253,12 +256,33 @@ public class FileHandlerActivity extends Surface {
             if (!choices.flag("hidden:" + pkg) && (action != 2 || allowed.contains(pkg)))
                 visible.add(pkg);
         }
+        filtered = false;
+        if (!editing
+                && !showAllOnce
+                && action != 2
+                && resolver.webLink()
+                && item.group.equals("Links")
+                && choices.flag("focusWeb")) {
+            List<String> known = new ArrayList<>();
+            for (String key : visible) {
+                if (key.equals(target)
+                        || choices.flag("fav:" + key)
+                        || choices.uses(key) > 0
+                        || entries.containsKey(key)) known.add(key);
+            }
+            if (!known.isEmpty() && known.size() < visible.size()) {
+                visible.retainAll(known);
+                filtered = true;
+            }
+        }
         distinguishLabels();
         Collections.sort(
                 visible,
                 (a, b) -> {
                     boolean fa = choices.flag("fav:" + a), fb = choices.flag("fav:" + b);
                     if (fa != fb) return fa ? -1 : 1;
+                    if (fa && choices.favoriteRank(a) != choices.favoriteRank(b))
+                        return choices.favoriteRank(a) < choices.favoriteRank(b) ? -1 : 1;
                     if (choices.sort() == Choices.SMART
                             && resolver.matchesType(a) != resolver.matchesType(b))
                         return resolver.matchesType(a) ? -1 : 1;
@@ -311,7 +335,8 @@ public class FileHandlerActivity extends Surface {
                                                         : "")
                                 + "  ·  "
                                 + visible.size()
-                                + (visible.size() == 1 ? " app" : " apps");
+                                + (visible.size() == 1 ? " app" : " apps")
+                                + (filtered ? " · Filtered" : "");
         TextView summary = text(summaryText, style.slim ? 12 : 13, muted, false);
         summary.setSingleLine(true);
         summary.setEllipsize(TextUtils.TruncateAt.END);
@@ -437,9 +462,24 @@ public class FileHandlerActivity extends Surface {
                     room -= stripHeight + gap;
                 }
             }
-            final int offset = pinned;
+            List<String> gridKeys = new ArrayList<>(visible.subList(pinned, visible.size()));
+            if (!editing
+                    && choices.suggestions.enabled()
+                    && gridKeys.size() > 1
+                    && room >= stripHeight + cellHeight + gap) {
+                List<String> suggested =
+                        choices.suggestions.forPage(item.origin, gridKeys, choices);
+                if (!suggested.isEmpty()) {
+                    sheet.addView(
+                            appStrip("Suggested apps", suggested, stripHeight, available),
+                            -1,
+                            stripHeight + gap);
+                    room -= stripHeight + gap;
+                    gridKeys.removeAll(suggested);
+                }
+            }
             if (!editing && choices.flag("recentRow") && room >= stripHeight + cellHeight + gap) {
-                List<String> recent = choices.recent(visible.subList(offset, visible.size()));
+                List<String> recent = choices.recent(gridKeys);
                 if (!recent.isEmpty()) {
                     sheet.addView(
                             appStrip("Recent apps", recent, stripHeight, available),
@@ -448,7 +488,7 @@ public class FileHandlerActivity extends Surface {
                     room -= stripHeight + gap;
                 }
             }
-            final int count = visible.size() - offset + (harmonyTile ? 1 : 0);
+            final int count = gridKeys.size() + (harmonyTile ? 1 : 0);
             int cols =
                     grid
                             ? AdaptiveLayout.gridColumns(
@@ -473,7 +513,7 @@ public class FileHandlerActivity extends Surface {
                         public String getItem(int i) {
                             return harmonyTile && i == count - 1
                                     ? HarmonyAction.TARGET
-                                    : visible.get(i + offset);
+                                    : gridKeys.get(i);
                         }
 
                         public long getItemId(int i) {
@@ -492,7 +532,7 @@ public class FileHandlerActivity extends Surface {
                             harmony.button.performClick();
                             return;
                         }
-                        String pkg = visible.get(i + offset);
+                        String pkg = gridKeys.get(i);
                         if (!editing) {
                             open(pkg);
                             return;
@@ -510,7 +550,7 @@ public class FileHandlerActivity extends Surface {
                                     Integer.valueOf(i),
                                     0);
                         if (harmonyTile && i == count - 1) return harmony.button.performLongClick();
-                        manage(i + offset);
+                        manage(visible.indexOf(gridKeys.get(i)));
                         return true;
                     });
             apps.setOnTouchListener(this::pauseOnTouch);
@@ -692,6 +732,7 @@ public class FileHandlerActivity extends Surface {
         scroll.setContentDescription(name);
         LinearLayout strip = box(true, 0);
         scroll.addView(strip);
+        if (name.equals("Suggested apps")) strip.addView(text("Suggested", 13, accent, true));
         int slot =
                 available
                         / Math.max(
@@ -748,6 +789,7 @@ public class FileHandlerActivity extends Surface {
         state.putBoolean("bypass", bypass);
         state.putBoolean("ignoreSite", ignoreSite);
         state.putBoolean("expanded", expanded);
+        state.putBoolean("showAllOnce", showAllOnce);
         state.putBoolean("editing", editing);
         state.putStringArrayList("selected", new ArrayList<>(selected));
         state.putInt("scroll", pendingScroll);
@@ -973,6 +1015,10 @@ public class FileHandlerActivity extends Surface {
         stopTimer();
         Map<String, Runnable> actions = new LinkedHashMap<>();
         actions.put("Edit apps", () -> editing = true);
+        if (filtered) actions.put("Show all once", () -> showAllOnce = true);
+        actions.put(
+                "Customize selector",
+                () -> new SelectorControls(this, choices, item.group, this::render).show());
         if (quickInOptions) actions.put("Quick access", quick::show);
         if (!visible.isEmpty()) actions.put("Search apps", this::searchApps);
         actions.put(compact ? "Standard mode" : "Compact mode", () -> choices.toggle("compact"));

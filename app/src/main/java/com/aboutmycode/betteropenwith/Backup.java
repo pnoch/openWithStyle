@@ -50,6 +50,7 @@ final class Backup {
                 }
                 if (field.matches(
                                 "separateWide|grid|compact|favoritesRow|recentRow|expandable|iconFavorites|clearTiles|slim")
+                        || key.equals("Links/focusWeb")
                         || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
                 else if (field.startsWith("site:")) {
@@ -67,7 +68,9 @@ final class Backup {
                             (value instanceof Integer || value instanceof Long)
                                     && ((Number) value).longValue() >= 0);
                     value = ((Number) value).longValue();
-                } else if (field.equals("order") || field.equals("target")) {
+                } else if (field.equals("order")
+                        || field.equals("favoriteOrder")
+                        || field.equals("target")) {
                     require(value instanceof String);
                     packages((String) value, field.equals("target"));
                 } else if (field.equals("sort")) range(value, Choices.SORT.length - 1);

@@ -2,6 +2,19 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test32: customize the selector and find settings
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test32/OpenWithStyle-2.0.0-test32-streaming.apk) over test31 to keep Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test32/OpenWithStyle-2.0.0-test32.apk) for zero permissions. [Complete source and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test32).
+
+**Options → Customize selector** changes the current type's icon size, columns, spacing, panel width, position and favorites row. Layout changes follow the active phone or wide layout. Opening Options stops the countdown. In **Options → Edit apps**, pin your favorites, then hold and drag them to rearrange them. Moving a pinned app keeps the other apps' sort mode. Long-press a favorite and choose **Move earlier** or **Move later** as an alternative.
+
+Two optional controls are also available in **Quick access**:
+
+- **Suggested apps** moves up to three eligible, unpinned apps into a row when space allows. It ranks successful choices for this site first, then usage counts for the content type. It never selects an app automatically. Each type can keep up to 64 recent site hashes paired with app package names on this device. The hash covers scheme, host and explicit port. It excludes paths, queries and fragments. Hashes can still reveal predictable sites. Disable suggestions for that type to erase its site history. Site history and the opt-in stay outside JSON backups. Ordinary per-type usage counts remain available for sorting.
+- **Focus web links** applies to Links. It keeps pinned and previously used apps, the current default and system entries. It shows the full eligible list when none of those match. **Options → Show all once** restores other choices for this request. Hidden apps stay hidden, and allowlist rules take priority. This filter uses your choices, so pin the browsers and downloaders you want to keep. The filter and favorite order are included in backups.
+
+Use **Search settings** in the main settings header to find controls by name. Search indexes fixed labels only. Results open the relevant screen. For example, search for `width` to reach Panel and screens, or `EMUI` to reach Web links.
+
 ## Test31: EMUI preset and separate screen layouts
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test31/OpenWithStyle-2.0.0-test31-streaming.apk) over test30 to keep Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test31/OpenWithStyle-2.0.0-test31.apk) for zero permissions. [Source archive and SHA-256 checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test31).
@@ -354,6 +367,8 @@ python3 tests/test27.py # fresh emulator; checks wide panel, capped tiles, Searc
 python3 tests/test29.py # disposable emulator; clears settings and resets display size and density after testing two-pane navigation
 python3 tests/test30.py # disposable AOSP 35 at 1080x2400, 320 dpi; clears settings, resets registrations, requires current test player
 python3 tests/test31.py # disposable AOSP 35 with test player; clears settings, resets handlers and display overrides, checks preset and panel bounds
+python3 tests/test32.py # disposable AOSP 35 with test player at 1080x2400, 320 dpi; clears settings, checks search, customization, favorites, suggestions and web filtering
+python3 tests/favorite_drag.py # same disposable setup; checks a real drag gesture and persistence without changing the main sort mode
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

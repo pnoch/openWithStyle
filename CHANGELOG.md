@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test32
+
+- Search setting names and jump to the relevant page. Adjust the selector from Options while choosing an app.
+- Reorder favorites independently of the main sort. Save favorite order in settings backups.
+- Add opt-in suggested apps based on local site and content-type usage. Disable suggestions to clear the site history for that type.
+- Add **Focus web links** to reduce unused choices and **Show all once** to reveal other eligible apps. Keep hidden apps and allowlist rules in force.
+
 ## 2.0.0-test31
 
 - Add **Apply EMUI preset** and warn when EMUI compatibility and HTML pages overlap. The preset enables general and plain web links and disables the extra HTML registration.
