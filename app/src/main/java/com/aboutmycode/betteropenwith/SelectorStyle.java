@@ -12,6 +12,10 @@ final class SelectorStyle {
     private final Surface c;
     final boolean compact, slim, clear, iconsOnly;
     final int gap, iconSize, height, stripHeight;
+    final int radius, panelColor;
+    final float dim;
+    private final boolean iconGrid;
+    private final int lines, labelDelta;
 
     SelectorStyle(Surface c, Choices choices, boolean editing) {
         this.c = c;
@@ -19,6 +23,14 @@ final class SelectorStyle {
         slim = choices.flag("slim") && !editing;
         clear = choices.flag("clearTiles") && !editing;
         iconsOnly = choices.flag("iconFavorites");
+        iconGrid = !editing && choices.flag("iconGrid");
+        radius = new int[] {c.harmonyStyle ? 32 : 26, 0, 16, 24, 32}[choices.setting("radius")];
+        int alpha = new int[] {255, 242, 217}[choices.setting("opacity")];
+        panelColor = (c.paper & 0xffffff) | (alpha << 24);
+        dim = new float[] {c.dark ? .55f : .42f, 0, .25f, .45f, .65f}[choices.setting("dimming")];
+        labelDelta = (choices.setting("labelSize") - 1) * 2;
+        int requested = choices.setting("labelLines");
+        lines = requested == 0 ? compact ? 1 : 2 : requested;
         gap = c.dp(2 + 4 * choices.setting("spacing"));
         iconSize = c.dp((compact ? 26 : 32) + choices.setting("size") * 8);
         float scale = c.getResources().getDisplayMetrics().scaledDensity;
@@ -29,11 +41,19 @@ final class SelectorStyle {
                                 + c.dp(compact ? 11 : 15)
                                 + Math.round((compact ? 17 : 32) * scale)
                         : Math.max(c.dp(compact ? 48 : 56), iconSize + c.dp(10));
+        if (choices.grid() && iconGrid) base = iconSize + c.dp(16);
+        else if (requested != 0 || labelDelta != 0) {
+            int textHeight = Math.round(((choices.grid() ? 16 : 21) + labelDelta) * lines * scale);
+            base =
+                    choices.grid()
+                            ? iconSize + c.dp(16) + textHeight
+                            : Math.max(iconSize + c.dp(10), textHeight + c.dp(12));
+        }
         height = Math.max(c.dp(48), base + c.dp(extra < 0 ? -6 : extra * 12));
         stripHeight =
                 iconsOnly
                         ? Math.max(c.dp(48), iconSize + c.dp(8))
-                        : c.dp(14) + iconSize + Math.round(18 * scale);
+                        : c.dp(14) + iconSize + Math.round((18 + labelDelta) * scale);
     }
 
     void control(TextView button) {
@@ -62,18 +82,18 @@ final class SelectorStyle {
         if (system) icon.setPadding(c.dp(4), c.dp(4), c.dp(4), c.dp(4));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(icon, iconSize, iconSize);
-        if (pinned && iconsOnly) return row;
+        if (pinned ? iconsOnly : grid && iconGrid) return row;
         TextView name =
                 c.text(
                         (checked ? "✓ " : favorite ? "★ " : "") + label,
-                        grid ? 12 : 16,
+                        (grid ? 12 : 16) + labelDelta,
                         system ? Color.WHITE : checked ? c.paper : c.ink,
                         system);
-        int lines = compact || pinned ? 1 : 2;
-        name.setMaxLines(lines);
+        int limit = pinned ? 1 : lines;
+        name.setMaxLines(limit);
         name.setEllipsize(TextUtils.TruncateAt.END);
         if (grid) {
-            name.setLines(lines);
+            name.setLines(limit);
             name.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             name.setPadding(0, c.dp(compact ? 2 : 4), 0, 0);
         } else name.setPadding(c.dp(8), 0, c.dp(4), 0);
@@ -83,7 +103,7 @@ final class SelectorStyle {
 
     View sample(Choices choices) {
         LinearLayout sample = c.box(false, 6);
-        sample.setBackgroundDrawable(c.fill(c.paper, 22));
+        sample.setBackgroundDrawable(c.fill(panelColor, radius));
         LinearLayout header = c.box(true, 0);
         c.grow(header, c.text("Sample preview", slim ? 16 : 20, c.ink, true));
         TextView hint = c.text(choices.grid() ? "Grid" : "List", 14, c.accent, true);
@@ -151,6 +171,12 @@ final class SelectorStyle {
             }
         }
         sample.addView(cells);
-        return sample;
+        LinearLayout backdrop = c.box(false, 4);
+        backdrop.setBackgroundColor(Color.rgb(110, 160, 195));
+        LinearLayout shade = c.box(false, 4);
+        shade.setBackgroundColor(Color.argb(Math.round(255 * dim), 0, 0, 0));
+        shade.addView(sample);
+        backdrop.addView(shade);
+        return backdrop;
     }
 }

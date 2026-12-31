@@ -29,6 +29,7 @@ public class FileHandlerActivity extends Surface {
     private final Set<String> selected = new HashSet<>();
     private boolean editing, bypass, compact;
     private SelectorStyle style;
+    private CustomIcons icons;
     private QuickAccess quick;
     private boolean quickInOptions;
     private boolean ignoreSite;
@@ -41,6 +42,13 @@ public class FileHandlerActivity extends Surface {
     protected void onCreate(Bundle state) {
         theme(true);
         super.onCreate(state);
+        icons =
+                new CustomIcons(
+                        this,
+                        state,
+                        () -> {
+                            if (item != null && resumed) render();
+                        });
         bypass = state != null && state.getBoolean("bypass");
         ignoreSite = state != null && state.getBoolean("ignoreSite");
         if (state != null) {
@@ -316,7 +324,7 @@ public class FileHandlerActivity extends Surface {
         int inset = compact ? 8 : 12;
         LinearLayout sheet = box(false, inset);
         sheet.setId(R.id.selector_sheet);
-        sheet.setBackgroundDrawable(fill(paper, harmonyStyle ? 32 : 26));
+        sheet.setBackgroundDrawable(fill(style.panelColor, style.radius));
         if (Build.VERSION.SDK_INT >= 21) sheet.setElevation(dp(8));
         LinearLayout header = box(true, 0);
         LinearLayout titles = box(false, 0);
@@ -643,7 +651,7 @@ public class FileHandlerActivity extends Surface {
                                 ? Gravity.CENTER_VERTICAL
                                 : position == 2 ? Gravity.TOP : Gravity.BOTTOM);
         lp.y = position == 1 ? 0 : dp(12);
-        lp.dimAmount = dark ? 0.55f : 0.42f;
+        lp.dimAmount = style.dim;
         window.setAttributes(lp);
         if (!suspended) {
             sheet.setTranslationY(dp(14));
@@ -773,7 +781,7 @@ public class FileHandlerActivity extends Surface {
                         label,
                         system
                                 ? harmony.button.getCompoundDrawables()[0]
-                                : icon(pkg, style.iconSize),
+                                : icon(pkg, style.iconSize, icons.get(choices.prefix + pkg)),
                         grid,
                         pinnedRow,
                         fav,
@@ -784,7 +792,14 @@ public class FileHandlerActivity extends Surface {
     }
 
     @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        icons.result(request, result, data);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle state) {
+        icons.save(state);
         rememberScroll();
         state.putBoolean("bypass", bypass);
         state.putBoolean("ignoreSite", ignoreSite);
@@ -890,6 +905,7 @@ public class FileHandlerActivity extends Surface {
         if (index + 1 < visible.size()) actions.add("Move later");
         if (entry == null) {
             actions.add("Rename app");
+            actions.add("Custom icon");
             if (resolver.webLink()) actions.add("Opening mode");
             actions.add("Remember for " + item.group);
             actions.add("Create rule");
@@ -897,6 +913,7 @@ public class FileHandlerActivity extends Surface {
         new AlertDialog.Builder(this)
                 .setTitle(
                         displayLabels.containsKey(pkg)
+                                        || icons.get(choices.prefix + pkg) != null
                                         || choices.prefs.contains(choices.prefix + "name:" + pkg)
                                 ? label(pkg) + "\n" + (entry == null ? pkg : entry.title)
                                 : label(pkg))
@@ -914,6 +931,8 @@ public class FileHandlerActivity extends Surface {
                                         .apply();
                             } else if (actions.get(i).equals("Quick access")) quick.configure(pkg);
                             else if (actions.get(i).equals("Rename app")) rename(pkg);
+                            else if (actions.get(i).equals("Custom icon"))
+                                icons.choose(choices.prefix + pkg, pkg);
                             else if (actions.get(i).equals("Opening mode"))
                                 new AlertDialog.Builder(this)
                                         .setTitle(label(pkg) + " · " + item.group + " links")

@@ -7,8 +7,13 @@ def shell(*args):
     return subprocess.check_output(['adb','shell',*args],text=True)
 
 def screen():
-    shell('uiautomator','dump','/sdcard/selector-test.xml')
-    return ET.fromstring(shell('cat','/sdcard/selector-test.xml'))
+    # During activity transitions a null root leaves the previous XML on disk.
+    path = '/sdcard/selector-test.xml'
+    for _ in range(3):
+        shell('rm','-f',path)
+        if 'dumped to' in shell('uiautomator','dump',path):
+            return ET.fromstring(shell('cat',path))
+    raise AssertionError('No current UI hierarchy available')
 
 def tap(label,hold=False):
     tree = screen()

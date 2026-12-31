@@ -44,6 +44,7 @@ public class HandlerListActivity extends Surface {
         else if (state != null && state.getInt("page") == 4) stylePage();
         else if (state != null && state.getInt("page") == 5) quickAccess();
         else if (state != null && state.getInt("page") == 6) panelSettings();
+        else if (state != null && state.getInt("page") == 7) panelAppearance();
         else home();
     }
 
@@ -59,6 +60,7 @@ public class HandlerListActivity extends Surface {
     public void onBackPressed() {
         if (this instanceof QuickRuleActivity) finish();
         else if (page == 2) rules();
+        else if (page == 7) stylePage();
         else if (page == 4 || page == 6) appearance();
         else if (page == 1 || page == 3 || page == 5) home();
         else super.onBackPressed();
@@ -124,7 +126,10 @@ public class HandlerListActivity extends Surface {
     }
 
     private void nav(LinearLayout menu, String label, int destination, Runnable open) {
-        boolean active = page == destination || (page == 6 && destination == 3);
+        boolean active =
+                page == destination
+                        || (page == 6 && destination == 3)
+                        || (page == 7 && destination == 4);
         TextView item = text(label, 16, active ? accent : ink, active);
         item.setMinHeight(dp(48));
         item.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -168,6 +173,7 @@ public class HandlerListActivity extends Surface {
                             d.dismiss();
                             if (key.equals("theme")) recreate();
                             else if (page == 6) panelSettings();
+                            else if (page == 7) panelAppearance();
                             else if (page == 4) stylePage();
                             else if (page == 3) appearance();
                             else home();
@@ -228,10 +234,48 @@ public class HandlerListActivity extends Surface {
                         + " details.");
     }
 
+    private void panelAppearance() {
+        screen(7, "Panel and labels · " + group);
+        body.addView(new SelectorStyle(this, choices, false).sample(choices));
+        hint(currentLayout() + " · Sample background shows the dimming effect.");
+        setting("Corner radius", "radius", Choices.RADII);
+        setting("Panel opacity", "opacity", Choices.OPACITY);
+        setting("Background dimming", "dimming", Choices.DIMMING);
+        layoutToggle("Icon-only grid", "iconGrid");
+        setting("Label size", "labelSize", Choices.SIZES);
+        setting("Maximum lines", "labelLines", Choices.LINES);
+        spaced(
+                body,
+                button(
+                        "Reset appearance",
+                        v ->
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Reset panel and labels?")
+                                        .setMessage(
+                                                "Reset these six controls for "
+                                                        + group
+                                                        + " · "
+                                                        + currentLayout()
+                                                        + ". Your theme, icons and other settings"
+                                                        + " stay unchanged.")
+                                        .setNegativeButton("Cancel", null)
+                                        .setPositiveButton(
+                                                "Reset",
+                                                (d, i) -> {
+                                                    choices.resetAppearance();
+                                                    panelAppearance();
+                                                })
+                                        .show()));
+        hint(
+                "Hold an Android app in the selector to change its icon. Edit apps shows grid"
+                    + " labels even in icon-only mode.");
+    }
+
     private void stylePage() {
         screen(4, "Style · " + group);
         body.addView(new SelectorStyle(this, choices, false).sample(choices));
         if (sidebar != null) themeRow();
+        row("Panel and labels", currentLayout(), this::panelAppearance);
         String color = choices.prefs.getString("accent", "");
         row("Accent color", color.isEmpty() ? "Theme default" : "#" + color, this::accentPicker);
         setting("Tile height", "tileHeight", new String[] {"Short", "Standard", "Tall"});
@@ -304,7 +348,8 @@ public class HandlerListActivity extends Surface {
                     if (key.equals("favoritesRow")
                             && !choices.flag(key)
                             && choices.flag("iconFavorites")) choices.toggle("iconFavorites");
-                    if (page == 4) stylePage();
+                    if (page == 7) panelAppearance();
+                    else if (page == 4) stylePage();
                     else appearance();
                 });
     }
@@ -340,6 +385,17 @@ public class HandlerListActivity extends Surface {
 
     private void searchSettings() {
         SettingsSearch search = new SettingsSearch(this);
+        search.add(
+                this::panelAppearance,
+                "Panel and labels",
+                "Corner radius",
+                "Panel opacity",
+                "Background dimming",
+                "Icon-only grid",
+                "Label size",
+                "Maximum lines",
+                "Reset appearance",
+                "Custom icon");
         search.add(
                 this::home,
                 "Content type",

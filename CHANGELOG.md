@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test33
+
+- Add fixed HarmonyOS light and dark palettes alongside the system-following option.
+- Preview and reset panel corners, opacity, dimming, icon-only grid, label size and line limits for the active layout. Include these settings in backups.
+- Customize Android selector icons by content type with built-in symbols or private image thumbnails. No new permissions.
+- Prevent emulator tests from reading stale screen data during activity changes.
+
 ## 2.0.0-test32
 
 - Search setting names and jump to the relevant page. Adjust the selector from Options while choosing an app.

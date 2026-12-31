@@ -34,6 +34,7 @@ abstract class Surface extends Activity {
     boolean prefersDark() {
         int mode = getSharedPreferences("selector", 0).getInt("theme", 0);
         return mode == 2
+                || mode == 6
                 || mode == 3
                 || (mode == 0 || mode == 4)
                         && (getResources().getConfiguration().uiMode
@@ -45,7 +46,7 @@ abstract class Surface extends Activity {
         dark = prefersDark();
         themeMode = getSharedPreferences("selector", 0).getInt("theme", 0);
         customAccent = getSharedPreferences("selector", 0).getString("accent", "");
-        harmonyStyle = themeMode == 4;
+        harmonyStyle = themeMode >= 4;
         if (Build.VERSION.SDK_INT >= 21) {
             if (dialog)
                 setTheme(
@@ -234,13 +235,17 @@ abstract class Surface extends Activity {
     }
 
     Drawable icon(String pkg, int size) {
-        Drawable source;
+        return icon(pkg, size, null);
+    }
+
+    Drawable icon(String pkg, int size, Drawable source) {
         HuaweiEntry entry = HuaweiEntry.find(pkg);
         try {
-            source =
-                    entry == null
-                            ? getPackageManager().getApplicationIcon(pkg)
-                            : getResources().getDrawable(entry.icon(this));
+            if (source == null)
+                source =
+                        entry == null
+                                ? getPackageManager().getApplicationIcon(pkg)
+                                : getResources().getDrawable(entry.icon(this));
         } catch (PackageManager.NameNotFoundException missing) {
             source = getPackageManager().getDefaultActivityIcon();
         }

@@ -34,7 +34,7 @@ final class Backup {
             } else if (key.startsWith("group:")) {
                 require(Choices.validGroup(key.substring(6)) && value instanceof String);
                 packages((String) value, false);
-            } else if (key.equals("theme")) range(value, 4);
+            } else if (key.equals("theme")) range(value, Choices.THEMES.length - 1);
             else if (key.equals("accent"))
                 require(value instanceof String && ((String) value).matches("[0-9a-fA-F]{6}"));
             else if (key.equals("grid") || key.equals("preview")) require(value instanceof Boolean);
@@ -49,7 +49,7 @@ final class Backup {
                     require(Choices.layoutField(field));
                 }
                 if (field.matches(
-                                "separateWide|grid|compact|favoritesRow|recentRow|expandable|iconFavorites|clearTiles|slim")
+                                "separateWide|grid|compact|favoritesRow|recentRow|expandable|iconFavorites|clearTiles|slim|iconGrid")
                         || key.equals("Links/focusWeb")
                         || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
@@ -79,7 +79,11 @@ final class Backup {
                 else if (field.equals("delay")) range(value, 30);
                 else if (field.equals("columns")) range(value, 9);
                 else if (field.equals("width")) range(value, Choices.WIDTHS.length - 1);
-                else if (field.matches("position|height|size|preview|spacing|tileHeight"))
+                else if (field.equals("radius")) range(value, Choices.RADII.length - 1);
+                else if (field.equals("dimming")) range(value, Choices.DIMMING.length - 1);
+                else if (field.equals("labelLines")) range(value, Choices.LINES.length - 1);
+                else if (field.matches(
+                        "position|height|size|preview|spacing|tileHeight|labelSize|opacity"))
                     range(value, 2);
                 else if (field.matches("name:[a-zA-Z0-9_.]+"))
                     require(value instanceof String && Choices.validName((String) value));

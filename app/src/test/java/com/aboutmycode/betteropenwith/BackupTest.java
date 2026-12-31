@@ -11,7 +11,13 @@ public class BackupTest {
     @Test
     public void settingsRoundTripWithNumericTypes() throws Exception {
         Map<String, Object> input = new HashMap<>();
-        input.put("theme", 4);
+        input.put("theme", 6);
+        input.put("Video/wide:iconGrid", true);
+        input.put("Video/wide:radius", 4);
+        input.put("Video/opacity", 2);
+        input.put("Video/dimming", 4);
+        input.put("Video/labelSize", 2);
+        input.put("Video/labelLines", 3);
         input.put("accent", "33aaff");
         input.put("Video/name:example.app", "Stream");
         input.put("Video/spacing", 2);
@@ -51,7 +57,13 @@ public class BackupTest {
     public void invalidSettingsNeverReachPreferences() {
         for (String entry :
                 new String[] {
-                    "\"theme\":5",
+                    "\"theme\":7",
+                    "\"Video/wide:iconGrid\":1",
+                    "\"Video/radius\":5",
+                    "\"Video/opacity\":3",
+                    "\"Video/wide:dimming\":5",
+                    "\"Video/labelSize\":3",
+                    "\"Video/labelLines\":4",
                     "\"shortcut:browser\":\"a,b\"",
                     "\"shortcut:other\":\"a\"",
                     "\"group:\":\"a\"",

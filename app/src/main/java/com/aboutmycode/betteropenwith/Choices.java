@@ -29,12 +29,44 @@ final class Choices {
                     "expandable",
                     "iconFavorites",
                     "clearTiles",
-                    "slim");
+                    "slim",
+                    "iconGrid");
     private static final List<String> DIMENSIONS =
             Arrays.asList(
-                    "columns", "height", "size", "spacing", "tileHeight", "width", "position");
+                    "columns",
+                    "height",
+                    "size",
+                    "spacing",
+                    "tileHeight",
+                    "width",
+                    "position",
+                    "labelSize",
+                    "labelLines",
+                    "radius",
+                    "opacity",
+                    "dimming");
     static final String[] PREVIEWS = {"Off", "Filename only", "Host and path"};
-    static final String[] THEMES = {"System", "Light", "Dark", "AMOLED black", "HarmonyOS style"};
+    static final String[] THEMES = {
+        "System",
+        "Light",
+        "Dark",
+        "AMOLED black",
+        "HarmonyOS style",
+        "HarmonyOS light",
+        "HarmonyOS dark"
+    };
+    static final String[] RADII = {"Automatic", "Square", "16 dp", "24 dp", "32 dp"};
+    static final String[] OPACITY = {"100%", "95%", "85%"};
+    static final String[] DIMMING = {"Automatic", "Off", "25%", "45%", "65%"};
+    static final String[] LINES = {"Automatic", "1", "2", "3"};
+    private static final List<String> APPEARANCE =
+            Arrays.asList("radius", "opacity", "dimming", "labelLines", "labelSize", "iconGrid");
+
+    void resetAppearance() {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String key : APPEARANCE) edit.remove(layoutKey(key));
+        edit.apply();
+    }
 
     static boolean validName(String name) {
         return !name.trim().isEmpty()
@@ -122,6 +154,7 @@ final class Choices {
     int setting(String name) {
         int fallback =
                 name.equals("columns") || name.equals("width") || name.equals("position") ? 0 : 1;
+        if (APPEARANCE.contains(name) && !name.equals("labelSize")) fallback = 0;
         if (name.equals("preview")) fallback = prefs.getBoolean("preview", false) ? 1 : 0;
         return prefs.getInt(layoutKey(name), fallback);
     }

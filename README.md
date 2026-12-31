@@ -2,6 +2,16 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test33: panel, labels and custom icons
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test33/OpenWithStyle-2.0.0-test33-streaming.apk) over test32 for Huawei Preview downloads, or choose the [zero-permission APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test33/OpenWithStyle-2.0.0-test33.apk). [Complete source and SHA-256 checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test33).
+
+Choose **Theme → HarmonyOS light** or **HarmonyOS dark** for a fixed palette. The existing **HarmonyOS style** follows system night mode. Theme and accent apply to all content types.
+
+Choose a content type and search settings for **Panel and labels**, or open it under **Selector style**. The preview uses a colored background to illustrate transparency and dimming. Adjust corner radius, panel opacity (100%, 95% or 85%), background dimming, icon-only grid, label size and maximum lines. These controls follow the active phone or wide layout. **Reset appearance** resets just those six controls. Default sizing, opacity and colors are unchanged on upgrade. Icon-only grid keeps accessibility names. Edit mode shows labels, and pinned rows keep their own icon-only switch.
+
+Hold an Android app in the selector and choose **Custom icon**. Choose a symbol or select an image through Android's picker (up to 4 MiB and 4096 pixels per side). The selector keeps a private thumbnail up to 128 pixels per side for this package and content type, shared between screen sizes. It discards the source URI and does not change the launcher icon. Choose **Original icon** to remove the override. Custom icons stay outside settings backups. The new appearance settings are included, so older builds may reject a new backup.
+
 ## Test32: customize the selector and find settings
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test32/OpenWithStyle-2.0.0-test32-streaming.apk) over test31 to keep Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test32/OpenWithStyle-2.0.0-test32.apk) for zero permissions. [Complete source and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test32).
@@ -369,6 +379,8 @@ python3 tests/test30.py # disposable AOSP 35 at 1080x2400, 320 dpi; clears setti
 python3 tests/test31.py # disposable AOSP 35 with test player; clears settings, resets handlers and display overrides, checks preset and panel bounds
 python3 tests/test32.py # disposable AOSP 35 with test player at 1080x2400, 320 dpi; clears settings, checks search, customization, favorites, suggestions and web filtering
 python3 tests/favorite_drag.py # same disposable setup; checks a real drag gesture and persistence without changing the main sort mode
+python3 tests/test33.py # same disposable setup; clears settings and checks themes, panel, labels, reset and signed URL delivery
+python3 tests/icon_picker.py # same setup with Pillow and DocumentsUI; creates and removes Download/ows33-icon-test.png and verifies rendered pixels
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
