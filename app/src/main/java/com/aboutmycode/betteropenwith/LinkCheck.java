@@ -11,7 +11,8 @@ import java.util.List;
 
 /** The package manager owns registration state. Only a requested receipt is saved locally. */
 final class LinkCheck {
-    private static final int OPTIONAL_START = 5;
+    private static final int GENERAL = 0, EMUI = 5, HTML = 6;
+    private static final int OPTIONAL_START = EMUI;
     private static final String[] NAMES = {
         "General web links",
         "Video extensions",
@@ -101,6 +102,22 @@ final class LinkCheck {
 
     void controls(LinearLayout body) {
         owner.spaced(body, owner.button("Link handlers", v -> settings()));
+        try {
+            if (enabled(EMUI) && enabled(HTML)) {
+                body.addView(
+                        owner.text(
+                                "EMUI compatibility and HTML pages can show duplicate entries for"
+                                    + " the same page. Use the EMUI preset under Link handlers →"
+                                    + " EMUI and LAN to keep one of these handlers.",
+                                15,
+                                owner.accent,
+                                true));
+            }
+        } catch (RuntimeException unavailable) {
+            body.addView(
+                    owner.text(
+                            "Could not check for overlapping handlers.", 14, owner.muted, false));
+        }
         SharedPreferences prefs = receipt(owner);
         boolean hasCheck = prefs.contains("until") || prefs.contains("result");
         String message =
@@ -162,7 +179,7 @@ final class LinkCheck {
         body.addView(
                 owner.text(
                         "Video links only disables general, EMUI and HTML handlers and enables both"
-                            + " video entries. Download and GitHub switches stay unchanged.",
+                                + " video entries. Download and GitHub switches stay unchanged.",
                         14,
                         owner.ink,
                         false));
@@ -202,13 +219,28 @@ final class LinkCheck {
                         .create();
         body.addView(
                 owner.text(
-                        "Experimental. EMUI compatibility adds a plain HTTP/HTTPS entry for all"
-                            + " sites, including pages without extensions. HTML pages adds a"
-                            + " separate entry for .html and .htm paths. Android may show duplicate"
-                            + " choices or filter these entries.",
+                        "The EMUI preset turns on General web links and EMUI compatibility for all"
+                            + " HTTP/HTTPS sites. It turns off HTML pages to avoid a second entry"
+                            + " for .html and .htm links. Other settings stay unchanged.",
                         14,
                         owner.ink,
                         false));
+        owner.spaced(
+                body,
+                owner.button(
+                        "Apply EMUI preset",
+                        v -> {
+                            dialog.dismiss();
+                            try {
+                                setEnabled(EMUI, true);
+                                setEnabled(GENERAL, true);
+                                setEnabled(HTML, false);
+                                owner.notice("EMUI preset applied");
+                            } catch (RuntimeException denied) {
+                                owner.notice("Some changes failed. Reopen Link handlers to check.");
+                            }
+                            refresh.run();
+                        }));
         try {
             for (int i = OPTIONAL_START; i < NAMES.length; i++) toggle(body, dialog, i);
         } catch (RuntimeException unavailable) {
@@ -247,7 +279,7 @@ final class LinkCheck {
         StringBuilder report =
                 new StringBuilder(
                         "Synthetic web requests. No page opened. Android and the sending app may"
-                            + " filter the chooser differently.\n");
+                                + " filter the chooser differently.\n");
         for (String path : new String[] {"play.html#full", "watch"}) {
             String name = path.equals("watch") ? "Extensionless" : "HTML page";
             Intent plain =
@@ -266,6 +298,19 @@ final class LinkCheck {
         showReport("Web page", report.toString());
     }
 
+    private void setEnabled(int index, boolean wanted) {
+        if (enabled(index) == wanted) return;
+        int state = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
+        if (wanted != (index < OPTIONAL_START)) {
+            state =
+                    wanted
+                            ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                            : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+        }
+        pm.setComponentEnabledSetting(component(index), state, PackageManager.DONT_KILL_APP);
+        if (enabled(index) != wanted) throw new IllegalStateException();
+    }
+
     private void change(AlertDialog dialog, int index, boolean on) {
         dialog.dismiss();
         try {
@@ -275,16 +320,7 @@ final class LinkCheck {
                 if (index < 0 && !on && i > 2 && i < OPTIONAL_START) continue;
                 boolean byDefault = i < OPTIONAL_START;
                 boolean wanted = index >= 0 ? on : byDefault && (on || i != 0);
-                if (enabled(i) == wanted) continue;
-                pm.setComponentEnabledSetting(
-                        component(i),
-                        wanted == byDefault
-                                ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-                                : wanted
-                                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        PackageManager.DONT_KILL_APP);
-                if (enabled(i) != wanted) throw new IllegalStateException();
+                setEnabled(i, wanted);
             }
             if (index < 0 && on) lanPrefs(owner).edit().remove("ask").apply();
         } catch (RuntimeException denied) {

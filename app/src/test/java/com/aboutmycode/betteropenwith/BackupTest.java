@@ -15,6 +15,12 @@ public class BackupTest {
         input.put("accent", "33aaff");
         input.put("Video/name:example.app", "Stream");
         input.put("Video/spacing", 2);
+        input.put("Video/separateWide", true);
+        input.put("Video/wide:spacing", 0);
+        input.put("Video/wide:grid", false);
+        input.put("Video/wide:columns", 9);
+        input.put("Video/wide:width", 3);
+        input.put("Video/position", 2);
         input.put("Video/tileHeight", 0);
         input.put("Video/clearTiles", true);
         input.put("Video/iconFavorites", true);
@@ -54,6 +60,11 @@ public class BackupTest {
                     "\"accent\":\"BAD\"",
                     "\"Video/name:example.app\":42",
                     "\"Video/spacing\":3",
+                    "\"Video/wide:width\":4",
+                    "\"Video/wide:position\":3",
+                    "\"Video/wide:target\":\"example.app\"",
+                    "\"Video/wide:preview\":2",
+                    "\"Video/separateWide\":1",
                     "\"Video/tileHeight\":-1",
                     "\"Video/slim\":1",
                     "\"Video/grid\":1",

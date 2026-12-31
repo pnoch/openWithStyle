@@ -15,6 +15,16 @@ public class AdaptiveLayoutTest {
     }
 
     @Test
+    public void customWidthsRespectWindowAndControlMinimum() {
+        assertEquals(819, AdaptiveLayout.panelWidthDp(1024, 1));
+        assertEquals(922, AdaptiveLayout.panelWidthDp(1024, 2));
+        assertEquals(1024, AdaptiveLayout.panelWidthDp(1024, 3));
+        assertEquals(360, AdaptiveLayout.panelWidthDp(400, 1));
+        assertEquals(320, AdaptiveLayout.panelWidthDp(320, 1));
+        assertEquals(963, AdaptiveLayout.panelWidthDp(1024, 0));
+    }
+
+    @Test
     public void settingsKeepRoomForDetailsAcrossFoldSizes() {
         assertEquals(0, AdaptiveLayout.settingsSidebarDp(599));
         assertEquals(192, AdaptiveLayout.settingsSidebarDp(600));

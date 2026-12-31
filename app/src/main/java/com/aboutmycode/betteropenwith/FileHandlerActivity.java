@@ -285,7 +285,10 @@ public class FileHandlerActivity extends Surface {
         style = new SelectorStyle(this, choices, editing);
         compact = style.compact;
         int windowWidth = windowWidthDp();
-        int width = Math.min(dp(AdaptiveLayout.panelWidthDp(windowWidth)), dp(windowWidth));
+        int width =
+                Math.min(
+                        dp(AdaptiveLayout.panelWidthDp(windowWidth, choices.setting("width"))),
+                        dp(windowWidth));
         int inset = compact ? 8 : 12;
         LinearLayout sheet = box(false, inset);
         sheet.setId(R.id.selector_sheet);
@@ -593,7 +596,13 @@ public class FileHandlerActivity extends Surface {
         Window window = getWindow();
         window.setLayout(width, -2);
         WindowManager.LayoutParams lp = window.getAttributes();
-        lp.y = dp(12);
+        int position = choices.setting("position");
+        lp.gravity =
+                Gravity.CENTER_HORIZONTAL
+                        | (position == 1
+                                ? Gravity.CENTER_VERTICAL
+                                : position == 2 ? Gravity.TOP : Gravity.BOTTOM);
+        lp.y = position == 1 ? 0 : dp(12);
         lp.dimAmount = dark ? 0.55f : 0.42f;
         window.setAttributes(lp);
         if (!suspended) {

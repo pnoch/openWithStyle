@@ -11,7 +11,15 @@ final class AdaptiveLayout {
     private AdaptiveLayout() {}
 
     static int panelWidthDp(int windowWidthDp) {
+        return panelWidthDp(windowWidthDp, 0);
+    }
+
+    static int panelWidthDp(int windowWidthDp, int choice) {
         if (windowWidthDp <= 0) return 320;
+        if (choice >= 1 && choice <= 3) {
+            int requested = Math.round(windowWidthDp * (70 + choice * 10) / 100f);
+            return Math.min(windowWidthDp, Math.max(360, requested));
+        }
         if (windowWidthDp >= WIDE_DP) return Math.max(1, Math.round(windowWidthDp * 0.94f));
         return Math.max(1, Math.min(windowWidthDp - 20, PHONE_PANEL_MAX_DP));
     }

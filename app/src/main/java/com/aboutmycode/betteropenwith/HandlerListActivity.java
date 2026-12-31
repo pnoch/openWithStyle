@@ -43,6 +43,7 @@ public class HandlerListActivity extends Surface {
         else if (state != null && state.getInt("page") == 3) appearance();
         else if (state != null && state.getInt("page") == 4) stylePage();
         else if (state != null && state.getInt("page") == 5) quickAccess();
+        else if (state != null && state.getInt("page") == 6) panelSettings();
         else home();
     }
 
@@ -58,7 +59,7 @@ public class HandlerListActivity extends Surface {
     public void onBackPressed() {
         if (this instanceof QuickRuleActivity) finish();
         else if (page == 2) rules();
-        else if (page == 4) appearance();
+        else if (page == 4 || page == 6) appearance();
         else if (page == 1 || page == 3 || page == 5) home();
         else super.onBackPressed();
     }
@@ -122,7 +123,7 @@ public class HandlerListActivity extends Surface {
     }
 
     private void nav(LinearLayout menu, String label, int destination, Runnable open) {
-        boolean active = page == destination;
+        boolean active = page == destination || (page == 6 && destination == 3);
         TextView item = text(label, 16, active ? accent : ink, active);
         item.setMinHeight(dp(48));
         item.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -164,6 +165,7 @@ public class HandlerListActivity extends Surface {
                             choices.prefs.edit().putInt(key, n).apply();
                             d.dismiss();
                             if (key.equals("theme")) recreate();
+                            else if (page == 6) panelSettings();
                             else if (page == 4) stylePage();
                             else if (page == 3) appearance();
                             else home();
@@ -171,12 +173,38 @@ public class HandlerListActivity extends Surface {
                 .show();
     }
 
+    private String currentLayout() {
+        if (!choices.separateWide()) return "Shared layout";
+        return choices.wideWindow ? "Wide layout" : "Phone layout";
+    }
+
+    private void panelSettings() {
+        screen(6, "Panel · " + group);
+        spaced(body, text(currentLayout(), 18, accent, true));
+        row(
+                "Separate wide layout",
+                choices.separateWide() ? "On" : "Off",
+                () -> {
+                    choices.setSeparateWide(!choices.separateWide());
+                    choices = new Choices(this, group);
+                    panelSettings();
+                });
+        hint(
+                "At 600 dp or wider, use a separate layout for this type. The first time, it copies"
+                    + " your current layout. Turn it off to share the phone layout again. Your wide"
+                    + " settings are kept.");
+        setting("Panel width", "width", Choices.WIDTHS);
+        setting("Panel position", "position", Choices.POSITIONS);
+        setting("Tile spacing", "spacing", Choices.SPACING);
+        hint(
+                "Automatic adapts to the window. Percentage widths keep at least 360 dp where"
+                    + " possible. Preview privacy, apps and routing stay shared.");
+    }
+
     private void appearance() {
         screen(3, "Layout · " + group);
         if (sidebar != null) body.addView(new SelectorStyle(this, choices, false).sample(choices));
-        hint(
-                "These settings apply only to this content type. Hold an app in the selector to add"
-                        + " a favorite.");
+        row("Panel and screens", currentLayout(), this::panelSettings);
         row(
                 "Layout",
                 choices.grid() ? "Grid" : "List",
@@ -205,7 +233,7 @@ public class HandlerListActivity extends Surface {
         String color = choices.prefs.getString("accent", "");
         row("Accent color", color.isEmpty() ? "Theme default" : "#" + color, this::accentPicker);
         setting("Tile height", "tileHeight", new String[] {"Short", "Standard", "Tall"});
-        setting("Tile spacing", "spacing", new String[] {"Tight", "Standard", "Wide"});
+        setting("Tile spacing", "spacing", Choices.SPACING);
         layoutToggle("Transparent tiles", "clearTiles");
         layoutToggle("Compact controls", "slim");
         layoutToggle("Icon-only favorites", "iconFavorites");
@@ -281,7 +309,7 @@ public class HandlerListActivity extends Surface {
 
     private void setting(String label, String key, String[] labels) {
         int index = choices.setting(key);
-        row(label, labels[index], () -> pick(label, labels, index, choices.prefix + key));
+        row(label, labels[index], () -> pick(label, labels, index, choices.layoutKey(key)));
     }
 
     private void openCopiedLink() {

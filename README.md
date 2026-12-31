@@ -2,6 +2,25 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test31: EMUI preset and separate screen layouts
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test31/OpenWithStyle-2.0.0-test31-streaming.apk) over test30 to keep Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test31/OpenWithStyle-2.0.0-test31.apk) for zero permissions. [Source archive and SHA-256 checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test31).
+
+### One entry for EMUI web links
+
+Open **Web links → Link handlers → EMUI and LAN → Apply EMUI preset**. This turns on General web links and EMUI compatibility and turns off HTML pages. It leaves video, downloads, GitHub and the LAN prompt alone. The preset applies only when tapped. If both optional web handlers are on, Web links warns that a page can match both.
+
+On the reported EMUI device, the same combination in test30 produced a single Open With Style entry for a local HTML page and opened the selector with 15 apps. Other senders, devices and link types may show different choices. The preset does not request the default browser role. The registrations remain device settings outside the JSON backup.
+
+### Customize the selector
+
+1. Pick **Content type** in General. For ordinary web pages, choose **Links**.
+2. Open **App layout** on a wide screen or **Layout and preview** on a phone, then **Panel and screens**.
+3. Choose Automatic, 80%, 90% or 100% width, a bottom, center or top position, and tight, standard or wide tile spacing. Percentage widths keep at least 360 dp when space allows. Automatic retains the previous panel sizing. The default position is bottom.
+4. Turn on **Separate wide layout** to edit the phone and wide layouts independently for this content type. The first time, the app copies the current layout. Fold, unfold or resize, then check the active layout name before changing settings. Android windows at least 600 dp wide use the wide layout, including in landscape and split screen. The app does not read a hinge sensor.
+
+The layout includes grid or list, columns, sizing, spacing, panel placement, compact mode, tile style, expansion and the favorites and recent rows. The apps themselves, ordering, rules, preview privacy, theme and accent stay shared. Turn separation off to use the phone layout everywhere. Turn it back on to reuse your saved wide settings. Both layouts are included in settings backups. Older versions may reject backups containing the new fields.
+
 ## Test30: optional EMUI and HTML link handlers
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test30/OpenWithStyle-2.0.0-test30-streaming.apk) to keep Preview downloads, or the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test30/OpenWithStyle-2.0.0-test30.apk) for zero permissions. Both update test29 in place. [Source and SHA-256 checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test30).
@@ -334,6 +353,7 @@ python3 tests/test21.py --selector # checks hiding, signed forwarding and unsupp
 python3 tests/test27.py # fresh emulator; checks wide panel, capped tiles, Search, edit selection and fold resize
 python3 tests/test29.py # disposable emulator; clears settings and resets display size and density after testing two-pane navigation
 python3 tests/test30.py # disposable AOSP 35 at 1080x2400, 320 dpi; clears settings, resets registrations, requires current test player
+python3 tests/test31.py # disposable AOSP 35 with test player; clears settings, resets handlers and display overrides, checks preset and panel bounds
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

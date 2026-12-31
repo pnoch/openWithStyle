@@ -44,8 +44,12 @@ final class Backup {
                         slash > 0
                                 && Arrays.asList(Routing.TYPES).contains(key.substring(0, slash)));
                 String field = key.substring(slash + 1);
+                if (field.startsWith("wide:")) {
+                    field = field.substring(5);
+                    require(Choices.layoutField(field));
+                }
                 if (field.matches(
-                                "grid|compact|favoritesRow|recentRow|expandable|iconFavorites|clearTiles|slim")
+                                "separateWide|grid|compact|favoritesRow|recentRow|expandable|iconFavorites|clearTiles|slim")
                         || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
                 else if (field.startsWith("site:")) {
@@ -71,7 +75,9 @@ final class Backup {
                     range(value, Resolver.MODES.length - 1);
                 else if (field.equals("delay")) range(value, 30);
                 else if (field.equals("columns")) range(value, 9);
-                else if (field.matches("height|size|preview|spacing|tileHeight")) range(value, 2);
+                else if (field.equals("width")) range(value, Choices.WIDTHS.length - 1);
+                else if (field.matches("position|height|size|preview|spacing|tileHeight"))
+                    range(value, 2);
                 else if (field.matches("name:[a-zA-Z0-9_.]+"))
                     require(value instanceof String && Choices.validName((String) value));
                 else throw new JSONException("Unknown preference");

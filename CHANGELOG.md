@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test31
+
+- Add **Apply EMUI preset** and warn when EMUI compatibility and HTML pages overlap. The preset enables general and plain web links and disables the extra HTML registration.
+- Add selector width and vertical position controls alongside tile spacing in **Panel and screens**. Existing installations keep automatic width and bottom placement.
+- Allow a separate layout per content type for windows at least 600 dp wide. Save both layouts in backups and keep routing and URL visibility shared.
+- Preserve the test30 manifest registrations, permissions and signing certificate.
+
 ## 2.0.0-test30
 
 - Add disabled-by-default HTTP(S) handlers for plain VIEW requests and `.html` or `.htm` pages. The 34 previous filters remain unchanged.

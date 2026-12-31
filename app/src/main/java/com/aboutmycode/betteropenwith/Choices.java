@@ -17,6 +17,22 @@ final class Choices {
     static final String[] SIZES = {"Small", "Medium", "Large"};
     static final String[] COLUMNS = {"Automatic", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
     static final String[] HEIGHTS = {"Compact", "Balanced", "Tall"};
+    static final String[] WIDTHS = {"Automatic", "80%", "90%", "100%"};
+    static final String[] POSITIONS = {"Bottom", "Center", "Top"};
+    static final String[] SPACING = {"Tight", "Standard", "Wide"};
+    private static final List<String> LAYOUT_FLAGS =
+            Arrays.asList(
+                    "grid",
+                    "compact",
+                    "favoritesRow",
+                    "recentRow",
+                    "expandable",
+                    "iconFavorites",
+                    "clearTiles",
+                    "slim");
+    private static final List<String> DIMENSIONS =
+            Arrays.asList(
+                    "columns", "height", "size", "spacing", "tileHeight", "width", "position");
     static final String[] PREVIEWS = {"Off", "Filename only", "Host and path"};
     static final String[] THEMES = {"System", "Light", "Dark", "AMOLED black", "HarmonyOS style"};
 
@@ -29,6 +45,8 @@ final class Choices {
     final SharedPreferences prefs;
     private final SharedPreferences temporary;
     final String prefix;
+    final boolean wideWindow;
+    private final boolean wideLayout;
     final List<String> order = new ArrayList<>();
     final List<JSONObject> rules = new ArrayList<>();
     static final String BROWSER = "shortcut:browser", DOWNLOAD = "shortcut:download";
@@ -37,6 +55,9 @@ final class Choices {
         prefs = context.getSharedPreferences("selector", Context.MODE_PRIVATE);
         temporary = context.getSharedPreferences("temporary", Context.MODE_PRIVATE);
         prefix = group + "/";
+        wideWindow =
+                context.getResources().getConfiguration().screenWidthDp >= AdaptiveLayout.WIDE_DP;
+        wideLayout = wideWindow && separateWide();
         String saved = prefs.getString(prefix + "order", "");
         if (!saved.isEmpty()) order.addAll(Arrays.asList(saved.split(",")));
         try {
@@ -58,18 +79,46 @@ final class Choices {
         return requested == 0 ? fitting : Math.min(requested + 1, fitting);
     }
 
+    static boolean layoutField(String key) {
+        return LAYOUT_FLAGS.contains(key) || DIMENSIONS.contains(key);
+    }
+
+    boolean separateWide() {
+        return prefs.getBoolean(prefix + "separateWide", false);
+    }
+
+    String layoutKey(String name) {
+        return wideLayout && layoutField(name) ? prefix + "wide:" + name : prefix + name;
+    }
+
+    void setSeparateWide(boolean separate) {
+        SharedPreferences.Editor edit = prefs.edit();
+        // Snapshot even implicit defaults so later phone edits cannot change the wide layout.
+        String wide = prefix + "wide:";
+        if (separate) {
+            for (String key : LAYOUT_FLAGS) {
+                if (!prefs.contains(wide + key)) edit.putBoolean(wide + key, flag(key));
+            }
+            for (String key : DIMENSIONS) {
+                if (!prefs.contains(wide + key)) edit.putInt(wide + key, setting(key));
+            }
+        }
+        edit.putBoolean(prefix + "separateWide", separate).apply();
+    }
+
     boolean grid() {
-        return prefs.getBoolean(prefix + "grid", prefs.getBoolean("grid", true));
+        return flag("grid");
     }
 
     void switchLayout() {
-        prefs.edit().putBoolean(prefix + "grid", !grid()).apply();
+        toggle("grid");
     }
 
     int setting(String name) {
-        int fallback = name.equals("columns") ? 0 : 1;
+        int fallback =
+                name.equals("columns") || name.equals("width") || name.equals("position") ? 0 : 1;
         if (name.equals("preview")) fallback = prefs.getBoolean("preview", false) ? 1 : 0;
-        return prefs.getInt(prefix + name, fallback);
+        return prefs.getInt(layoutKey(name), fallback);
     }
 
     List<String> hidden() {
@@ -195,11 +244,12 @@ final class Choices {
     }
 
     boolean flag(String key) {
-        return prefs.getBoolean(prefix + key, false);
+        return prefs.getBoolean(
+                layoutKey(key), key.equals("grid") && prefs.getBoolean("grid", true));
     }
 
     void toggle(String key) {
-        prefs.edit().putBoolean(prefix + key, !flag(key)).apply();
+        prefs.edit().putBoolean(layoutKey(key), !flag(key)).apply();
     }
 
     void restore(boolean all) {
