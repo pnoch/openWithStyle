@@ -21,7 +21,12 @@ def tap(label,hold=False):
         if label in [node.get('text'),node.get('content-desc')]:
             x,y,r,b=map(int,re.findall(r'\d+',node.get('bounds')))
             point=[str((x+r)//2),str((y+b)//2)]
-            shell('input','swipe',*point,*point,'700') if hold else shell('input','tap',*point)
+            if hold:
+                # Let the selector's short entry animation finish before a long press.
+                time.sleep(0.25)
+                shell('input','swipe',*point,*point,'700')
+            else:
+                shell('input','tap',*point)
             return
     raise AssertionError((label,[n.get('text') for n in tree.iter('node') if n.get('text')]))
 

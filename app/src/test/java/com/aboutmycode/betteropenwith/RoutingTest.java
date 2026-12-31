@@ -98,7 +98,41 @@ public class RoutingTest {
     public void temporaryExpiryBoundary() {
         assertTrue(Choices.active(100, 101));
         assertFalse(Choices.active(100, 100));
-        assertFalse(Choices.active(100, 3600101));
+        assertTrue(Choices.active(100, 100 + 4 * 3600000L));
+        assertFalse(Choices.active(100, 101 + 4 * 3600000L));
+        assertEquals(240, Choices.MAX_TEMPORARY_MINUTES);
+    }
+
+    @Test
+    public void rulesMatchLiteralRangesWithoutNameResolution() {
+        Routing lan = new Routing("http://192.168.1.20:8080/a.mp4", null, null, null, 7);
+        assertTrue(lan.matches("", false, "192.168.1.0/24", "", "", ""));
+        assertTrue(lan.matches("", false, "192.168.1.20/32", "", "", ""));
+        assertFalse(lan.matches("", false, "192.168.2.0/24", "", "", ""));
+        assertFalse(lan.matches("", false, "192.168.1.0/33", "", "", ""));
+        assertFalse(lan.matches("", false, "999.168.1.0/24", "", "", ""));
+        Routing v6 = new Routing("https://[fd01::2]:8443/x", null, null, null, 7);
+        assertTrue(v6.matches("", false, "[fd00::]/8", "", "", ""));
+        assertFalse(v6.matches("", false, "[fe80::]/10", "", "", ""));
+        assertFalse(v6.matches("", false, "fd00::/8", "", "", ""));
+        Routing hostname = new Routing("https://example.org/a", null, null, null, 7);
+        assertFalse(hostname.matches("", false, "example.org/24", "", "", ""));
+        assertTrue(Routing.validHostRule("192.168.1.0/24"));
+        assertTrue(Routing.validHostRule("[fd00::]/8"));
+        assertTrue(Routing.validHostRule("example.org:8443"));
+        assertFalse(Routing.validHostRule("192.168.1.0/24:80"));
+        assertFalse(Routing.validHostRule("example.org/24"));
+    }
+
+    @Test
+    public void rangeCoverageHandlesPrefixesAndPorts() {
+        assertTrue(Routing.hostCovers("192.168.0.0/16", "192.168.1.0/24"));
+        assertTrue(Routing.hostCovers("192.168.1.0/24", "192.168.1.20"));
+        assertTrue(Routing.hostCovers("192.168.1.0/24", "192.168.1.20:8080"));
+        assertFalse(Routing.hostCovers("192.168.1.0/24", "192.168.2.0/24"));
+        assertFalse(Routing.hostCovers("192.168.1.0/24", "192.168.1.20/33"));
+        assertTrue(Routing.hostCovers("[fd00::]/8", "[fd01::]/16"));
+        assertFalse(Routing.hostCovers("[fd00::]/8", "fd01::/16"));
     }
 
     final String url = "http://10.0.0.8:8080/a.MP4?k=%2B&k=a+b.jpg#x";

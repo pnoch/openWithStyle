@@ -12,6 +12,7 @@ import java.util.*;
 
 final class Choices {
     static final int SMART = 4;
+    static final int MAX_TEMPORARY_MINUTES = 240;
     static final String[] SORT = {"Name", "Most used", "Recent", "Manual", "Smart"};
     static final String[] ACTION = {"Always ask", "Open automatically", "Show selected apps only"};
     static final String[] SIZES = {"Small", "Medium", "Large"};
@@ -193,11 +194,7 @@ final class Choices {
                                     && earlier.optString("mime").isEmpty())) return false;
         }
         String host = earlier.optString("host"), other = later.optString("host");
-        if (!host.isEmpty()
-                && !host.equalsIgnoreCase(other)
-                && !(other.regionMatches(true, 0, host + ":", 0, host.length() + 1)
-                        && other.substring(host.length() + 1).matches("[0-9]+")
-                        && (!host.contains(":") || host.endsWith("]")))) return false;
+        if (!host.isEmpty() && !Routing.hostCovers(host, other)) return false;
         String ext = earlier.optString("ext"), pattern = earlier.optString("pattern");
         if (!ext.isEmpty() && !ext.equalsIgnoreCase(later.optString("ext"))) return false;
         if (!pattern.isEmpty()
@@ -209,7 +206,8 @@ final class Choices {
                 || mime.endsWith("/*") && type.regionMatches(true, 0, mime, 0, mime.length() - 1);
     }
 
-    JSONObject match(Routing item) {
+    List<JSONObject> matches(Routing item) {
+        List<JSONObject> found = new ArrayList<>();
         for (JSONObject r : rules) {
             int scope = r.optInt("scope");
             if (scope != 0 && scope != item.scope) continue;
@@ -219,21 +217,70 @@ final class Choices {
                     r.optString("host"),
                     r.optString("pattern"),
                     r.optString("ext"),
-                    r.optString("mime"))) return r;
+                    r.optString("mime"))) found.add(r);
         }
-        return null;
+        return found;
+    }
+
+    JSONObject match(Routing item) {
+        List<JSONObject> found = matches(item);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static boolean sameConditions(JSONObject earlier, JSONObject later) {
+        return earlier.optInt("scope") == later.optInt("scope")
+                && earlier.optBoolean("fallback") == later.optBoolean("fallback")
+                && earlier.optString("source").equals(later.optString("source"))
+                && earlier.optString("host").equalsIgnoreCase(later.optString("host"))
+                && earlier.optString("pattern").equals(later.optString("pattern"))
+                && earlier.optString("ext").equalsIgnoreCase(later.optString("ext"))
+                && earlier.optString("mime").equalsIgnoreCase(later.optString("mime"));
+    }
+
+    private static boolean sameOutcome(JSONObject earlier, JSONObject later) {
+        int action = earlier.optInt("action");
+        if (action != later.optInt("action")) return false;
+        if (action == 0) return true;
+        Set<String> a = new TreeSet<>(Arrays.asList(earlier.optString("apps").split(",")));
+        Set<String> b = new TreeSet<>(Arrays.asList(later.optString("apps").split(",")));
+        return a.equals(b);
+    }
+
+    /** Explain why an earlier rule makes this rule redundant or conflicting. */
+    static String ruleWarning(List<JSONObject> rules, int index) {
+        JSONObject later = rules.get(index);
+        for (int j = 0; j < index; j++) {
+            JSONObject earlier = rules.get(j);
+            if (sameConditions(earlier, later)) {
+                boolean same = sameOutcome(earlier, later);
+                return (same ? "Duplicate of rule " : "Conflicts with rule ")
+                        + (j + 1)
+                        + (same ? "" : " (first wins)");
+            }
+            if (covers(earlier, later)) return "Covered by rule " + (j + 1);
+        }
+        return "";
     }
 
     static boolean active(long now, long until) {
-        return until > now && until <= now + 3600000L;
+        return until > now && until <= now + MAX_TEMPORARY_MINUTES * 60000L;
     }
 
     void remember(String pkg, int minutes) {
-        temporary
-                .edit()
-                .putString(prefix, pkg)
-                .putLong(prefix + "until", System.currentTimeMillis() + minutes * 60000L)
+        SharedPreferences.Editor edit = temporary.edit();
+        int bounded = Math.max(0, Math.min(minutes, MAX_TEMPORARY_MINUTES));
+        if (bounded == 0 || pkg.isEmpty()) {
+            edit.remove(prefix).remove(prefix + "until").apply();
+            return;
+        }
+        edit.putString(prefix, pkg)
+                .putLong(prefix + "until", System.currentTimeMillis() + bounded * 60000L)
                 .apply();
+    }
+
+    int temporaryRemainingMinutes() {
+        long now = System.currentTimeMillis(), until = temporary.getLong(prefix + "until", 0);
+        return active(now, until) ? (int) Math.max(1, (until - now + 59999) / 60000) : 0;
     }
 
     String temporaryTarget() {
@@ -251,6 +298,12 @@ final class Choices {
         return item.origin.isEmpty()
                 ? ""
                 : prefs.getString(item.group + "/site:" + item.origin, "");
+    }
+
+    String siteList(Routing item) {
+        return item.origin.isEmpty()
+                ? ""
+                : prefs.getString(item.group + "/siteList:" + item.origin, "");
     }
 
     Map<String, String> named(String start) {

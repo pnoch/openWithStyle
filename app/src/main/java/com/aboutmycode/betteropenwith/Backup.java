@@ -53,7 +53,19 @@ final class Backup {
                         || key.equals("Links/focusWeb")
                         || field.matches("(fav|hidden):[a-zA-Z0-9_.]+"))
                     require(value instanceof Boolean);
-                else if (field.startsWith("site:")) {
+                else if (field.startsWith("siteList:")) {
+                    String origin = field.substring(9);
+                    require(
+                            value instanceof String
+                                    && !origin.isEmpty()
+                                    && origin.length() <= 512
+                                    && origin.equals(
+                                            new Routing(origin, null, null, null, 7).origin));
+                    packages((String) value, false);
+                    require(
+                            !Arrays.asList(((String) value).split(","))
+                                    .contains(HarmonyAction.TARGET));
+                } else if (field.startsWith("site:")) {
                     String origin = field.substring(5);
                     require(
                             value instanceof String
@@ -100,7 +112,28 @@ final class Backup {
         for (String pkg : value.split(",", -1)) require(pkg.matches("[a-zA-Z0-9_.]+"));
     }
 
+    static JSONObject parseRule(String text) throws JSONException {
+        require(text != null && text.length() <= 65536);
+        JSONObject rule = new JSONObject(text);
+        validateRule(rule);
+        return rule;
+    }
+
     private static void validateRule(JSONObject r) throws JSONException {
+        List<String> known =
+                Arrays.asList(
+                        "name",
+                        "source",
+                        "scope",
+                        "fallback",
+                        "host",
+                        "pattern",
+                        "ext",
+                        "mime",
+                        "action",
+                        "apps");
+        java.util.Iterator<String> keys = r.keys();
+        while (keys.hasNext()) require(known.contains(keys.next()));
         range(r.get("action"), 2);
         require(r.get("fallback") instanceof Boolean);
         if (r.has("scope")) range(r.get("scope"), Routing.SCOPES.length - 1);
@@ -110,6 +143,7 @@ final class Backup {
             require(r.get(field) instanceof String);
             String text = r.getString(field);
             require(text.length() <= (field.equals("apps") ? 16384 : 512));
+            if (field.equals("host")) require(Routing.validHostRule(text));
             if (!field.equals("name") && !field.equals("apps") && !text.trim().isEmpty())
                 condition = true;
         }

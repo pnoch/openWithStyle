@@ -161,12 +161,17 @@ public class FileHandlerActivity extends Surface {
         super.onPause();
     }
 
-    private void stopTimer() {
+    private void pauseTimer() {
         suspended = true;
         if (timer != null) {
             timer.cancel();
             timer = null;
         }
+        if (countdown != null) countdown.setText(R.string.countdown_paused);
+    }
+
+    private void stopTimer() {
+        pauseTimer();
         if (countdown != null) {
             countdown.setVisibility(View.GONE);
             countdown = null;
@@ -237,10 +242,17 @@ public class FileHandlerActivity extends Surface {
                 rule == null && !bypass && !ignoreSite && resolver.webLink()
                         ? choices.website(item)
                         : "";
+        String siteApps =
+                rule == null && !bypass && !ignoreSite && resolver.webLink()
+                        ? choices.siteList(item)
+                        : "";
+        if (!siteApps.isEmpty()) action = 2;
         String target =
                 rule != null
                         ? rule.optString("apps")
-                        : !website.isEmpty() ? website : choices.effectiveTarget();
+                        : !siteApps.isEmpty()
+                                ? siteApps
+                                : !website.isEmpty() ? website : choices.effectiveTarget();
         List<String> allowed = Arrays.asList(target.split(","));
         visible.clear();
         SystemTools tools =
@@ -311,7 +323,7 @@ public class FileHandlerActivity extends Surface {
                         resolver.webLink(),
                         eligible,
                         picked -> open(picked.iterator().next()),
-                        this::stopTimer,
+                        this::pauseTimer,
                         this::render);
         quickInOptions = false;
         style = new SelectorStyle(this, choices, editing);
@@ -338,9 +350,11 @@ public class FileHandlerActivity extends Surface {
                                         ? "  ·  Rule ignored once"
                                         : rule != null
                                                 ? "  ·  Rule applied"
-                                                : !website.isEmpty()
-                                                        ? "  ·  Website preference"
-                                                        : "")
+                                                : !siteApps.isEmpty()
+                                                        ? "  ·  Website app list"
+                                                        : !website.isEmpty()
+                                                                ? "  ·  Website preference"
+                                                                : "")
                                 + "  ·  "
                                 + visible.size()
                                 + (visible.size() == 1 ? " app" : " apps")
@@ -663,7 +677,9 @@ public class FileHandlerActivity extends Surface {
         int position = pendingScroll, top = pendingScrollTop;
         pendingScroll = -1;
         pendingScrollTop = 0;
-        if (position < 0) return;
+        // Row zero at offset zero is already the default. Reapplying it can make GridView
+        // request item -1 while the new adapter is still settling.
+        if (position < 0 || position == 0 && top == 0) return;
         apps.post(
                 () -> {
                     int last = apps.getAdapter() == null ? -1 : apps.getAdapter().getCount() - 1;
@@ -689,7 +705,7 @@ public class FileHandlerActivity extends Surface {
     }
 
     private boolean pauseOnTouch(View view, MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_DOWN && timer != null) stopTimer();
+        if (event.getAction() == MotionEvent.ACTION_DOWN && timer != null) pauseTimer();
         return false;
     }
 
@@ -950,7 +966,7 @@ public class FileHandlerActivity extends Surface {
                                                 })
                                         .show();
                             else if (actions.get(i).startsWith("Remember for")) {
-                                int[] minutes = {5, 15, 60};
+                                int[] minutes = {5, 15, 60, Choices.MAX_TEMPORARY_MINUTES};
                                 new AlertDialog.Builder(this)
                                         .setTitle(
                                                 "Auto-open "
@@ -960,7 +976,7 @@ public class FileHandlerActivity extends Surface {
                                                         + " unless a rule matches")
                                         .setItems(
                                                 new String[] {
-                                                    "5 minutes", "15 minutes", "60 minutes"
+                                                    "5 minutes", "15 minutes", "1 hour", "4 hours"
                                                 },
                                                 (dialog, n) -> {
                                                     open(pkg, minutes[n]);
@@ -1051,7 +1067,10 @@ public class FileHandlerActivity extends Surface {
         actions.put("Create rule", () -> quickRule(""));
         if (!bypass && choices.match(item) != null)
             actions.put("Ignore rule once", () -> bypass = true);
-        else if (!bypass && !ignoreSite && !choices.website(item).isEmpty())
+        else if (!bypass
+                && !ignoreSite
+                && (resolver.webLink()
+                        && (!choices.website(item).isEmpty() || !choices.siteList(item).isEmpty())))
             actions.put("Ignore website once", () -> ignoreSite = true);
         actions.put("Hidden apps", () -> hiddenApps(choices, this::render));
         actions.put(

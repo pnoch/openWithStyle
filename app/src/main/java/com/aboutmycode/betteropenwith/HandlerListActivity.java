@@ -268,7 +268,7 @@ public class HandlerListActivity extends Surface {
                                         .show()));
         hint(
                 "Hold an Android app in the selector to change its icon. Edit apps shows grid"
-                    + " labels even in icon-only mode.");
+                        + " labels even in icon-only mode.");
     }
 
     private void stylePage() {
@@ -446,7 +446,13 @@ public class HandlerListActivity extends Surface {
                     quickAccess();
                 },
                 "Focus web links");
-        search.add(this::rules, "Routing rules", "Add rule", "Test rules");
+        search.add(
+                this::rules,
+                "Routing rules",
+                "Add rule",
+                "Test rules",
+                "Import rule",
+                "Copy saved rule");
         search.add(
                 this::harmonyTools, "HarmonyOS integration", "Huawei Preview", "Selector actions");
         search.add(
@@ -504,7 +510,10 @@ public class HandlerListActivity extends Surface {
         if (!choices.temporaryTarget().isEmpty())
             row(
                     "Clear temporary default",
-                    label(choices.temporaryTarget()),
+                    label(choices.temporaryTarget())
+                            + " · "
+                            + choices.temporaryRemainingMinutes()
+                            + " min",
                     () -> {
                         choices.remember("", 0);
                         home();
@@ -633,7 +642,7 @@ public class HandlerListActivity extends Surface {
                     });
         }
         spaced(body, text("Website preferences · " + group, 18, accent, true));
-        hint("Rules take priority. Tap a site to remove its automatic choice.");
+        hint("Rules take priority over website preferences and app lists.");
         String prefix = choices.prefix + "site:";
         Map<String, String> sites = choices.named(prefix);
         if (sites.isEmpty()) hint("No websites saved for " + group);
@@ -645,6 +654,21 @@ public class HandlerListActivity extends Surface {
                             removeAccess(
                                     prefix + site.getKey(),
                                     site.getKey() + "\n" + site.getValue()));
+        spaced(body, text("Website app lists · " + group, 18, accent, true));
+        hint("These websites show only their selected eligible apps. Remove a list here.");
+        String listPrefix = choices.prefix + "siteList:";
+        Map<String, String> lists = choices.named(listPrefix);
+        if (lists.isEmpty()) hint("No website app lists saved for " + group);
+        for (Map.Entry<String, String> list : lists.entrySet()) {
+            String count = Integer.toString(list.getValue().split(",").length);
+            row(
+                    list.getKey(),
+                    count + (list.getValue().contains(",") ? " apps" : " app"),
+                    () ->
+                            removeAccess(
+                                    listPrefix + list.getKey(),
+                                    list.getKey() + "\n" + list.getValue()));
+        }
     }
 
     private void shortcut(String title, String key) {
@@ -735,22 +759,51 @@ public class HandlerListActivity extends Surface {
     private void rules() {
         screen(1, "Routing rules");
         hint(
-                "First matching rule wins. All filled conditions must match. Tap a rule to edit or"
-                        + " reorder it.");
+                "First matching rule wins. All filled conditions must match. Hosts also accept"
+                        + " IPv4 or bracketed IPv6 CIDR ranges without a port. Tap a rule to edit,"
+                        + " reorder, copy or delete it.");
         spaced(body, button("Add rule", v -> editor(-1)));
+        spaced(body, button("Import rule", v -> importRule()));
         spaced(body, button("Test rules", v -> tester()));
         for (int i = 0; i < choices.rules.size(); i++) {
             int index = i;
             JSONObject r = choices.rules.get(i);
             String detail = Choices.ACTION[r.optInt("action")];
-            for (int j = 0; j < i; j++) {
-                if (Choices.covers(choices.rules.get(j), r)) {
-                    detail = "Covered by rule " + (j + 1);
-                    break;
-                }
-            }
+            String warning = Choices.ruleWarning(choices.rules, i);
+            if (!warning.isEmpty()) detail = warning + " · " + detail;
             row((i + 1) + ". " + r.optString("name"), detail, () -> editor(index));
         }
+    }
+
+    private void importRule() {
+        EditText input = new EditText(this);
+        input.setHint("Paste one exported rule JSON");
+        input.setSingleLine(false);
+        input.setMinLines(4);
+        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(65536)});
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setTextColor(ink);
+        input.setHintTextColor(muted);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(input);
+        new AlertDialog.Builder(this)
+                .setTitle("Import rule")
+                .setMessage("Adds one validated rule. It does not import settings or change apps.")
+                .setView(scroll)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(
+                        "Import",
+                        (d, i) -> {
+                            try {
+                                JSONObject rule = Backup.parseRule(input.getText().toString());
+                                choices.rules.add(rule);
+                                choices.saveRules();
+                                rules();
+                            } catch (Exception invalid) {
+                                notice("Invalid rule JSON. Nothing changed.");
+                            }
+                        })
+                .show();
     }
 
     private void tester() {
@@ -782,12 +835,15 @@ public class HandlerListActivity extends Surface {
                                 result.setText(R.string.invalid_link);
                                 return;
                             }
-                            JSONObject match = choices.match(sample);
+                            List<JSONObject> found = choices.matches(sample);
+                            JSONObject match = found.isEmpty() ? null : found.get(0);
                             String outcome = "No matching rule";
                             String site = choices.website(sample);
-                            if (!site.isEmpty())
+                            String listed = choices.siteList(sample);
+                            if (!listed.isEmpty()) outcome = "Website app list · " + listed;
+                            else if (!site.isEmpty())
                                 outcome = "Website preference · " + label(site) + "\n" + site;
-                            if (match != null)
+                            if (match != null) {
                                 outcome =
                                         (choices.rules.indexOf(match) + 1)
                                                 + ". "
@@ -796,6 +852,17 @@ public class HandlerListActivity extends Surface {
                                                 + Choices.ACTION[match.optInt("action")]
                                                 + "\n"
                                                 + match.optString("apps");
+                                if (found.size() > 1) {
+                                    List<String> numbers = new ArrayList<>();
+                                    for (JSONObject r : found)
+                                        numbers.add(Integer.toString(choices.rules.indexOf(r) + 1));
+                                    outcome +=
+                                            "\nAlso matches rule"
+                                                    + (numbers.size() > 2 ? "s " : " ")
+                                                    + TextUtils.join(", ", numbers)
+                                                    + " (first wins)";
+                                }
+                            }
                             result.setText(
                                     getString(
                                             R.string.rule_result,
@@ -859,7 +926,10 @@ public class HandlerListActivity extends Surface {
         EditText pattern = field("URL pattern, e.g. http://*/media/*", rule.optString("pattern"));
         EditText ext = field("Extension, e.g. mp4", rule.optString("ext"));
         EditText mime = field("MIME, e.g. video/*", rule.optString("mime"));
-        hint("Patterns exclude query and fragment. Never enter access tokens.");
+        hint(
+                "Hosts can be exact names or literal CIDR ranges such as 192.168.1.0/24 or"
+                        + " [fd00::]/8. CIDR ranges cannot include a port. Patterns exclude query"
+                        + " and fragment. Never enter access tokens.");
         Spinner action = new Spinner(this);
         action.setAdapter(
                 new ArrayAdapter<>(
@@ -905,7 +975,7 @@ public class HandlerListActivity extends Surface {
                                 notice("Add a condition");
                                 return;
                             }
-                            if (value(host).contains("/")
+                            if (!Routing.validHostRule(value(host))
                                     || value(pattern).contains("?")
                                     || value(pattern).contains("#")) {
                                 notice("Check the host or pattern");
@@ -960,6 +1030,14 @@ public class HandlerListActivity extends Surface {
                                 choices.saveRules();
                                 rules();
                             }));
+        if (index >= 0)
+            spaced(
+                    body,
+                    button(
+                            "Copy saved rule",
+                            v ->
+                                    SystemTools.copyText(
+                                            this, "Rule", choices.rules.get(index).toString())));
         if (index >= 0)
             spaced(
                     body,

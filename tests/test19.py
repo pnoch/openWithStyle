@@ -73,7 +73,13 @@ tap('Choose apps')
 tap('Gallery')
 tap('APPLY')
 tap('Save rule')
+deadline=time.monotonic()+10
+while 'Rule applied' not in shown():
+    assert time.monotonic()<deadline, 'Saved quick rule was not applied before sending the next request'
 send()
+deadline=time.monotonic()+10
+while 'Rule applied' not in shown():
+    assert time.monotonic()<deadline, 'Saved quick rule did not apply to the next request'
 view=shown()
 assert 'Rule applied' in view and 'Gallery' in view and 'Website preference' not in view
 assert 'Test player' not in view and 'Download ·' not in view and 'Players' not in view

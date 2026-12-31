@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0-test34
+
+- Match literal IPv4 and bracketed IPv6 CIDR ranges in routing rules without DNS resolution. Validate ranges in the editor and backups.
+- Report duplicate rules, conflicting outcomes and covered rules separately. Show all matching rules in the offline tester.
+- Copy a saved rule as JSON and import a validated rule without replacing settings.
+- Add per-website app lists in **Quick access**, with one-request bypass and settings backup support.
+- Extend temporary defaults to four hours and show remaining minutes on the settings screen.
+- Pause an active countdown in place on touch so holding an app still opens its menu without a layout shift.
+- Skip redundant row-zero scroll restoration when returning from the quick-rule editor, avoiding a `GridView` crash.
+
 ## 2.0.0-test33
 
 - Add fixed HarmonyOS light and dark palettes alongside the system-following option.

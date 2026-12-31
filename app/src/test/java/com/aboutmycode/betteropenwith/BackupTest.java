@@ -36,6 +36,7 @@ public class BackupTest {
         input.put("Video/favoriteOrder", "a.player,b.player");
         input.put("Links/focusWeb", true);
         input.put("Video/site:https://example.org:8080", "example.player");
+        input.put("Video/siteList:https://example.org:8080", "example.player,example.browser");
         input.put("group:My players", "example.player,example.browser");
         input.put("shortcut:browser", "example.browser");
         input.put("shortcut:download", "example.downloader");
@@ -71,6 +72,10 @@ public class BackupTest {
                     "\"Video/site:https://example.org/token\":\"a\"",
                     "\"Video/site:https://user@example.org\":\"a\"",
                     "\"Video/site:file://example.org\":\"a\"",
+                    "\"Video/siteList:https://example.org/token\":\"a\"",
+                    "\"Video/siteList:https://example.org:\":\"a\"",
+                    "\"Video/siteList:https://user@example.org\":\"a\"",
+                    "\"Video/siteList:https://example.org\":\"\"",
                     "\"accent\":\"BAD\"",
                     "\"Video/name:example.app\":42",
                     "\"Video/spacing\":3",
@@ -99,5 +104,27 @@ public class BackupTest {
                     Exception.class,
                     () -> Backup.decode("{\"version\":1,\"settings\":{" + entry + "}}"));
         }
+    }
+
+    @Test
+    public void individualRulesValidateStrictly() throws Exception {
+        JSONObject rule =
+                new JSONObject()
+                        .put("name", "LAN")
+                        .put("source", "")
+                        .put("scope", 0)
+                        .put("fallback", false)
+                        .put("host", "192.168.1.0/24")
+                        .put("pattern", "")
+                        .put("ext", "mp4")
+                        .put("mime", "")
+                        .put("action", 2)
+                        .put("apps", "example.player");
+        assertEquals(rule.toString(), Backup.parseRule(rule.toString()).toString());
+        assertThrows(
+                Exception.class,
+                () -> Backup.parseRule(rule.put("host", "192.168.1.0/33").toString()));
+        rule.put("host", "192.168.1.0/24").put("secret", "value");
+        assertThrows(Exception.class, () -> Backup.parseRule(rule.toString()));
     }
 }

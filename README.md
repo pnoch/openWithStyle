@@ -2,6 +2,16 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test34: advanced routing
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test34/OpenWithStyle-2.0.0-test34-streaming.apk) over test33 to keep Huawei Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test34/OpenWithStyle-2.0.0-test34.apk) for zero permissions. [Complete source and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test34).
+
+Rules can use literal IPv4 or bracketed IPv6 CIDR ranges in the host field, for example `192.168.1.0/24` or `[fd00::]/8`. Ranges cannot include a port, and the app never resolves hostnames to evaluate them. The rules screen distinguishes duplicates, conflicts where the first rule wins, and rules fully covered by an earlier rule. **Test rules** lists every matching rule. Use **Import rule** to paste one validated rule JSON, and **Copy saved rule** in the editor to export one. These actions do not import or export full settings.
+
+On a web link, hold an app, open **Quick access**, and choose **Choose apps for this website**. The selected eligible apps become the only choices for that website and content type. Routing rules still take priority. **Options → Ignore website once** reveals other eligible apps for the current request. Saving an automatic website preference replaces its app list, and saving a list replaces the automatic preference. Website app lists are included in backups.
+
+Temporary defaults now offer 5 minutes, 15 minutes, 1 hour or 4 hours. The main settings screen shows the remaining time beside **Clear temporary default**. Temporary defaults remain device-only and outside backups.
+
 ## Test33: panel, labels and custom icons
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test33/OpenWithStyle-2.0.0-test33-streaming.apk) over test32 for Huawei Preview downloads, or choose the [zero-permission APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test33/OpenWithStyle-2.0.0-test33.apk). [Complete source and SHA-256 checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test33).
@@ -381,6 +391,7 @@ python3 tests/test32.py # disposable AOSP 35 with test player at 1080x2400, 320 
 python3 tests/favorite_drag.py # same disposable setup; checks a real drag gesture and persistence without changing the main sort mode
 python3 tests/test33.py # same disposable setup; clears settings and checks themes, panel, labels, reset and signed URL delivery
 python3 tests/icon_picker.py # same setup with Pillow and DocumentsUI; creates and removes Download/ows33-icon-test.png and verifies rendered pixels
+python3 tests/test34.py # same disposable setup; clears settings and checks CIDR rules, conflicts, rule copy/import, website lists and four-hour temporary routing
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

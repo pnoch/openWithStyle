@@ -1,5 +1,6 @@
 package com.aboutmycode.betteropenwith;
 
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
@@ -121,6 +122,110 @@ final class Routing {
 
     static String lower(String value) {
         return value == null ? "" : value.toLowerCase(Locale.US);
+    }
+
+    private static final class Range {
+        final byte[] network;
+        final int prefix;
+
+        Range(byte[] network, int prefix) {
+            this.network = network;
+            this.prefix = prefix;
+        }
+
+        boolean contains(byte[] address) {
+            if (address == null || address.length != network.length) return false;
+            int full = prefix / 8, bits = prefix % 8;
+            for (int i = 0; i < full; i++) if (address[i] != network[i]) return false;
+            if (bits == 0) return true;
+            int mask = 0xff << (8 - bits);
+            return (address[full] & mask) == (network[full] & mask);
+        }
+    }
+
+    private static Range range(String value) {
+        int slash = value.indexOf('/');
+        if (slash <= 0 || slash != value.lastIndexOf('/')) return null;
+        String bits = value.substring(slash + 1);
+        if (!bits.matches("[0-9]{1,3}")) return null;
+        byte[] address = literalAddress(value.substring(0, slash));
+        if (address == null) return null;
+        int prefix = Integer.parseInt(bits);
+        if (prefix > (address.length == 4 ? 32 : 128)) return null;
+        return new Range(address, prefix);
+    }
+
+    private static byte[] literalAddress(String host) {
+        if (host == null || host.isEmpty()) return null;
+        if (host.startsWith("[") && host.endsWith("]")) {
+            String literal = host.substring(1, host.length() - 1).toLowerCase(Locale.US);
+            if (!literal.contains(":") || !literal.matches("[a-f0-9:.]+")) return null;
+            try {
+                byte[] address = InetAddress.getByName(literal).getAddress();
+                return address.length == 16 ? address : null;
+            } catch (Exception invalid) {
+                return null;
+            }
+        }
+        if (!host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) return null;
+        String[] parts = host.split("\\.");
+        byte[] address = new byte[4];
+        for (int i = 0; i < 4; i++) {
+            int n = Integer.parseInt(parts[i]);
+            if (n > 255) return null;
+            address[i] = (byte) n;
+        }
+        return address;
+    }
+
+    private static String literalHost(String value) {
+        if (value.startsWith("[")) {
+            int end = value.indexOf(']');
+            if (end < 0) return null;
+            String tail = value.substring(end + 1);
+            if (!tail.isEmpty() && !tail.matches(":[0-9]+")) return null;
+            return value.substring(0, end + 1);
+        }
+        int colon = value.indexOf(':');
+        if (colon >= 0) {
+            if (!value.substring(colon + 1).matches("[0-9]+")) return null;
+            value = value.substring(0, colon);
+        }
+        return literalAddress(value) == null ? null : value;
+    }
+
+    static boolean validHostRule(String value) {
+        if (value.isEmpty()) return true;
+        if (value.length() > 512 || value.contains("://") || value.matches(".*\\s.*")) return false;
+        return !value.contains("/") || range(value) != null;
+    }
+
+    static boolean hostCovers(String broad, String narrow) {
+        if (broad.isEmpty()) return true;
+        if (narrow.isEmpty()) return false;
+        if (broad.equalsIgnoreCase(narrow)) return true;
+        Range parent = range(broad);
+        if (parent != null) {
+            Range child = range(narrow);
+            if (child != null)
+                return parent.network.length == child.network.length
+                        && child.prefix >= parent.prefix
+                        && parent.contains(child.network);
+            return parent.contains(literalAddress(literalHost(narrow)));
+        }
+        if (range(narrow) != null) return false;
+        return narrow.regionMatches(true, 0, broad + ":", 0, broad.length() + 1)
+                && narrow.substring(broad.length() + 1).matches("[0-9]+")
+                && (!broad.contains(":") || broad.endsWith("]"));
+    }
+
+    private static boolean hostMatches(String rule, String host, String authority) {
+        if (rule.isEmpty()) return true;
+        if (rule.contains("/")) {
+            Range range = range(rule);
+            return range != null && range.contains(literalAddress(host));
+        }
+        return rule.equalsIgnoreCase(host) || rule.equalsIgnoreCase(authority);
     }
 
     private static String downloadType(String ext) {
@@ -255,9 +360,7 @@ final class Routing {
                             && extension.isEmpty()
                             && type.isEmpty()) return false;
         }
-        return (server.isEmpty()
-                        || server.equalsIgnoreCase(host)
-                        || server.equalsIgnoreCase(authority))
+        return hostMatches(server, host, authority)
                 && (extension.isEmpty() || extension.equalsIgnoreCase(ext))
                 && (type.isEmpty()
                         || type.equalsIgnoreCase(mime)

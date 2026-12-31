@@ -109,6 +109,7 @@ final class QuickAccess {
                 actions.put(
                         active ? "Remove website preference" : "Use for this website",
                         () -> website(pkg, active));
+                actions.put("Choose apps for this website", this::websiteApps);
             }
             role(actions, pkg, Choices.DOWNLOAD, "Download shortcut");
             role(actions, pkg, Choices.BROWSER, "Browser shortcut");
@@ -153,15 +154,39 @@ final class QuickAccess {
                 .setPositiveButton(
                         remove ? "Remove" : "Save",
                         (d, i) -> {
-                            choices.prefs
-                                    .edit()
-                                    .putString(
-                                            choices.prefix + "site:" + item.origin,
-                                            remove ? null : pkg)
-                                    .apply();
+                            SharedPreferences.Editor edit =
+                                    choices.prefs
+                                            .edit()
+                                            .putString(
+                                                    choices.prefix + "site:" + item.origin,
+                                                    remove ? null : pkg);
+                            if (!remove) edit.remove(choices.prefix + "siteList:" + item.origin);
+                            edit.apply();
                             refresh.run();
                         })
                 .show();
+    }
+
+    private void websiteApps() {
+        String current = choices.siteList(item);
+        List<String> selected = new ArrayList<>();
+        for (String pkg : current.split(",")) if (apps.containsKey(pkg)) selected.add(pkg);
+        owner.picker(
+                "Apps for this website · " + item.group,
+                new ArrayList<>(apps.keySet()),
+                selected,
+                true,
+                "Apply",
+                picked -> {
+                    String value = TextUtils.join(",", picked);
+                    SharedPreferences.Editor edit = choices.prefs.edit();
+                    edit.putString(
+                            choices.prefix + "siteList:" + item.origin,
+                            value.isEmpty() ? null : value);
+                    if (!value.isEmpty()) edit.remove(choices.prefix + "site:" + item.origin);
+                    edit.apply();
+                    refresh.run();
+                });
     }
 
     private void groups(String pkg) {
