@@ -2,6 +2,18 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test30: optional EMUI and HTML link handlers
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test30/OpenWithStyle-2.0.0-test30-streaming.apk) to keep Preview downloads, or the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test30/OpenWithStyle-2.0.0-test30.apk) for zero permissions. Both update test29 in place. [Source and SHA-256 checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test30).
+
+Open **Web links → Link handlers → EMUI and LAN**. All three options start off. Each change takes effect immediately and closes the dialog.
+
+1. For a link ending in `play.html#full`, try **HTML pages** first. It registers lowercase `.html` and `.htm` paths on HTTP and HTTPS, including custom ports. The path match ignores the query and fragment. Forwarding retains both. Older Android versions may miss paths with several dots. A page that embeds a video still opens as a page.
+2. If the app is missing, try **EMUI compatibility**. This adds a plain VIEW handler for **all HTTP and HTTPS sites**, including extensionless pages. Requests carrying the BROWSABLE category skip this extra handler. The existing browser registration stays independent. Android can filter these entries or show more than one choice. Test with **Just once**. EMUI device results are pending.
+3. **Always ask for LAN pages** pauses automatic opening for local HTTP(S) requests classified as Links, including local IPs on custom ports. It keeps app restrictions in force. Android cannot register only private IP ranges. This switch applies after delivery, so use a web handler or share the link first. Dedicated media and download settings remain separate.
+
+**Compare web pages** queries synthetic HTML and extensionless requests without opening a connection. Compare the plain and browsable lists with the package-restricted list. Use **Check next link** on the Web links screen to confirm actual delivery. **Video links only** disables both new registrations. **Restore defaults** also turns off the LAN pause. These device options stay outside JSON backups.
+
 ## Test29: two-pane settings
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test29/OpenWithStyle-2.0.0-test29-streaming.apk) over test28 to keep Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test29/OpenWithStyle-2.0.0-test29.apk) for zero permissions. [Source archive and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test29).
@@ -321,6 +333,7 @@ python3 tests/test21.py --stream
 python3 tests/test21.py --selector # checks hiding, signed forwarding and unsupported image handling
 python3 tests/test27.py # fresh emulator; checks wide panel, capped tiles, Search, edit selection and fold resize
 python3 tests/test29.py # disposable emulator; clears settings and resets display size and density after testing two-pane navigation
+python3 tests/test30.py # disposable AOSP 35 at 1080x2400, 320 dpi; clears settings, resets registrations, requires current test player
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

@@ -440,6 +440,36 @@
                 android:value="21" />
         </activity-alias>
 
+        <!-- Deliberately omit BROWSABLE for the optional plain VIEW entry. -->
+        <activity-alias android:exported="true" android:enabled="false" android:name=".PlainWebActivity" android:targetActivity=".FileHandlerActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+            <meta-data android:name="id" android:value="7" />
+        </activity-alias>
+        <activity-alias android:exported="true" android:enabled="false" android:name=".HtmlPageActivity" android:targetActivity=".FileHandlerActivity">
+            <intent-filter tools:targetApi="31">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="*" />
+                <data android:pathSuffix=".html" />
+                <data android:pathSuffix=".htm" />
+                <!-- Constrain older platforms that ignore pathSuffix. -->
+                <data android:pathPattern=".*\\.html" />
+                <data android:pathPattern=".*\\.htm" />
+                <data android:pathPattern=".*\\..*\\.html" />
+                <data android:pathPattern=".*\\..*\\.htm" />
+                <data android:pathPattern=".*\\..*\\..*\\.html" />
+                <data android:pathPattern=".*\\..*\\..*\\.htm" />
+            </intent-filter>
+            <meta-data android:name="id" android:value="7" />
+        </activity-alias>
         <activity-alias android:exported="true" android:name=".GitHubReleaseActivity" android:targetActivity=".FileHandlerActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

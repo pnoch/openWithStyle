@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test30
+
+- Add disabled-by-default HTTP(S) handlers for plain VIEW requests and `.html` or `.htm` pages. The 34 previous filters remain unchanged.
+- Add an optional pause for automatic opening of LAN pages in Links. Android cannot select private IP ranges in an intent filter.
+- Compare synthetic HTML and extensionless requests under **Web links → Link handlers → EMUI and LAN**. The report omits the test addresses.
+- Keep both APK permission sets and the update signing certificate. EMUI chooser behavior still needs device testing.
+
 ## 2.0.0-test29
 
 - Add a sidebar to main settings at 600 dp and wider. The active section and content type carry over when the app switches to the phone layout.

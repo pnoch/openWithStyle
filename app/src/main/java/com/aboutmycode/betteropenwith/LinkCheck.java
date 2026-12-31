@@ -3,6 +3,7 @@ package com.aboutmycode.betteropenwith;
 import android.app.AlertDialog;
 import android.content.*;
 import android.content.pm.*;
+import android.net.Uri;
 import android.os.Build;
 import android.widget.*;
 
@@ -10,19 +11,24 @@ import java.util.List;
 
 /** The package manager owns registration state. Only a requested receipt is saved locally. */
 final class LinkCheck {
+    private static final int OPTIONAL_START = 5;
     private static final String[] NAMES = {
         "General web links",
         "Video extensions",
         "Typed video links",
         "Download links",
-        "GitHub release pages"
+        "GitHub release pages",
+        "EMUI compatibility",
+        "HTML pages"
     };
     private static final String[] COMPONENTS = {
         SiteHandlerActivity.class.getName(),
         "com.aboutmycode.openwith.app.VideoFileHandlerActivity",
         "com.aboutmycode.openwith.app.VideoStreamHandlerActivity",
         "com.aboutmycode.betteropenwith.DownloadLinkActivity",
-        "com.aboutmycode.betteropenwith.GitHubReleaseActivity"
+        "com.aboutmycode.betteropenwith.GitHubReleaseActivity",
+        "com.aboutmycode.betteropenwith.PlainWebActivity",
+        "com.aboutmycode.betteropenwith.HtmlPageActivity"
     };
     private static final long WINDOW = 300000L;
     private final Surface owner;
@@ -81,7 +87,7 @@ final class LinkCheck {
 
     private boolean enabled(int i) {
         int state = pm.getComponentEnabledSetting(component(i));
-        return state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        return (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && i < OPTIONAL_START)
                 || state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
     }
 
@@ -140,24 +146,23 @@ final class LinkCheck {
                         owner.ink,
                         false));
         try {
-            for (int i = 0; i < NAMES.length; i++) {
-                final int index = i;
-                CheckBox box = new CheckBox(owner);
-                box.setText(NAMES[i]);
-                box.setChecked(enabled(i));
-                box.setMinHeight(owner.dp(48));
-                box.setOnClickListener(v -> change(dialog, index, box.isChecked()));
-                body.addView(box);
-            }
+            for (int i = 0; i < OPTIONAL_START; i++) toggle(body, dialog, i);
         } catch (RuntimeException unavailable) {
             owner.notice("Handler controls unavailable");
             return;
         }
+        owner.spaced(
+                body,
+                owner.button(
+                        "EMUI and LAN",
+                        v -> {
+                            dialog.dismiss();
+                            compatibility();
+                        }));
         body.addView(
                 owner.text(
-                        "Video links only turns off general browsing and enables both video"
-                            + " entries. Download and GitHub switches stay unchanged. Local files"
-                            + " and Share stay available.",
+                        "Video links only disables general, EMUI and HTML handlers and enables both"
+                            + " video entries. Download and GitHub switches stay unchanged.",
                         14,
                         owner.ink,
                         false));
@@ -166,23 +171,122 @@ final class LinkCheck {
         dialog.show();
     }
 
+    private void toggle(LinearLayout body, AlertDialog dialog, int index) {
+        CheckBox box = new CheckBox(owner);
+        box.setText(NAMES[index]);
+        box.setChecked(enabled(index));
+        box.setMinHeight(owner.dp(48));
+        box.setOnClickListener(v -> change(dialog, index, box.isChecked()));
+        body.addView(box);
+    }
+
+    private static SharedPreferences lanPrefs(Context c) {
+        return c.getSharedPreferences("localWebOptions", 0);
+    }
+
+    static boolean askForLanPage(Context c, Routing item) {
+        return item.scope == 1
+                && item.group.equals("Links")
+                && lanPrefs(c).getBoolean("ask", false);
+    }
+
+    private void compatibility() {
+        LinearLayout body = owner.box(false, 16);
+        ScrollView scroll = new ScrollView(owner);
+        scroll.addView(body);
+        AlertDialog dialog =
+                new AlertDialog.Builder(owner)
+                        .setTitle("EMUI and LAN")
+                        .setView(scroll)
+                        .setNegativeButton("Close", null)
+                        .create();
+        body.addView(
+                owner.text(
+                        "Experimental. EMUI compatibility adds a plain HTTP/HTTPS entry for all"
+                            + " sites, including pages without extensions. HTML pages adds a"
+                            + " separate entry for .html and .htm paths. Android may show duplicate"
+                            + " choices or filter these entries.",
+                        14,
+                        owner.ink,
+                        false));
+        try {
+            for (int i = OPTIONAL_START; i < NAMES.length; i++) toggle(body, dialog, i);
+        } catch (RuntimeException unavailable) {
+            owner.notice("Handler controls unavailable");
+        }
+        CheckBox lan = new CheckBox(owner);
+        lan.setText("Always ask for LAN pages");
+        lan.setMinHeight(owner.dp(48));
+        lan.setChecked(lanPrefs(owner).getBoolean("ask", false));
+        lan.setOnClickListener(
+                v -> {
+                    lanPrefs(owner).edit().putBoolean("ask", lan.isChecked()).apply();
+                    dialog.dismiss();
+                });
+        body.addView(lan);
+        body.addView(
+                owner.text(
+                        "Pauses automatic opening for local pages in Links, including private IPs"
+                            + " on any port. Applies only after Android sends a link here. Android"
+                            + " cannot register private IP ranges alone.",
+                        14,
+                        owner.ink,
+                        false));
+        owner.spaced(
+                body,
+                owner.button(
+                        "Compare web pages",
+                        v -> {
+                            dialog.dismiss();
+                            comparePages();
+                        }));
+        dialog.show();
+    }
+
+    private void comparePages() {
+        StringBuilder report =
+                new StringBuilder(
+                        "Synthetic web requests. No page opened. Android and the sending app may"
+                            + " filter the chooser differently.\n");
+        for (String path : new String[] {"play.html#full", "watch"}) {
+            String name = path.equals("watch") ? "Extensionless" : "HTML page";
+            Intent plain =
+                    new Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("http://172.20.0.9:18080/sample/" + path));
+            Intent browser = new Intent(plain).addCategory(Intent.CATEGORY_BROWSABLE);
+            list(report, name + " · plain", plain, PackageManager.MATCH_DEFAULT_ONLY);
+            list(report, name + " · browsable", browser, PackageManager.MATCH_DEFAULT_ONLY);
+            list(
+                    report,
+                    name + " · restricted to Open With Style",
+                    new Intent(plain).setPackage(owner.getPackageName()),
+                    PackageManager.MATCH_DEFAULT_ONLY);
+        }
+        showReport("Web page", report.toString());
+    }
+
     private void change(AlertDialog dialog, int index, boolean on) {
         dialog.dismiss();
         try {
             // Enable both media handlers before turning off general browsing.
             for (int i = COMPONENTS.length - 1; i >= 0; i--) {
                 if (index >= 0 && i != index) continue;
-                if (index < 0 && !on && i > 2) continue;
-                boolean wanted = on || (index < 0 && i != 0);
+                if (index < 0 && !on && i > 2 && i < OPTIONAL_START) continue;
+                boolean byDefault = i < OPTIONAL_START;
+                boolean wanted = index >= 0 ? on : byDefault && (on || i != 0);
                 if (enabled(i) == wanted) continue;
                 pm.setComponentEnabledSetting(
                         component(i),
-                        wanted
+                        wanted == byDefault
                                 ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-                                : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                : wanted
+                                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                         PackageManager.DONT_KILL_APP);
                 if (enabled(i) != wanted) throw new IllegalStateException();
             }
+            if (index < 0 && on) lanPrefs(owner).edit().remove("ask").apply();
         } catch (RuntimeException denied) {
             owner.notice("Some changes failed. Reopen Link handlers to check.");
         }
@@ -228,7 +332,10 @@ final class LinkCheck {
                 PackageManager.MATCH_DEFAULT_ONLY);
         if (Build.VERSION.SDK_INT >= 23)
             list(report, "Plain link · MATCH_ALL", plain, PackageManager.MATCH_ALL);
-        String text = report.toString();
+        showReport(format, report.toString());
+    }
+
+    private void showReport(String format, String text) {
         AlertDialog dialog =
                 new AlertDialog.Builder(owner)
                         .setTitle(format + " handlers")

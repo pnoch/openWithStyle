@@ -18,6 +18,9 @@ public class Player extends Activity {
         }
         TextView v = new TextView(this);
         v.setText("Invalid request");
+        if (Intent.ACTION_VIEW.equals(i.getAction())
+                && "http://172.20.0.9:18080/sample/play.html?key=%2B&key=a+b#full"
+                        .equals(i.getDataString())) v.setText("Exact HTML delivered");
         if (i.getData() != null
                 && "app.openwithstyle.selector.stream".equals(i.getData().getAuthority())) {
             try (android.os.ParcelFileDescriptor fd =

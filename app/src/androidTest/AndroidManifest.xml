@@ -6,6 +6,13 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http" android:host="172.20.0.9" android:pathPrefix="/sample/"/>
+                <data android:scheme="https" android:host="example.invalid" android:path="/sample/watch"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="github.com" android:pathPrefix="/pnoch/openWithStyle/releases/tag/"/>
             </intent-filter>
             <intent-filter>

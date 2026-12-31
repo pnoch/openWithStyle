@@ -218,7 +218,8 @@ public class FileHandlerActivity extends Surface {
 
     private void render() {
         choices = new Choices(this, item.group);
-        if (SampleProvider.isSample(getIntent().getData())) suspended = true;
+        if (SampleProvider.isSample(getIntent().getData()) || LinkCheck.askForLanPage(this, item))
+            suspended = true;
         JSONObject rule = bypass ? null : choices.match(item);
         int action = rule == null ? 1 : rule.optInt("action");
         String website =
