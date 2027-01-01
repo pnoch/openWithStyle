@@ -2,6 +2,30 @@
 
 A Java fork of [Better Open With](https://github.com/Giorgi/BetterOpenWith) by Giorgi Dalakishvili. [MIT license](LICENSE). The package `app.openwithstyle.selector` has its own settings and can coexist with the original. Minimum SDK 15, compile and target SDK 31.
 
+## Test36: release candidate
+
+Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test36/OpenWithStyle-2.0.0-test36-streaming.apk) over test35 to keep Huawei Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test36/OpenWithStyle-2.0.0-test36.apk) for zero permissions. [Complete source and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test36).
+
+This release candidate adds no new selector controls. It adds repeatable release checking, a larger stress scenario, a [Huawei and EMUI device checklist](docs/HUAWEI-CHECKLIST.md), and safe lint cleanup. The countdown and checkbox labels now use string resources. Manifest registrations, permissions and signing behavior are unchanged.
+
+Run the offline release check from a clean checkout with JDK 17 and an Android SDK:
+
+```bash
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_HOME=/path/to/Android/Sdk
+python3 scripts/release_check.py --artifacts-dir dist \
+  --source-zip dist/OpenWithStyle-2.0.0-test36-source.zip \
+  --expected-cert 344a548d21a8e0446ae0e161be8a4e2c39b9efa55a0dc98a2103164fbabc1dba
+```
+
+The script builds both APKs offline, checks all unit-test variants, lint errors, 36 intent filters, package identity, permissions, signing certificates and version names. With a source archive it also rebuilds the extracted source and compares every APK ZIP entry.
+
+The stress test installs temporary HTTP apps, imports 100 rules through a backup file and checks 7-9 wide columns, long labels, 1.5 font scale and phone, narrow and landscape-like windows. Run it only on a disposable emulator with SDK build-tools and the debug keystore available.
+
+Known limits remain: the genuine Huawei Preview proxy stream fails to read data on the reported device, so temporary downloads remain the confirmed method; native HAP enumeration and targeting arbitrary individual HarmonyOS apps are incomplete; direct AncoShareJumpActivity targeting was not matched by ordinary share tests; HUAWEI Docs and Music playback issues remain device-side; the exact HarmonyOS host environment is unconfirmed.
+
+Previews use the same shared Android debug signing certificate (`344a548d21a8e0446ae0e161be8a4e2c39b9efa55a0dc98a2103164fbabc1dba`). A future production key would require uninstalling before installing a differently signed build. Do not treat this release candidate as a long-term production signing setup.
+
 ## Test35: reliability and cleanup
 
 Install the [streaming APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test35/OpenWithStyle-2.0.0-test35-streaming.apk) over test34 to keep Huawei Preview downloads, or use the [standard APK](https://github.com/pnoch/openWithStyle/releases/download/v2.0.0-test35/OpenWithStyle-2.0.0-test35.apk) for zero permissions. [Complete source and checksums](https://github.com/pnoch/openWithStyle/releases/tag/v2.0.0-test35).
@@ -407,6 +431,8 @@ python3 tests/test33.py # same disposable setup; clears settings and checks them
 python3 tests/icon_picker.py # same setup with Pillow and DocumentsUI; creates and removes Download/ows33-icon-test.png and verifies rendered pixels
 python3 tests/test34.py # same disposable setup; clears settings and checks CIDR rules, conflicts, rule copy/import, website lists and four-hour temporary routing
 python3 tests/test35.py # same disposable setup; clears settings, resets font scale and checks undo, history clearing, resets, large text and startup timing
+python3 tests/test36.py # disposable AOSP 35 with SDK build-tools and debug keystore; installs 24 temporary apps, imports 100 rules and checks long labels, large text and resized windows
+python3 scripts/release_check.py --skip-build # offline artifact, unit, lint, manifest, permission and signing check after a build
 # For startup cleanup, install the debug APK temporarily so run-as can seed a stale file.
 bash gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

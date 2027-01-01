@@ -247,7 +247,7 @@ final class LinkCheck {
             owner.notice("Handler controls unavailable");
         }
         CheckBox lan = new CheckBox(owner);
-        lan.setText("Always ask for LAN pages");
+        lan.setText(R.string.lan_ask);
         lan.setMinHeight(owner.dp(48));
         lan.setChecked(lanPrefs(owner).getBoolean("ask", false));
         lan.setOnClickListener(

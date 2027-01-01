@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-test36
+
+- Add an offline release check for builds, unit tests, lint, manifest filters, permissions, signing certificates and source archive payloads.
+- Add a stress test with 24 temporary apps, 100 imported rules, long labels, larger system text and narrow, phone, landscape and wide windows.
+- Add a Huawei and EMUI device checklist and document known platform limits and the shared preview signing certificate.
+- Move remaining countdown and checkbox literals to string resources and use the copyright symbol in the license text. Manifest filters and permissions stay unchanged.
+
 ## 2.0.0-test35
 
 - Add one-request undo after hiding apps, including multi-app edits, and undo after deleting a rule.

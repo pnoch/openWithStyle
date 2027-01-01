@@ -15,6 +15,8 @@ def bounds(node):
     return list(map(int, re.findall(r'\d+', node.get('bounds'))))
 
 try:
+    shell('wm','size','1080x2400')
+    shell('wm','density','320')
     assert 'Success' in shell('pm','clear',pkg)
     send()
     tap('Test player',True)
@@ -109,6 +111,8 @@ try:
     assert b-y>=96 and 'Test player' in shown()
 finally:
     shell('settings','put','system','font_scale','1.0')
+    shell('wm','size','reset')
+    shell('wm','density','reset')
     shell('am','force-stop',pkg)
 
 times=[]

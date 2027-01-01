@@ -1069,7 +1069,7 @@ public class HandlerListActivity extends Surface {
         EditText source = field("Source package (optional)", rule.optString("source"));
         spaced(body, button("Choose source", v -> apps(value(source), false, source::setText)));
         CheckBox fallback = new CheckBox(this);
-        fallback.setText("If source is unknown, use other conditions");
+        fallback.setText(R.string.rule_fallback);
         fallback.setTextColor(ink);
         fallback.setMinHeight(dp(48));
         fallback.setChecked(rule.optBoolean("fallback"));

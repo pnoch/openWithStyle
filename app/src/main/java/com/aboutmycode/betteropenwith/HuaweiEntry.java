@@ -113,7 +113,7 @@ enum HuaweiEntry {
     static void settings(Surface c) {
         LinearLayout form = c.box(false, 16);
         CheckBox show = new CheckBox(c);
-        show.setText("Show matching Huawei entries");
+        show.setText(R.string.huawei_show_entries);
         show.setChecked(prefs(c).getBoolean("entries", false));
         show.setOnCheckedChangeListener(
                 (v, on) -> prefs(c).edit().putBoolean("entries", on).apply());
@@ -121,7 +121,7 @@ enum HuaweiEntry {
         form.addView(
                 c.text(
                         "Music and Docs are experimental. Hold a selector entry to change its name"
-                            + " or icon.",
+                                + " or icon.",
                         14,
                         c.muted,
                         false));

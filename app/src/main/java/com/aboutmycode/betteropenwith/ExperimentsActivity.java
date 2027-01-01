@@ -47,7 +47,7 @@ public final class ExperimentsActivity extends Surface {
                         muted,
                         false));
         CheckBox enable = new CheckBox(this);
-        enable.setText("Enable system tools");
+        enable.setText(R.string.enable_system_tools);
         enable.setTextColor(ink);
         enable.setMinHeight(dp(54));
         enable.setChecked(prefs.getBoolean("enabled", false));

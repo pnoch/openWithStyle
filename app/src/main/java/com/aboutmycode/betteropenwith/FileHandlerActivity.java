@@ -659,13 +659,15 @@ public class FileHandlerActivity extends Surface {
             timer =
                     new CountDownTimer(seconds * 1000L, 250) {
                         public void onTick(long ms) {
+                            String targetLabel =
+                                    preferHarmony
+                                            ? getString(R.string.harmony_confirm)
+                                            : resolver.targets.get(target).label;
                             cancel.setText(
-                                    (preferHarmony
-                                                    ? "Confirm HarmonyOS"
-                                                    : resolver.targets.get(target).label)
-                                            + " in "
-                                            + ((ms + 999) / 1000)
-                                            + "s  ·  Cancel");
+                                    getString(
+                                            R.string.countdown_tick,
+                                            targetLabel,
+                                            (ms + 999) / 1000));
                         }
 
                         public void onFinish() {
